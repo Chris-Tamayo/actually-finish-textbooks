@@ -1,0 +1,185 @@
+{
+  "chapterId": "01",
+  "weight": "supporting",
+  "preview": "Every change to software, whatever the ticket calls it, alters a little behavior while trying to keep a lot of it the same. This chapter reframes the usual categories of work around that fact and asks what really makes a change risky. It ends by questioning the instinct most teams fall back on when code feels dangerous to touch.",
+  "summary": "Teams sort work into adding features, fixing bugs, improving design and optimizing. Arguing over whether a request is a feature or a fix misses what matters technically: whether behavior is being added or existing behavior is being changed. Adding a method changes nothing until something calls it, and wiring new behavior in almost always shifts some existing behavior a little.\n\nRefactoring and optimization both hold functionality fixed while changing something else: structure in one case, resource use such as time or memory in the other. Looked at closely, features and bug fixes are similar. Each changes a small amount of behavior and must preserve a much larger amount. The hard part isn't the small change; it's knowing that the rest still works, and usually not knowing how much of it is at risk.\n\nSo every change raises three questions: what must change, how will we know we changed it correctly, and how will we know nothing else broke. The common answer is to change as little as possible: no new classes or methods, just more lines in the existing ones. That backfires. Methods and classes grow harder to understand, developers lose practice at restructuring code, and the team ends up afraid of its own codebase. Trying harder by reading the code more carefully doesn't answer the third question either, which sets up the book's alternative.",
+  "preReadingQuestions": [
+    "Does it matter, technically, whether a change is called a feature or a bug fix?",
+    "If you add a new method but nothing calls it yet, have you changed the system's behavior?",
+    "What do refactoring and performance tuning have in common?",
+    "Why might \"change as little code as possible\" make a codebase riskier over time?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.01.k1",
+      "text": "The feature versus bug fix label hides the distinction that matters technically: whether a change adds new behavior or alters behavior that users already depend on."
+    },
+    {
+      "id": "welc-1e.01.k2",
+      "text": "Adding code that nothing calls changes no behavior, but wiring new behavior into a system almost always shifts some existing behavior too."
+    },
+    {
+      "id": "welc-1e.01.k3",
+      "text": "Refactoring and optimization both keep functionality fixed: refactoring changes structure to make code easier to maintain, and optimization changes resource use such as time or memory."
+    },
+    {
+      "id": "welc-1e.01.k4",
+      "text": "Every kind of change alters a small amount of behavior while needing to preserve a much larger amount, and the real difficulty is not knowing how much of that larger amount is at risk."
+    },
+    {
+      "id": "welc-1e.01.k5",
+      "text": "A change is safe only when you can answer three questions: what has to change, how you'll know you changed it correctly, and how you'll know you didn't break anything else."
+    },
+    {
+      "id": "welc-1e.01.k6",
+      "text": "Avoiding change to reduce risk backfires: code grows into larger, harder-to-understand units, developers lose the skill of restructuring, and fear of the codebase grows."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Refactoring",
+      "definition": "Improving a program's structure without changing its behavior, through small steps that tests confirm along the way."
+    },
+    {
+      "term": "Optimization",
+      "definition": "Changing a program to use less of some resource, usually time or memory, while keeping its functionality the same."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.01.c1",
+      "type": "basic",
+      "front": "Your team is debating whether a request is a feature or a bug fix. Which question matters more for how risky the change will be?",
+      "back": "Whether you're adding new behavior or changing behavior that already exists. Users welcome new behavior, but altering behavior they depend on is what breaks things and costs trust.",
+      "keyIdeaId": "welc-1e.01.k1",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.01.c2",
+      "type": "code",
+      "front": "You add this method to a class and commit. Has the system's behavior changed?\n```java\nclass Playlist {\n  void add(Song s) { ... }\n  // new:\n  void replace(String title, Song s) { ... }\n}\n```",
+      "back": "No. A method nobody calls adds no behavior. Behavior changes when you wire it in, for example a new UI button that calls `replace`, and that wiring also nudges existing behavior, such as how the screen renders.",
+      "keyIdeaId": "welc-1e.01.k2",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.01.c3",
+      "type": "cloze",
+      "front": "It's nearly impossible to add behavior to a running system without also {{c1::changing some existing behavior}}, even if only slightly.",
+      "back": "A new button, for example, changes what the screen looks like and how long it takes to draw, not just what the button does.",
+      "keyIdeaId": "welc-1e.01.k2",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.01.c4",
+      "type": "basic",
+      "front": "What is refactoring?",
+      "back": "Improving a program's structure without changing its behavior, by making small structural changes and checking each one with tests.",
+      "keyIdeaId": "welc-1e.01.k3",
+      "tags": ["refactoring", "term"]
+    },
+    {
+      "id": "welc-1e.01.c5",
+      "type": "compare",
+      "front": "Refactoring vs optimization: what do they share, and what does each change?",
+      "back": "Both keep functionality the same. Refactoring changes structure, to make the code easier to maintain; optimization changes resource use, usually time or memory.",
+      "keyIdeaId": "welc-1e.01.k3",
+      "tags": ["refactoring", "optimization"]
+    },
+    {
+      "id": "welc-1e.01.c6",
+      "type": "basic",
+      "front": "What is optimization, in terms of what changes and what stays the same?",
+      "back": "Changing a program so it uses less of some resource, usually time or memory, while its functionality stays the same.",
+      "keyIdeaId": "welc-1e.01.k3",
+      "tags": ["optimization", "term"]
+    },
+    {
+      "id": "welc-1e.01.c7",
+      "type": "basic",
+      "front": "A bug fix touches ten lines. Why is the hard part usually not those ten lines?",
+      "back": "Because the fix must also preserve all the behavior around it, which is far larger, and you usually don't know how much of it the change puts at risk. Correctly changing the small part is easy compared to knowing the rest still works.",
+      "keyIdeaId": "welc-1e.01.k4",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.01.c8",
+      "type": "cloze",
+      "front": "Features, fixes, refactoring and optimization all share one shape: change a little behavior and {{c1::preserve}} a lot more.",
+      "back": "Preserving existing behavior is the big, often invisible job in every change, which is why knowing what you might break matters so much.",
+      "keyIdeaId": "welc-1e.01.k4",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.01.c9",
+      "type": "basic",
+      "front": "Before a risky change, which question is the one teams most often can't answer?",
+      "back": "How will we know we didn't break anything? Knowing what to change and checking the change itself are usually manageable; confirming everything else still works is the hard part. The other two questions are what has to change and how you'll know you changed it correctly.",
+      "keyIdeaId": "welc-1e.01.k5",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.01.c10",
+      "type": "basic",
+      "front": "A teammate pastes new logic into an existing long method instead of creating a method, saying it's \"safer.\" What does this habit cost over time?",
+      "back": "Methods and classes keep growing and get harder to understand, so each later change is riskier. Minimizing edits today makes tomorrow's edits more dangerous.",
+      "keyIdeaId": "welc-1e.01.k6",
+      "tags": ["legacy-code", "code-quality"]
+    },
+    {
+      "id": "welc-1e.01.c11",
+      "type": "basic",
+      "front": "Besides bigger, messier code, what two things does a team lose by rarely restructuring its code?",
+      "back": "Skill, because breaking up a big class is only routine if you do it often, and confidence, because the less they change the code the more they fear it.",
+      "keyIdeaId": "welc-1e.01.k6",
+      "tags": ["legacy-code", "refactoring"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.01.q1",
+      "type": "mcq",
+      "question": "A manager asks you to move the site logo from the left to the right of the page. In terms of behavior, what is this change?",
+      "options": [
+        "Adding behavior only",
+        "Removing behavior only",
+        "Both adding and removing behavior",
+        "Neither, since it's a layout tweak"
+      ],
+      "answer": "Both adding and removing behavior",
+      "explanation": "After the change the logo appears on the right (new behavior) and no longer appears on the left (removed behavior). Whether the ticket says feature or bug, it alters something users see."
+    },
+    {
+      "id": "welc-1e.01.q2",
+      "type": "mcq",
+      "question": "Which pair of change types both hold functionality fixed while letting something else vary?",
+      "options": [
+        "Adding a feature and fixing a bug",
+        "Refactoring and optimization",
+        "Fixing a bug and refactoring",
+        "Adding a feature and optimization"
+      ],
+      "answer": "Refactoring and optimization",
+      "explanation": "Refactoring lets structure change and optimization lets resource use change, but neither is supposed to change what the program does."
+    },
+    {
+      "id": "welc-1e.01.q3",
+      "type": "short",
+      "question": "Why does making changes safely depend more on understanding than on being careful?",
+      "answer": "Most of the risk is in the existing behavior you must preserve, and you usually don't know which of it a change affects. If you knew, you could focus on that part and ignore the rest; care without that knowledge doesn't tell you what you broke.",
+      "explanation": "The chapter's point is that the amount of preserved behavior isn't the problem; not knowing what's at risk is."
+    },
+    {
+      "id": "welc-1e.01.q4",
+      "type": "short",
+      "question": "A team adopts \"if it isn't broken, don't touch it\" to reduce risk. Name two ways this makes things worse over time.",
+      "answer": "Code accumulates in ever-larger methods and classes that are harder to understand, developers get out of practice at restructuring, and the team grows more afraid of the code. Any two.",
+      "explanation": "Avoiding change defers the cost rather than removing it, and the deferred cost grows."
+    }
+  ],
+  "applyPrompts": [
+    "Think of a recent change in a system you work on that broke something unrelated. Which of the three questions (what to change, did I change it right, did I break anything) went unanswered?",
+    "Is there a part of your codebase people avoid touching? What has that avoidance done to its size and structure?",
+    "Pick a ticket labeled as a bug fix. What existing behavior did it actually change, and what behavior did it need to preserve?"
+  ]
+}

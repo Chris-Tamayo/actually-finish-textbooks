@@ -1,0 +1,225 @@
+{
+  "chapterId": "16",
+  "weight": "supporting",
+  "preview": "Before you can change legacy code you have to understand it, and simply reading harder often stops working long before you understand enough. This chapter collects a handful of cheap, low-tech ways to build understanding faster, from rough sketches and marked-up printouts to refactoring code you intend to throw away. It also argues that time spent understanding is real work, not a delay before it.",
+  "summary": "Unfamiliar legacy code is intimidating, and the usual response is to keep reading until you feel ready, or until you're so overloaded that you start on whatever you know how to do and hope. Time spent understanding feels like not working, so people rush it, even though a few simple techniques would put them on firmer ground.\n\nWhen reading gets confusing, sketch: write down the important things you see and draw lines between related ones. The notation doesn't matter; blobs and arrows that only make sense to the people in the room are fine, because the paper is a memory aid for a conversation, not documentation. Sketching is also contagious: draw while explaining code to a partner, and they'll join in.\n\nListing markup works well for long methods. Print the code and mark it up for the question at hand: group lines that belong to the same responsibility with symbols or colors, match the beginnings and ends of nested blocks working from the inside out, circle candidate extractions and note their coupling, or mark a line you'll change and then everything its effects could reach, repeatedly, to see what needs tests.\n\nScratch refactoring is refactoring freely without tests, to learn, then throwing the result away. It teaches a lot quickly and builds confidence that nothing scary is hiding, but a mistake can leave you with a false picture, and getting attached to the scratch design can blind you to better structures later. Finally, delete code you can confirm is unused; version control keeps it if you ever need it.",
+  "preReadingQuestions": [
+    "Why do developers so often rush the work of understanding code before changing it?",
+    "Does a sketch of code need to follow a formal notation to be useful?",
+    "How can you safely refactor code that has no tests, purely to understand it?",
+    "Is deleting code someone spent time writing ever wasteful?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.16.k1",
+      "text": "Because understanding code feels like not working, people rush it or start on what they already know, when a few cheap techniques would give them firmer footing."
+    },
+    {
+      "id": "welc-1e.16.k2",
+      "text": "Informal sketches of the things you find in code and how they relate help you see the code differently and hold your place in complex reasoning, and their value lies in the conversation, not in precise notation."
+    },
+    {
+      "id": "welc-1e.16.k3",
+      "text": "Sketching spreads on its own: drawing while explaining code to a partner draws them in, so it needs no formal adoption by the team."
+    },
+    {
+      "id": "welc-1e.16.k4",
+      "text": "Marking up a printed listing helps with long methods: group lines by responsibility, line up nested blocks from the inside out, and circle code you'd like to extract."
+    },
+    {
+      "id": "welc-1e.16.k5",
+      "text": "To see a change's effects on a listing, mark the lines you'll change, then every variable and call they could affect, and repeat until the propagation is clear, which shows what to test."
+    },
+    {
+      "id": "welc-1e.16.k6",
+      "text": "Scratch refactoring, refactoring freely without tests and then discarding the changes, is a fast way to learn code and gain confidence that nothing scary is hiding."
+    },
+    {
+      "id": "welc-1e.16.k7",
+      "text": "Scratch refactoring can mislead if you make a mistake, and getting attached to its result can blind you to better structures when you refactor for real."
+    },
+    {
+      "id": "welc-1e.16.k8",
+      "text": "Code you can confirm is unused should be deleted, because it only gets in the way and version control keeps it if it's ever needed."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Listing markup",
+      "definition": "Printing code and annotating it by hand, with symbols, colors, lines and circles, to understand its structure, responsibilities or the effects of a change."
+    },
+    {
+      "term": "Scratch refactoring",
+      "definition": "Refactoring code without tests purely to understand it, then throwing the changes away instead of committing them."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.16.c1",
+      "type": "basic",
+      "front": "Why do developers often skimp on understanding code before changing it, even when it's confusing?",
+      "back": "Time spent understanding feels like not working, so they try to get through it fast, or start on the part they already know and hope for the best.",
+      "keyIdeaId": "welc-1e.16.k1",
+      "tags": ["legacy-code", "code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c2",
+      "type": "basic",
+      "front": "Reading a confusing area of code, you've lost track of how things connect. What's a cheap way to regain your footing?",
+      "back": "Sketch it: write down each important thing you see, and draw a line when you notice a relationship. It helps you see the code differently and holds your mental state while you work through it.",
+      "keyIdeaId": "welc-1e.16.k2",
+      "tags": ["code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c3",
+      "type": "cloze",
+      "front": "A code sketch doesn't need formal notation: its precision lives in the {{c1::conversation}}, and the paper is just a memory aid.",
+      "back": "Blobs and lines that nobody else could decipher are fine if they helped the people who drew them learn and plan.",
+      "keyIdeaId": "welc-1e.16.k2",
+      "tags": ["code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c4",
+      "type": "basic",
+      "front": "You'd like your team to sketch more when exploring code. How do you get there without proposing a process change?",
+      "back": "Just do it while explaining code to a teammate. If they're engaged in learning that part too, they'll pick up the sketch and work through it with you.",
+      "keyIdeaId": "welc-1e.16.k3",
+      "tags": ["code-comprehension", "teamwork"]
+    },
+    {
+      "id": "welc-1e.16.c5",
+      "type": "basic",
+      "front": "What is listing markup?",
+      "back": "Printing the code and annotating it by hand, with symbols, colors, lines and circles, to understand its structure, its responsibilities or the effects of a change.",
+      "keyIdeaId": "welc-1e.16.k4",
+      "tags": ["code-comprehension", "term"]
+    },
+    {
+      "id": "welc-1e.16.c6",
+      "type": "basic",
+      "front": "Using listing markup, how do you find the separate responsibilities in a long method?",
+      "back": "Mark lines that belong together with the same symbol or color, one per group, so each responsibility stands out across the listing.",
+      "keyIdeaId": "welc-1e.16.k4",
+      "tags": ["code-comprehension", "refactoring"]
+    },
+    {
+      "id": "welc-1e.16.c7",
+      "type": "code",
+      "front": "In a long method with misleading indentation, how would you line up the blocks by hand, starting from a snippet like this?\n```c\nfor (i = 0; i < n; i++) {\n  if (a[i] > max) {\n    max = a[i]; }\n    count++;\n}\n```",
+      "back": "Work inside out: read down to the first closing brace, mark it, then find and mark its matching opening brace, and repeat. Here that shows `count++` is inside the loop but outside the `if`, despite the indentation. Commenting each closing brace with its loop or condition also works.",
+      "keyIdeaId": "welc-1e.16.k4",
+      "tags": ["code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c8",
+      "type": "basic",
+      "front": "Planning to break up a large method on paper, what do you mark?",
+      "back": "Circle each chunk you'd like to extract and note its coupling count, how many values pass in and out, to judge how easy it is to pull out.",
+      "keyIdeaId": "welc-1e.16.k4",
+      "tags": ["refactoring", "code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c9",
+      "type": "basic",
+      "front": "How can you use a marked-up listing to work out what to test before a change?",
+      "back": "Mark the lines you'll change, then every variable and method call whose result they could affect, then everything those affect, and so on. The spread of marks shows how effects propagate and where tests are needed.",
+      "keyIdeaId": "welc-1e.16.k5",
+      "tags": ["testing", "code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c10",
+      "type": "basic",
+      "front": "What is scratch refactoring?",
+      "back": "Checking out code and refactoring it however you like, with no tests, purely to understand it, then throwing the changes away instead of committing them.",
+      "keyIdeaId": "welc-1e.16.k6",
+      "tags": ["refactoring", "term"]
+    },
+    {
+      "id": "welc-1e.16.c11",
+      "type": "basic",
+      "front": "Refactoring without tests is normally dangerous. Why is it fine in scratch refactoring?",
+      "back": "You never commit the result. You can extract and move things freely to learn how the code works, and nothing you break ever reaches the real codebase.",
+      "keyIdeaId": "welc-1e.16.k6",
+      "tags": ["refactoring", "code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c12",
+      "type": "cloze",
+      "front": "Besides teaching you how code works, scratch refactoring builds {{c1::confidence}} that nothing scary is hiding around the next corner.",
+      "back": "Or, if something is, you get early warning before you start the real change.",
+      "keyIdeaId": "welc-1e.16.k6",
+      "tags": ["refactoring", "code-comprehension"]
+    },
+    {
+      "id": "welc-1e.16.c13",
+      "type": "basic",
+      "front": "What can go wrong if a scratch refactoring contains a big mistake?",
+      "back": "You come away believing the system does something it doesn't, and that false picture causes trouble when you start refactoring for real.",
+      "keyIdeaId": "welc-1e.16.k7",
+      "tags": ["refactoring"]
+    },
+    {
+      "id": "welc-1e.16.c14",
+      "type": "basic",
+      "front": "Why shouldn't you get attached to the design you reached during a scratch refactoring?",
+      "back": "When you refactor for real you may see a better structure, or the code may have changed, giving new insights. Fixating on the scratch result makes you miss them.",
+      "keyIdeaId": "welc-1e.16.k7",
+      "tags": ["refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.16.c15",
+      "type": "basic",
+      "front": "A colleague resists deleting a function nobody calls because \"someone worked hard on it and we might need it.\" What's the counterargument?",
+      "back": "Unused code only gets in the way of understanding. Version control keeps every earlier version, so it can be recovered if it's ever needed.",
+      "keyIdeaId": "welc-1e.16.k8",
+      "tags": ["code-quality", "legacy-code"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.16.q1",
+      "type": "mcq",
+      "question": "You need to understand a long, untested method before changing it. Which technique lets you restructure it freely with no risk to the codebase?",
+      "options": [
+        "Listing markup",
+        "Scratch refactoring",
+        "Deleting unused code",
+        "Writing a formal UML diagram"
+      ],
+      "answer": "Scratch refactoring",
+      "explanation": "You refactor however you like to learn, then throw the changes away, so missing tests don't matter. Listing markup also carries no risk, but it doesn't restructure anything."
+    },
+    {
+      "id": "welc-1e.16.q2",
+      "type": "short",
+      "question": "Name the two risks of scratch refactoring.",
+      "answer": "A mistake during the scratch work can give you a false view of what the system does, and getting attached to the result can stop you seeing a better structure when you refactor for real.",
+      "explanation": "The technique is for learning; its result is not a plan to follow."
+    },
+    {
+      "id": "welc-1e.16.q3",
+      "type": "mcq",
+      "question": "A teammate says sketches of code are only worth drawing if they use proper UML. What's the chapter's view?",
+      "options": [
+        "Agreed; informal sketches mislead",
+        "Informal blobs and lines are fine, because the sketch supports a conversation and your memory",
+        "Sketches are useful only for documentation",
+        "Sketching is a waste of time compared to reading code"
+      ],
+      "answer": "Informal blobs and lines are fine, because the sketch supports a conversation and your memory",
+      "explanation": "The precision lives in the discussion; the paper is a tool to help it along. You can get more formal if things stay confusing."
+    },
+    {
+      "id": "welc-1e.16.q4",
+      "type": "short",
+      "question": "How does marking a printed listing help you decide what to test before a change?",
+      "answer": "Mark the lines you'll change, then every variable and call they could affect, and keep marking outward until you see how effects propagate. The marked code is what your tests need to cover.",
+      "explanation": "It's a paper version of tracing effects, and it shows where a change can be detected."
+    }
+  ],
+  "applyPrompts": [
+    "Next time you're stuck reading unfamiliar code, sketch the main things you find and how they connect. Did it change how you saw the code?",
+    "Pick a confusing method in a system you work on and scratch-refactor it for half an hour, then throw the changes away. What did you learn that reading hadn't shown you?",
+    "Is there unused code in your codebase that people keep because it might be useful someday? What is it costing readers?"
+  ]
+}

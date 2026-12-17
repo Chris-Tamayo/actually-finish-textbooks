@@ -1,0 +1,369 @@
+{
+  "chapterId": "13",
+  "weight": "core",
+  "preview": "Once you can get code into a harness, the next question is which tests to write. Legacy code rarely comes with trustworthy specs, and hunting for every bug never ends. This chapter argues for a different goal: pin down what the code actually does today, aimed at the spot you're about to change, so the tests can tell you when a change shifts behavior you meant to keep.",
+  "summary": "Automated tests are poor bug hunters on their first run. Their real job is to state a goal or to hold existing behavior in place, and they catch bugs later, when a change alters behavior nobody meant to alter. In legacy code, setting out to find and fix every bug is a project that never ends; the better move is to put a safety net around the area you need to change.\n\nThat net is made of characterization tests, which record what the code does now rather than what a requirements document says it should do. In most legacy systems actual behavior matters more than intended behavior. The recipe is simple: call the code in a test, assert something you know is wrong, read the real value from the failure, and make that the expectation. The tests carry no moral authority; they only flag future differences, and they spare you from mentally simulating the code again and again. If a recorded value looks wrong, keep the test, mark it suspicious and find out, remembering that deployed users may depend on the bug.\n\nYou aren't testing blind: read the code, follow your curiosity, and write tests until you understand it. Useful prompts are tangled logic (add a sensing variable), lists of what could go wrong, extreme inputs and invariants. Order the tests so they read as documentation. Then target the change: confirm each branch you'll touch is really executed, that no other path could make the test pass, and that your inputs exercise conversions such as double-to-long truncation. When refactoring, check both that the behavior still exists and that it is still connected.",
+  "preReadingQuestions": [
+    "If automated tests rarely find bugs the first time they run, what are they for?",
+    "Should tests for legacy code be based on what the system is supposed to do, or what it does?",
+    "Is a test that just records the code's current output really testing anything?",
+    "How can a test pass on a branch you're about to change and still miss the bug your refactoring introduced?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.13.k1",
+      "text": "Automated tests mostly specify a goal or preserve existing behavior; they find bugs on later runs, when a change alters behavior unexpectedly, not on their first run."
+    },
+    {
+      "id": "welc-1e.13.k2",
+      "text": "Trying to find and fix every bug in legacy code never finishes, so the better strategy is to surround the area you need to change with tests that act as a safety net."
+    },
+    {
+      "id": "welc-1e.13.k3",
+      "text": "In legacy code, what the system actually does matters more than what it was supposed to do, so tests written from requirements turn back into bug hunting."
+    },
+    {
+      "id": "welc-1e.13.k4",
+      "text": "A characterization test records the code's current behavior, found by asserting a value you know is wrong and letting the failure report the real one."
+    },
+    {
+      "id": "welc-1e.13.k5",
+      "text": "Characterization tests have no authority about correctness; they exist to flag future differences from current behavior and to save you from simulating the code in your head."
+    },
+    {
+      "id": "welc-1e.13.k6",
+      "text": "When a characterization test reveals behavior that looks wrong, keep the test, mark it suspicious and escalate, because in a deployed system someone may depend on the bug."
+    },
+    {
+      "id": "welc-1e.13.k7",
+      "text": "Characterization is not black-box testing: read the code, write tests until you understand it, then check whether they would catch the mistakes your planned change could make."
+    },
+    {
+      "id": "welc-1e.13.k8",
+      "text": "Following the Method Use Rule, writing tests for an untested method before you use it, turns tests into a record of what others can expect from that method."
+    },
+    {
+      "id": "welc-1e.13.k9",
+      "text": "Good starting points for characterizing a class are tangled logic, a list of what could go wrong, extreme inputs and invariants that should always hold."
+    },
+    {
+      "id": "welc-1e.13.k10",
+      "text": "Characterization tests are documentation, so order them for a newcomer: simple cases that show the class's intent first, then its quirks."
+    },
+    {
+      "id": "welc-1e.13.k11",
+      "text": "Before refactoring, make sure your tests actually execute each branch you'll move, and that the test couldn't pass by some other path; refactoring needs tests that check behavior both exists and is still connected."
+    },
+    {
+      "id": "welc-1e.13.k12",
+      "text": "Poorly chosen inputs can hide errors such as a silent double-to-integer truncation, so the most valuable characterization tests exercise one specific path and every conversion along it."
+    },
+    {
+      "id": "welc-1e.13.k13",
+      "text": "Automated refactoring tools don't always extract code the way you expect, so you still need to check what they produce, and sometimes refactor by hand."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Characterization test",
+      "definition": "A test that records what a piece of code currently does, rather than what it should do, so later changes that alter that behavior are detected."
+    },
+    {
+      "term": "Sensing variable",
+      "definition": "A variable added to code under test so a test can observe which path ran or what an intermediate value was."
+    },
+    {
+      "term": "Invariant",
+      "definition": "A condition that should hold true at all times during an object's lifetime."
+    },
+    {
+      "term": "Method Use Rule",
+      "definition": "Before using a method in a legacy system, check whether it has tests, and write them if it doesn't."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.13.c1",
+      "type": "basic",
+      "front": "If automated tests rarely catch bugs on their first run, when do they catch them?",
+      "back": "On later runs, when a change alters behavior you didn't expect to alter. A test starts by specifying a goal and, once that goal is met, becomes a test that preserves it.",
+      "keyIdeaId": "welc-1e.13.k1",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c2",
+      "type": "cloze",
+      "front": "Over time, tests that specify what code should do become tests that {{c1::preserve}} what it does.",
+      "back": "Their long-term value is noticing when a later change breaks behavior that was already working.",
+      "keyIdeaId": "welc-1e.13.k1",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c3",
+      "type": "basic",
+      "front": "Why do teams that rely on manual testing for every change tend to fall behind, even though manual testing finds bugs quickly?",
+      "back": "The manual work has to be repeated every time the code changes, and in practice people stop doing it. Effort is better spent on not putting bugs in, with automated tests guarding behavior.",
+      "keyIdeaId": "welc-1e.13.k1",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.13.c4",
+      "type": "basic",
+      "front": "You inherit a buggy legacy system and need to make one change. Why not start by finding and fixing all its bugs?",
+      "back": "In most legacy code that goal never finishes. Instead, wrap the area you're changing in tests as a safety net, and deal with the bugs you meet along the way.",
+      "keyIdeaId": "welc-1e.13.k2",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.13.c5",
+      "type": "basic",
+      "front": "Why is writing legacy tests from old requirements documents a poor way to build a safety net?",
+      "back": "What the system actually does matters more than what it was meant to do. Tests based on intended behavior fail wherever the two differ, which puts you back into bug hunting instead of protecting the behavior you have.",
+      "keyIdeaId": "welc-1e.13.k3",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.13.c6",
+      "type": "basic",
+      "front": "What is a characterization test?",
+      "back": "A test that records what code currently does, not what it ought to do, so you'll be told if a later change alters that behavior.",
+      "keyIdeaId": "welc-1e.13.k4",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "welc-1e.13.c7",
+      "type": "code",
+      "front": "You don't know what `slug` returns for this input. How do you turn this into a characterization test?\n```java\n@Test void slugForTitle() {\n  Slugger s = new Slugger();\n  assertEquals(\"xyzzy\", s.slug(\"Hello, World!\"));\n}\n```",
+      "back": "Run it and let it fail: the failure message reports the actual value. Replace `\"xyzzy\"` with that value so the test passes, then repeat with other inputs to map out the behavior.",
+      "keyIdeaId": "welc-1e.13.k4",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c8",
+      "type": "basic",
+      "front": "A teammate asks: if a characterization test just copies whatever the code outputs, what if the code is wrong? How do you answer?",
+      "back": "It isn't claiming the output is correct. It's a change detector: its job is to flag any later difference from today's behavior, which you then judge using what you know the system should do.",
+      "keyIdeaId": "welc-1e.13.k5",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c9",
+      "type": "basic",
+      "front": "Without tests, how do you find out what a piece of legacy code really does, and why is that a problem?",
+      "back": "By playing computer: reading the code and tracing values in your head. It's slow, tedious and has to be redone every time, whereas a characterization test captures the answer once.",
+      "keyIdeaId": "welc-1e.13.k5",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.13.c10",
+      "type": "basic",
+      "front": "While characterizing, you record a value that looks like a bug. What do you do with the test?",
+      "back": "Keep it in the suite, mark it as suspicious, and escalate to find out quickly whether it's a bug and what fixing it would affect.",
+      "keyIdeaId": "welc-1e.13.k6",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.13.c11",
+      "type": "compare",
+      "front": "Undeployed vs deployed system: how does that change what you do about a clear bug found while characterizing?",
+      "back": "If it has never shipped, just fix it. If it's deployed, first check whether anyone depends on the buggy behavior, and work out how to fix it without ripple effects.",
+      "keyIdeaId": "welc-1e.13.k6",
+      "tags": ["legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c12",
+      "type": "basic",
+      "front": "The input space of a class is effectively infinite. How do you decide when you have enough characterization tests?",
+      "back": "Write tests until you understand the code, then think about the change you plan and ask whether the tests would catch the problems it could cause. If not, add tests until they would.",
+      "keyIdeaId": "welc-1e.13.k7",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.13.c13",
+      "type": "basic",
+      "front": "You can't get confident that your characterization tests would catch mistakes from your planned change. What then?",
+      "back": "Consider changing the code a different way, perhaps doing a smaller piece of the change first, rather than pressing ahead without coverage.",
+      "keyIdeaId": "welc-1e.13.k7",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.13.c14",
+      "type": "cloze",
+      "front": "Characterization tests aren't {{c1::black-box}} tests: you're expected to read the code and let it suggest what to test.",
+      "back": "If a question comes up while reading, a test is the ideal way to ask it.",
+      "keyIdeaId": "welc-1e.13.k7",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.13.c15",
+      "type": "basic",
+      "front": "What is the Method Use Rule, and what does following it give the team?",
+      "back": "Before using a method in a legacy system, check for tests and write them if there are none. The tests become a way of communicating what callers can and can't expect from the method.",
+      "keyIdeaId": "welc-1e.13.k8",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "welc-1e.13.c16",
+      "type": "basic",
+      "front": "What is a sensing variable?",
+      "back": "A variable added to the code under test so a test can see which path ran or what an intermediate value was.",
+      "keyIdeaId": "welc-1e.13.k9",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "welc-1e.13.c17",
+      "type": "basic",
+      "front": "While characterizing a class, you hit a knot of logic you can't follow. What's one way to get tests around it?",
+      "back": "Add a sensing variable so tests can observe which parts of the knot run and confirm they exercise particular areas of the code.",
+      "keyIdeaId": "welc-1e.13.k9",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.13.c18",
+      "type": "basic",
+      "front": "What is an invariant, and why try to write tests for one while characterizing?",
+      "back": "A condition that should hold throughout an object's lifetime. Testing it often requires refactoring to make the condition visible, and that refactoring tends to reveal how the code should be structured.",
+      "keyIdeaId": "welc-1e.13.k9",
+      "tags": ["testing", "design", "term"]
+    },
+    {
+      "id": "welc-1e.13.c19",
+      "type": "basic",
+      "front": "Besides reading the code, what two kinds of questions help you find characterization tests worth writing?",
+      "back": "What could go wrong with each responsibility you discover (then try to trigger it), and what happens at extreme input values.",
+      "keyIdeaId": "welc-1e.13.k9",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.13.c20",
+      "type": "basic",
+      "front": "How should you order characterization tests in a test file, and why?",
+      "back": "Simple cases that show the main intent of the class first, then cases that expose its quirks. The tests are documentation of actual behavior, so arrange them the way a newcomer would want to learn it.",
+      "keyIdeaId": "welc-1e.13.k10",
+      "tags": ["testing", "code-quality"]
+    },
+    {
+      "id": "welc-1e.13.c21",
+      "type": "code",
+      "front": "You plan to move the `else` branch into another class. Your only test calls `charge(2)` and expects a flat fee. Is that enough?\n```java\nvoid charge(int units) {\n  if (units < MIN_UNITS)\n    total += flatFee;\n  else\n    total += 1.5 * priceFor(units);\n}\n```",
+      "back": "No. Assuming 2 is below `MIN_UNITS`, it never runs the `else` branch, which is the code that will change. Add a test with enough units to take that branch, and confirm (by a sensing variable or debugger) that it really does.",
+      "keyIdeaId": "welc-1e.13.k11",
+      "tags": ["testing", "refactoring"]
+    },
+    {
+      "id": "welc-1e.13.c22",
+      "type": "basic",
+      "front": "You wrote a test meant to cover one branch. What question should you ask before trusting it?",
+      "back": "Could this test pass any other way than by executing that branch? If you're not sure, check with a sensing variable or a debugger.",
+      "keyIdeaId": "welc-1e.13.k11",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.13.c23",
+      "type": "cloze",
+      "front": "When you move or extract code, tests must show that the behavior still exists and that it is still {{c1::connected}} correctly.",
+      "back": "Many characterization tests are simple sunny-day checks; their passing after a move is what tells you the moved behavior is present and wired in.",
+      "keyIdeaId": "welc-1e.13.k11",
+      "tags": ["refactoring", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.13.c24",
+      "type": "code",
+      "front": "`total` used to be a `double` field. After extracting this method, your test with a reading of `3.0` still passes. What bug can slip through?\n```java\nlong surcharge(double reading) {\n  long total = 0;\n  total += reading * 1.1;\n  return total;\n}\n```",
+      "back": "Assigning to a `long` silently truncates the fraction. An input like `3.0` gives a result where truncation does nothing visible, so the test can't see it. Pick inputs that produce fractional values to force the conversion to show.",
+      "keyIdeaId": "welc-1e.13.k12",
+      "tags": ["testing", "refactoring"]
+    },
+    {
+      "id": "welc-1e.13.c25",
+      "type": "basic",
+      "front": "How can you check that your inputs actually exercise the type conversions along a code path?",
+      "back": "Calculate the expected values by hand and check each conversion for truncation, step through the assignments in a debugger, or add sensing variables. Or characterize a smaller chunk of code instead.",
+      "keyIdeaId": "welc-1e.13.k12",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.13.c26",
+      "type": "cloze",
+      "front": "The most valuable characterization tests exercise one specific path and every {{c1::conversion}} along it.",
+      "back": "A test that passes through a conversion without making it change anything gives false confidence after a refactoring.",
+      "keyIdeaId": "welc-1e.13.k12",
+      "tags": ["testing", "refactoring"]
+    },
+    {
+      "id": "welc-1e.13.c27",
+      "type": "code",
+      "front": "You ask your IDE to extract `rate * hours` into a method `cost`. Why might it produce `cost(hours)` instead of `cost(rate, hours)`?\n```java\nclass Invoice {\n  double rate = 40;\n  double bill(double hours) {\n    return rate * hours;\n  }\n}\n```",
+      "back": "`rate` is an instance field, already visible to any extracted method, so some tools don't make it a parameter. If that's not the shape you want, adjust the result or refactor by hand.",
+      "keyIdeaId": "welc-1e.13.k13",
+      "tags": ["refactoring"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.13.q1",
+      "type": "mcq",
+      "question": "A characterization test for a legacy tax routine records a result that seems to round in the customer's disfavor. The system has been in production for years. What should you do first?",
+      "options": [
+        "Delete the test, since it encodes a bug",
+        "Fix the rounding immediately and update the test",
+        "Keep the test, mark it suspicious and escalate to find out if anyone depends on the behavior",
+        "Change the test to expect the value from the requirements document"
+      ],
+      "answer": "Keep the test, mark it suspicious and escalate to find out if anyone depends on the behavior",
+      "explanation": "In a deployed system, other code or users may rely on the current behavior. Keep the test as a record, flag it, and find out what fixing it would affect."
+    },
+    {
+      "id": "welc-1e.13.q2",
+      "type": "mcq",
+      "question": "What is the main purpose of a characterization test?",
+      "options": [
+        "To prove the code meets its specification",
+        "To find as many existing bugs as possible",
+        "To detect later changes to the code's current behavior",
+        "To measure code coverage"
+      ],
+      "answer": "To detect later changes to the code's current behavior",
+      "explanation": "It records what the code does now, without claiming that's correct, so an unintended change in behavior shows up as a failure."
+    },
+    {
+      "id": "welc-1e.13.q3",
+      "type": "short",
+      "question": "Why is starting a characterization test with an assertion you know will fail a useful technique?",
+      "answer": "The failure message reports the actual value the code produced, so you learn the behavior without working it out by hand, and then you make that value the expectation.",
+      "explanation": "It replaces mentally simulating the code with letting the code tell you what it does."
+    },
+    {
+      "id": "welc-1e.13.q4",
+      "type": "short",
+      "question": "You extract a method and change an internal accumulator from double to long. Your existing tests still pass. Why might they be giving false confidence?",
+      "answer": "Their inputs may produce values where truncation has no visible effect, so the conversion runs but isn't really exercised. You need inputs that yield fractional results, chosen by hand calculation, a debugger or sensing variables.",
+      "explanation": "A test that passes through a conversion without making it matter can't detect that the conversion changed."
+    },
+    {
+      "id": "welc-1e.13.q5",
+      "type": "mcq",
+      "question": "You've written characterization tests until you understand a class. What's the next step before making your change?",
+      "options": [
+        "Start the change; understanding the class is enough",
+        "Check whether the tests would catch the specific mistakes your change could introduce, and add targeted tests if not",
+        "Write tests for every remaining method in the class",
+        "Delete tests that don't touch the area you'll change"
+      ],
+      "answer": "Check whether the tests would catch the specific mistakes your change could introduce, and add targeted tests if not",
+      "explanation": "General understanding isn't the same as coverage of the change. Targeted tests should execute the code you'll move and confirm it stays connected."
+    },
+    {
+      "id": "welc-1e.13.q6",
+      "type": "short",
+      "question": "When refactoring code that moves or extracts behavior, what two things must your tests confirm?",
+      "answer": "That the behavior still exists after the refactoring, and that it is connected correctly, meaning it's still called in the right place with the right values.",
+      "explanation": "Simple sunny-day characterization tests are often enough for this, provided they actually execute the moved code."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a method in a system you work on that you need to change soon. Write a characterization test by asserting a deliberately wrong value and letting the failure tell you the real one. Did anything surprise you?",
+    "Think of a branch in your codebase that you'd move during a refactoring. Do your current tests actually execute it, and could any of them pass without doing so?",
+    "Have you ever found a bug that users or other systems depended on? How would a suspicious-marked characterization test have changed the way it was handled?"
+  ]
+}

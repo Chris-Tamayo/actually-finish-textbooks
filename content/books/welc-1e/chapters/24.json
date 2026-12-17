@@ -1,0 +1,134 @@
+{
+  "chapterId": "24",
+  "weight": "light",
+  "preview": "Legacy work can wear people down, and the codebase rarely looks like it will ever get much better. This short chapter is about the human side: what keeps developers going in that situation, why escaping to a rewrite is less of a relief than it seems, and a concrete way for a discouraged team to regain a sense of control.",
+  "summary": "Working in legacy code is hard, and whether it's worth it comes down to what motivates you beyond the paycheck. Reconnecting with what made programming fun, alone or with coworkers who feel the same, makes almost any system workable; the alternative is dejection.\n\nMany developers wish for a green-field project, but rewrites have problems of their own. A typical pattern: the old system gets hard to change, a team is set up to build its replacement, and meanwhile the old system keeps getting fixes and features the clients can't wait for. The new team ends up chasing a moving target under growing pressure, and the old system, the one you maintain, turns out to be the investment everyone depends on.\n\nWhat helps is a good team of people you respect, and contact with the wider developer community to learn and share techniques. Attitude matters more than the size of the code: some teams facing millions of lines treat each day as a chance to improve things, while teams with cleaner code feel defeated. Practicing test-driven development on small projects for fun shows how work feels with a fast test harness, a feeling you can recreate at work. If morale is low because of code quality, have the team pick the worst set of classes and get them under test; beating the worst problem restores a sense of control, and islands of good code begin to grow.",
+  "preReadingQuestions": [
+    "What keeps developers motivated on a system that seems too big to ever fix?",
+    "Why do replacement systems so often struggle to catch up with the system they're replacing?",
+    "What can a discouraged team do to feel in control of a bad codebase again?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.24.k1",
+      "text": "Lasting motivation for legacy work comes from finding what you enjoy in programming beyond the paycheck, ideally alongside coworkers who share it."
+    },
+    {
+      "id": "welc-1e.24.k2",
+      "text": "Rewrites often struggle because the old system keeps changing while the replacement is built, so the new team chases a moving target and the old system remains what the business depends on."
+    },
+    {
+      "id": "welc-1e.24.k3",
+      "text": "A good team and contact with the wider developer community help people stay engaged with difficult code."
+    },
+    {
+      "id": "welc-1e.24.k4",
+      "text": "A team's attitude matters more than the size or state of its codebase."
+    },
+    {
+      "id": "welc-1e.24.k5",
+      "text": "Practicing test-driven development on small side projects shows how work feels with a fast test harness, which you can recreate at work by getting code into one."
+    },
+    {
+      "id": "welc-1e.24.k6",
+      "text": "When morale is low because of code quality, getting the ugliest set of classes under test as a team restores a sense of control and starts islands of good code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Green-field system",
+      "definition": "A system built from scratch, without existing code to maintain or stay compatible with."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.24.c1",
+      "type": "basic",
+      "front": "Legacy work is grinding you down. According to this chapter, what makes it worth doing beyond the paycheck?",
+      "back": "Finding what you enjoy about programming and reconnecting with it, ideally with coworkers who feel the same. With that, you can do interesting work on almost any system.",
+      "keyIdeaId": "welc-1e.24.k1",
+      "tags": ["legacy-code", "motivation"]
+    },
+    {
+      "id": "welc-1e.24.c2",
+      "type": "basic",
+      "front": "What is a green-field system?",
+      "back": "A system built from scratch, with no existing code to maintain or stay compatible with.",
+      "keyIdeaId": "welc-1e.24.k2",
+      "tags": ["legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.24.c3",
+      "type": "basic",
+      "front": "Your company starts a rewrite to replace a hard-to-change system. Why might the replacement struggle to ever catch up?",
+      "back": "The old system stays in service and keeps getting fixes and features that clients can't wait for, so the new team has to match a moving target, often doing the work twice under rising pressure. The old system ends up being what everyone relies on.",
+      "keyIdeaId": "welc-1e.24.k2",
+      "tags": ["legacy-code", "rewrites"]
+    },
+    {
+      "id": "welc-1e.24.c4",
+      "type": "basic",
+      "front": "Besides the code itself, what two sources of support help people thrive on legacy projects?",
+      "back": "A team of people you respect who know how to enjoy their work, and the wider programming community, such as conferences and online groups, for learning and sharing techniques.",
+      "keyIdeaId": "welc-1e.24.k3",
+      "tags": ["motivation"]
+    },
+    {
+      "id": "welc-1e.24.c5",
+      "type": "basic",
+      "front": "One team has a huge, messy codebase and is upbeat; another has much better code and is dejected. What does this suggest?",
+      "back": "The attitude a team brings matters more than the size or state of the code. Treating each day as a chance to make things a little better keeps the work rewarding.",
+      "keyIdeaId": "welc-1e.24.k4",
+      "tags": ["motivation"]
+    },
+    {
+      "id": "welc-1e.24.c6",
+      "type": "basic",
+      "front": "Why practice test-driven development on small projects outside work?",
+      "back": "It shows you how programming feels with code in a fast test harness. Once you know that feeling, you can aim for it at work by getting the pieces you change into a fast harness.",
+      "keyIdeaId": "welc-1e.24.k5",
+      "tags": ["testing", "motivation"]
+    },
+    {
+      "id": "welc-1e.24.c7",
+      "type": "cloze",
+      "front": "When a team's morale is low because of bad code, try picking the {{c1::ugliest set of classes}} and getting them under test together.",
+      "back": "Tackling the worst problem as a team makes people feel in control, and good code begins to spread out from there.",
+      "keyIdeaId": "welc-1e.24.k6",
+      "tags": ["legacy-code", "testing", "motivation"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.24.q1",
+      "type": "mcq",
+      "question": "Why do rewrite projects often fail to replace the systems they target?",
+      "options": [
+        "New languages are slower",
+        "The old system keeps changing during the rewrite, so the new one chases a moving target",
+        "Green-field teams lack good developers",
+        "Users refuse to switch"
+      ],
+      "answer": "The old system keeps changing during the rewrite, so the new one chases a moving target",
+      "explanation": "Urgent fixes and features keep landing in the old system, so they often have to go into both, and the new system falls further behind."
+    },
+    {
+      "id": "welc-1e.24.q2",
+      "type": "short",
+      "question": "Your team feels the codebase is hopeless. What concrete first step does the chapter suggest, and why does it help?",
+      "answer": "As a team, pick the worst classes and get them under test. Beating the worst problem gives people a sense of control, and areas of good code start to grow from there.",
+      "explanation": "The point is morale as much as code: a visible win against the worst code changes how the team sees the rest."
+    },
+    {
+      "id": "welc-1e.24.q3",
+      "type": "short",
+      "question": "A colleague says there's no point improving a system so big that years of work would barely dent it. How might you respond?",
+      "answer": "Attitude matters more than size: teams with enormous codebases can still treat each day as a chance to make things better. Small, tested improvements create good areas that are pleasant to work in, even if the whole never becomes clean.",
+      "explanation": "The goal is steady, local improvement and enjoyable work, not a perfect codebase."
+    }
+  ],
+  "applyPrompts": [
+    "What part of programming do you enjoy most? Where could you find more of it in the legacy system you work on now?",
+    "Which classes in your project would your team call the ugliest? What would it take to get them under test together?"
+  ]
+}

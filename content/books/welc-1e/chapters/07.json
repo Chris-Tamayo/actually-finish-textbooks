@@ -1,0 +1,232 @@
+{
+  "chapterId": "07",
+  "weight": "supporting",
+  "preview": "Some teams can find and make a change in minutes yet wait hours to know whether it worked. This chapter looks at the two main reasons changes are slow: code that's hard to understand, and the delay between a change and feedback on it. It focuses on the second, and on how reorganizing dependencies can make feedback nearly instant.",
+  "summary": "Changes take long for two main reasons. One is understanding: in legacy code it takes time to work out what to change, the change itself is hard, and you learn little from doing it, while small, well-named pieces make work faster. The other is lag time, the delay between making a change and getting feedback. Long builds push people to batch changes, which only makes each round trip more expensive.\n\nIn most languages this is avoidable. You can break dependencies until any class or module compiles and runs its tests in its own harness in seconds. That changes how you work: instead of acting, waiting and drifting, you try ideas quickly, stay focused and catch mistakes almost at once. In compiled languages the obstacle is dependency, having to build code you don't care about.\n\nThe tool is interfaces. Get a cluster of classes into a harness, then extract interfaces (or implementers) for the classes it depends on and for the classes outside it depends on. Code that depends on an interface doesn't recompile when the implementation behind it changes, creating a compilation firewall; this is the reasoning behind the Dependency Inversion Principle. Moving the cluster into its own package makes the separation explicit. Full rebuilds get slightly slower and there's more to navigate, but average incremental builds get much faster, and the effort is paid once per cluster.",
+  "preReadingQuestions": [
+    "Why can a five-minute code change take hours to release?",
+    "How fast should it be to compile and test the class you're working on?",
+    "How does waiting for feedback change the way you think while programming?",
+    "Can adding interfaces and packages make builds faster even though there are more files?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.07.k1",
+      "text": "In a well-maintained system, figuring out a change may take time but the change itself is easy; in a legacy system both are hard, and you learn little beyond the narrow task."
+    },
+    {
+      "id": "welc-1e.07.k2",
+      "text": "Lag time, the delay between making a change and getting real feedback on it, is a major reason changes take so long, and batching changes to avoid slow builds makes it worse."
+    },
+    {
+      "id": "welc-1e.07.k3",
+      "text": "In most languages you can break dependencies until any class or module compiles and runs its tests in its own harness within seconds."
+    },
+    {
+      "id": "welc-1e.07.k4",
+      "text": "Feedback in seconds rather than minutes changes how you think: you try ideas quickly, stay focused, and catch mistakes almost immediately."
+    },
+    {
+      "id": "welc-1e.07.k5",
+      "text": "In compiled languages, the main obstacle to fast feedback is dependency: having to compile code you don't care about to build the code you do."
+    },
+    {
+      "id": "welc-1e.07.k6",
+      "text": "Extracting interfaces for classes that others depend on creates a compilation firewall: code that uses the interface doesn't recompile when the implementation behind it changes."
+    },
+    {
+      "id": "welc-1e.07.k7",
+      "text": "Depending on interfaces or abstract classes is safer than depending on concrete classes, because an interface is usually much more stable than the implementation behind it."
+    },
+    {
+      "id": "welc-1e.07.k8",
+      "text": "Splitting classes into more packages behind interfaces slightly raises full rebuild time and adds conceptual overhead, but sharply lowers average incremental build time, and the work is done once."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Lag time",
+      "definition": "The time between making a change and getting real feedback about whether it worked."
+    },
+    {
+      "term": "Extract Implementer",
+      "definition": "Turning a concrete class into an interface with the same name and moving its code into a new implementing class, so dependents rely only on the interface."
+    },
+    {
+      "term": "Dependency Inversion Principle",
+      "definition": "The principle that code should depend on abstractions such as interfaces or abstract classes rather than on concrete classes."
+    },
+    {
+      "term": "Compilation firewall",
+      "definition": "An interface placed between classes so that changes to an implementation don't force its users to recompile."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.07.c1",
+      "type": "basic",
+      "front": "How does working on a change in a legacy system differ from working in a well-maintained one, even when both are unfamiliar?",
+      "back": "In both, working out what to change takes time. In the well-maintained system the change is then easy and you come away understanding more; in legacy code the change is hard too and you learn little beyond what the task forced on you.",
+      "keyIdeaId": "welc-1e.07.k1",
+      "tags": ["legacy-code", "code-quality"]
+    },
+    {
+      "id": "welc-1e.07.c2",
+      "type": "cloze",
+      "front": "Systems broken into small, well-named, {{c1::understandable}} pieces let people find and make changes faster.",
+      "back": "When understanding is the bottleneck, the fix is structure, not more reading time.",
+      "keyIdeaId": "welc-1e.07.k1",
+      "tags": ["legacy-code", "design"]
+    },
+    {
+      "id": "welc-1e.07.c3",
+      "type": "basic",
+      "front": "What is lag time?",
+      "back": "The time between making a change and getting real feedback on it, such as a build result or test failure.",
+      "keyIdeaId": "welc-1e.07.k2",
+      "tags": ["feedback", "term"]
+    },
+    {
+      "id": "welc-1e.07.c4",
+      "type": "basic",
+      "front": "A team's builds take 20 minutes, so developers batch several changes before each build. Why does that make things worse?",
+      "back": "It stretches the time to feedback further, and when something fails you have several changes to untangle. It's like steering a remote vehicle with a long signal delay: every obstacle costs a full round trip.",
+      "keyIdeaId": "welc-1e.07.k2",
+      "tags": ["feedback", "build-times"]
+    },
+    {
+      "id": "welc-1e.07.c5",
+      "type": "basic",
+      "front": "What target should you aim for when breaking dependencies for fast feedback?",
+      "back": "Being able to compile every class or module separately, in its own test harness, and run its tests in seconds. The book suggests under ten seconds is achievable in most mainstream languages.",
+      "keyIdeaId": "welc-1e.07.k3",
+      "tags": ["feedback", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.07.c6",
+      "type": "basic",
+      "front": "Why does cutting the edit-test loop from a minute to a few seconds change the quality of your work, not just its speed?",
+      "back": "With long waits you do a step, then plan and drift while waiting. With short ones you try approaches quickly, stay focused, and notice and fix mistakes much sooner.",
+      "keyIdeaId": "welc-1e.07.k4",
+      "tags": ["feedback"]
+    },
+    {
+      "id": "welc-1e.07.c7",
+      "type": "cloze",
+      "front": "In compiled languages, the main thing standing between you and near-instant feedback is {{c1::dependency}}: compiling code you don't care about to build the code you do.",
+      "back": "Interpreted languages often give fast feedback already; compiled ones need dependencies broken.",
+      "keyIdeaId": "welc-1e.07.k5",
+      "tags": ["build-times", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.07.c8",
+      "type": "basic",
+      "front": "Once a class runs in a test harness, why are its tests usually fast?",
+      "back": "Most methods are cheap compared with what they call, especially databases, hardware or networks, and those are faked in the harness. Calculation-heavy methods are the exception.",
+      "keyIdeaId": "welc-1e.07.k5",
+      "tags": ["feedback", "testing"]
+    },
+    {
+      "id": "welc-1e.07.c9",
+      "type": "basic",
+      "front": "What is Extract Implementer?",
+      "back": "Turning a concrete class into an interface that keeps its name, and moving its code into a new class that implements it. In C++ it can be easier than Extract Interface because references keep the same type name; only creation sites change.",
+      "keyIdeaId": "welc-1e.07.k6",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.07.c10",
+      "type": "code",
+      "front": "After this change, which classes recompile when `SqlInventory`'s internals change?\n```java\ninterface Inventory {\n  int stockFor(String sku);\n}\nclass SqlInventory implements Inventory { ... }\nclass RestockPlanner {\n  RestockPlanner(Inventory inv) { ... }\n}\n```",
+      "back": "Only `SqlInventory` (and whatever constructs it). `RestockPlanner` depends only on the interface, so it recompiles only if `Inventory` itself changes. The interface acts as a compilation firewall.",
+      "keyIdeaId": "welc-1e.07.k6",
+      "tags": ["build-times", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.07.c11",
+      "type": "basic",
+      "front": "What is a compilation firewall?",
+      "back": "An interface placed between a class and its dependencies, or between a package and its users, so implementation changes on one side don't force recompilation on the other.",
+      "keyIdeaId": "welc-1e.07.k6",
+      "tags": ["build-times", "term"]
+    },
+    {
+      "id": "welc-1e.07.c12",
+      "type": "basic",
+      "front": "You've shielded a class from its dependencies' changes. What's the other half of speeding up builds around it?",
+      "back": "Shield its users from its own changes: extract an interface (or implementer) from the class so code in other packages depends on the interface, not on it.",
+      "keyIdeaId": "welc-1e.07.k6",
+      "tags": ["build-times", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.07.c13",
+      "type": "basic",
+      "front": "What is the Dependency Inversion Principle?",
+      "back": "Depend on abstractions such as interfaces or abstract classes rather than concrete classes. Interfaces change less often than implementations, so fewer changes ripple into your code or trigger recompiles.",
+      "keyIdeaId": "welc-1e.07.k7",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.07.c14",
+      "type": "compare",
+      "front": "Full rebuild time vs average build time: which goes up and which goes down when you split code into more packages behind interfaces?",
+      "back": "Full rebuilds get slightly slower because there are more files to compile. Average incremental builds get much faster because each change recompiles far less, and that's what you feel day to day.",
+      "keyIdeaId": "welc-1e.07.k8",
+      "tags": ["build-times"]
+    },
+    {
+      "id": "welc-1e.07.c15",
+      "type": "basic",
+      "front": "A teammate objects that more interfaces and packages make code harder to find. Why is it still worth it?",
+      "back": "There's some conceptual overhead and things can take a bit longer to locate, but once found they're easy to work with and fast to rebuild and test. And getting a cluster of classes building separately is a one-time cost.",
+      "keyIdeaId": "welc-1e.07.k8",
+      "tags": ["build-times", "design"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.07.q1",
+      "type": "mcq",
+      "question": "Your team bundles many changes into each build because builds are slow. What does the chapter suggest instead?",
+      "options": [
+        "Break dependencies so each class or module builds and tests on its own in seconds",
+        "Build less often but more carefully",
+        "Switch to an interpreted language",
+        "Run the full test suite only overnight"
+      ],
+      "answer": "Break dependencies so each class or module builds and tests on its own in seconds",
+      "explanation": "In most languages dependency breaking can get feedback down to seconds, which removes the reason to batch changes at all."
+    },
+    {
+      "id": "welc-1e.07.q2",
+      "type": "short",
+      "question": "After you extract an interface for a class, the full system build gets a little slower. Why is that acceptable?",
+      "answer": "Full rebuilds are rare. What matters day to day is the incremental build, and that gets much faster because fewer files depend on volatile implementation code.",
+      "explanation": "More files means a slightly longer full build, but changes behind an interface stop rippling into everything that uses it."
+    },
+    {
+      "id": "welc-1e.07.q3",
+      "type": "mcq",
+      "question": "Class A depends on interface I, implemented by class B. Which change forces A to recompile?",
+      "options": [
+        "Changing a method signature in I",
+        "Rewriting a method body in B",
+        "Adding a private helper to B",
+        "Adding a new class that implements I"
+      ],
+      "answer": "Changing a method signature in I",
+      "explanation": "A depends only on I. Anything behind the interface can change, and new implementations can be added, without touching A."
+    },
+    {
+      "id": "welc-1e.07.q4",
+      "type": "short",
+      "question": "Why does fast feedback reduce the number of mistakes, not just the time spent waiting?",
+      "answer": "You find out about a mistake moments after making it, while the change is small and fresh in your mind, so it's quick to spot and fix, and you can try several approaches cheaply.",
+      "explanation": "Slow feedback encourages large batches and planning in the gaps, so errors compound before they're seen."
+    }
+  ],
+  "applyPrompts": [
+    "Time how long it takes, in a project you work on, from saving a change to seeing a test result for it. What dependency is the biggest contributor?",
+    "Pick a class that many others depend on. If you extracted an interface for it, which classes would stop recompiling when its implementation changes?"
+  ]
+}
