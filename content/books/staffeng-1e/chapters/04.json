@@ -1,0 +1,677 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "preview": "A senior engineer can see far more worthwhile work than one person could ever do, and much of it arrives uninvited. This chapter treats choosing your work as a resource problem: how to see what your time can really hold, which personal resources besides time each commitment drains or builds, and how to tell whether a project fits you. It ends with ways to handle a project that matters but is wrong for you, including declining it.",
+  "summary": "There's always more important work than a staff engineer can do, so every commitment has an opportunity cost and you must learn to leave some problems alone. Make your capacity visible: schedule focus work in your calendar, not just meetings, and sketch a time graph of what a month or quarter can hold. Leadership work spikes unpredictably, so leave buffer; a schedule full of important work forces you to drop something important or burn out.\n\nChoosing work isn't popping the top of a priority queue. Once a project is worthwhile for the company, ask what it does to five personal resources: energy, quality of life, credibility (whether people think you can), social capital (whether they want to help you) and skills, which slowly lose relevance unless renewed. Some work needs a minimum level of a resource to start. Credibility and social capital are bank accounts: build them through competence, calm and help, and spend them deliberately, including when you sponsor others.\n\nWhere work comes from predicts its traps. Invitations may offer little growth, crises and side quests crowd out long-term work, working groups need buy-in and exit criteria, and meddling must not turn into hit-and-run. Understand a commitment's shape over time, including prep, ramp-ups and long tails, and set exit points. Guard energy: you can only care about a few things at once, and tiredness pulls you toward low-impact snacking.\n\nWhen a project is important but wrong for you, you can do it anyway only temporarily, compensate by making space or torching the back burner, hand it to someone who'll grow, reshape your involvement, or say no. Saying no is the price of good work, because demands keep growing while your hours don't.",
+  "preReadingQuestions": [
+    "Your calendar looks half empty, yet you never seem to have time for focused work. What might it be failing to show?",
+    "Two projects are equally important to the company. What could make one much better for you to take than the other?",
+    "What's the difference between people trusting your judgment and people wanting to help you?",
+    "You're offered a high-profile project that looks perfect on paper and you don't want it. Should you take it anyway?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.04.k1",
+      "text": "Work is infinite and you are one person, so every commitment has an opportunity cost and you have to learn to walk past problems you could fix."
+    },
+    {
+      "id": "staffeng-1e.04.k2",
+      "text": "Calendars that show only meetings hide your real workload; scheduling specific focus work as calendar items shows what you have room for and what you keep avoiding."
+    },
+    {
+      "id": "staffeng-1e.04.k3",
+      "text": "Leadership work arrives in unpredictable spikes, so a schedule filled to capacity forces you to drop something important or let work spill into the rest of your life."
+    },
+    {
+      "id": "staffeng-1e.04.k4",
+      "text": "Choosing work isn't popping the top item off a priority queue: fit with your own needs matters, and looking after those needs makes you a better and more retainable engineer."
+    },
+    {
+      "id": "staffeng-1e.04.k5",
+      "text": "Weigh any project against five personal resources, energy, quality of life, credibility, social capital and skills, knowing that the right balance shifts over time and some opportunities need a minimum level to enter."
+    },
+    {
+      "id": "staffeng-1e.04.k6",
+      "text": "Credibility is whether people believe you can do something and social capital is whether they want to help you; both are earned slowly and should be spent deliberately, including when you sponsor others or borrow someone's backing."
+    },
+    {
+      "id": "staffeng-1e.04.k7",
+      "text": "Your skills lose relevance unless you keep renewing them, through deliberate study, working beside highly skilled people and, most often, taking on projects that need the skill."
+    },
+    {
+      "id": "staffeng-1e.04.k8",
+      "text": "Where a project comes from (an invitation, your own idea, a crisis, a side quest, a working group, unowned work, meddling) predicts its typical benefits and traps."
+    },
+    {
+      "id": "staffeng-1e.04.k9",
+      "text": "Before signing on, understand a commitment's shape over time, including hidden prep, later ramp-ups and long tails, and set boundaries such as exit criteria or a timebox."
+    },
+    {
+      "id": "staffeng-1e.04.k10",
+      "text": "Energy limits how many things you can genuinely care about, and low energy pulls you toward low-impact busywork and draining fights that may not be worth it."
+    },
+    {
+      "id": "staffeng-1e.04.k11",
+      "text": "A project that's important but wrong for you can be done anyway for a while, compensated for, handed to someone who'll grow from it, reshaped, or declined."
+    },
+    {
+      "id": "staffeng-1e.04.k12",
+      "text": "Saying no and defending your time is the price of doing good work, because the demands on a senior engineer keep growing while the hours don't."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Opportunity cost",
+      "definition": "What you give up by committing to something: the other things you could have done with that time and attention."
+    },
+    {
+      "term": "Time graph",
+      "definition": "A sketch of the time you have over a month or quarter, with background overhead blocked out, where every new commitment adds a block that takes up space."
+    },
+    {
+      "term": "Credibility",
+      "definition": "Whether other people believe you're capable of doing what you're trying to do, technically and as a leader."
+    },
+    {
+      "term": "Social capital",
+      "definition": "The trust, goodwill and sense of owed favors that decide whether people want to help you, like a bank account held with each person you know."
+    },
+    {
+      "term": "Multidimensional bin packing",
+      "definition": "The hard optimization problem of fitting projects of many shapes and sizes into your time while also keeping several personal resources in balance."
+    },
+    {
+      "term": "Side quest",
+      "definition": "Work you take on because a problem keeps bugging you, even though it isn't the top priority, at the expense of your intended work."
+    },
+    {
+      "term": "Lobbing a water balloon",
+      "definition": "Meddling in a project long enough to cause disruption, then leaving before you have to live with the consequences."
+    },
+    {
+      "term": "Snacking",
+      "definition": "Spending time on low-effort, low-impact work because it's quick and feels rewarding, at the expense of substantial work."
+    },
+    {
+      "term": "Sponsorship",
+      "definition": "Spending your own standing to advance someone else, such as vouching for a candidate, which reflects on your judgment if it goes badly."
+    },
+    {
+      "term": "Managing up",
+      "definition": "Helping your manager succeed by understanding their priorities, giving them the information they need and clearing problems in their way."
+    },
+    {
+      "term": "Torching the back burner",
+      "definition": "Deliberately giving up on projects you've been keeping warm for someday, or handing them to someone else, to free attention."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.04.c1",
+      "type": "basic",
+      "front": "Early in your career you point out a real problem, and your senior colleagues don't drop everything to fix it. Why might that be reasonable?",
+      "back": "They can already see many problems (unscalable architectures, wasteful processes, missed chances) and yours joins the list. Every commitment costs something else, so seniors learn to leave some broken things alone.",
+      "keyIdeaId": "staffeng-1e.04.k1",
+      "tags": ["prioritization"]
+    },
+    {
+      "id": "staffeng-1e.04.c2",
+      "type": "cloze",
+      "front": "Every commitment, from fixing a dead link between meetings to joining a two-year project, carries an {{c1::opportunity cost}}: choosing one thing means not doing another.",
+      "back": "The scale changes but the trade-off is always there. At staff level you'll make these choices daily: join the incident call, take the mentee, start the side project?",
+      "keyIdeaId": "staffeng-1e.04.k1",
+      "tags": ["prioritization", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c3",
+      "type": "basic",
+      "front": "Your work calendar shows only meetings, and you plan focus work in the gaps. What's wrong with that?",
+      "back": "The calendar shows only the interruptions to your work, not the work itself. Putting specific focus tasks in as calendar items (nonmeetings) shows what will get done and when, and whether you really have room for more.",
+      "keyIdeaId": "staffeng-1e.04.k2",
+      "tags": ["time-management"]
+    },
+    {
+      "id": "staffeng-1e.04.c4",
+      "type": "basic",
+      "front": "A colleague asks you to review their 20-page design doc. How does keeping your focus work in your calendar help you answer?",
+      "back": "You can see honestly when, or whether, you'll get to it. If it matters more than something already scheduled, you move that item and make space; either way, you're confronted with what you'd stop doing.",
+      "keyIdeaId": "staffeng-1e.04.k2",
+      "tags": ["time-management", "saying-no"]
+    },
+    {
+      "id": "staffeng-1e.04.c5",
+      "type": "basic",
+      "front": "You notice you've rescheduled the same focus task in your calendar several times. What might that be telling you?",
+      "back": "Something about its importance. You might be avoiding it, or it might not actually matter, in which case you can stop trying to do it.",
+      "keyIdeaId": "staffeng-1e.04.k2",
+      "tags": ["time-management", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.04.c6",
+      "type": "basic",
+      "front": "What is a time graph?",
+      "back": "A sketch of your available time over a month or quarter, with a chunk already taken by corporate background noise (all-hands, performance reviews). Each new commitment, huge or tiny, adds a block that takes up space.",
+      "keyIdeaId": "staffeng-1e.04.k2",
+      "tags": ["time-management", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c7",
+      "type": "basic",
+      "front": "You've allocated all of your time, every item important, and a major outage lands. What are your options, and why are they both bad?",
+      "back": "Drop something, which by definition is something important, or run beyond capacity, letting work spill into the rest of your life as stress and exhaustion.",
+      "keyIdeaId": "staffeng-1e.04.k3",
+      "tags": ["time-management", "energy"]
+    },
+    {
+      "id": "staffeng-1e.04.c8",
+      "type": "cloze",
+      "front": "Because crises, outages and launches cause unpredictable load spikes, a staff engineer should leave some {{c1::buffer}} in their schedule instead of filling it.",
+      "back": "Know how many hours you want in a normal week, how far you can comfortably spike, and the point where you'd fall over. Plan for how volatile your incoming work is.",
+      "keyIdeaId": "staffeng-1e.04.k3",
+      "tags": ["time-management"]
+    },
+    {
+      "id": "staffeng-1e.04.c9",
+      "type": "basic",
+      "front": "Why not rank every available project by importance and have each engineer keep taking the next one off the top?",
+      "back": "The list mixes huge and tiny work (a five-minute introduction would wait behind months of projects), and some engineers suit some projects better. You balance strict priority against what's right for you.",
+      "keyIdeaId": "staffeng-1e.04.k4",
+      "tags": ["prioritization", "project-choice"]
+    },
+    {
+      "id": "staffeng-1e.04.c10",
+      "type": "basic",
+      "front": "A colleague feels that choosing projects for their own growth and happiness is selfish. What's the counterargument?",
+      "back": "You're not an interchangeable cog, and you're the person most motivated to look after your needs. Engineers who stay healthy, happy and growing do better work and are easier to retain. This assumes the work already matters to the company.",
+      "keyIdeaId": "staffeng-1e.04.k4",
+      "tags": ["project-choice", "career"]
+    },
+    {
+      "id": "staffeng-1e.04.c11",
+      "type": "cloze",
+      "front": "Besides company value, weigh a project against your own needs: energy, quality of life, {{c1::social capital}}, credibility and skills.",
+      "back": "There's no formula: what you optimize for changes with your current levels, career stage and life. You can accept a project that's bad on one axis for a good reason, but over time your needs must be met.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["project-choice", "resources"]
+    },
+    {
+      "id": "staffeng-1e.04.c12",
+      "type": "basic",
+      "front": "Why do several of your personal resources act as a \"bar to entry\" for work?",
+      "back": "Some work is out of reach below a minimum level. Drained of energy, you can't even start a hard task; nobody offers you a difficult project without believing you'll succeed; and some roles need skills you must already have.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["resources", "credibility"]
+    },
+    {
+      "id": "staffeng-1e.04.c13",
+      "type": "basic",
+      "front": "Why is choosing projects with your needs in mind a multidimensional bin-packing problem, and what's the practical upshot?",
+      "back": "Projects come in many shapes and sizes, adding one may block a more important one, and you're balancing several resources at once. It's famously hard, so don't overthink small tasks; spend more thought the bigger the project.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["project-choice", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c14",
+      "type": "basic",
+      "front": "After a full day of meetings you have a free hour to read a dense design doc. Why might that hour be nearly useless?",
+      "back": "Energy, not time, is the constraint. Focused work needs a minimum of mental energy; when it's gone you can parse the words but won't retain them or notice the unspoken nuances.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["energy"]
+    },
+    {
+      "id": "staffeng-1e.04.c15",
+      "type": "basic",
+      "front": "One engineer is drained by one-on-ones and energized by coding; another is the reverse. What does each need to know about themselves?",
+      "back": "Which kinds of work are expensive for them and which leave energy at the end of the day. Life outside work (a baby not sleeping, a move, illness) drains the same tank, because you can't compartmentalize energy.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["energy"]
+    },
+    {
+      "id": "staffeng-1e.04.c16",
+      "type": "basic",
+      "front": "A role offers the most interesting technology and great coworkers, but you believe the product does harm. How does that affect your quality of life?",
+      "back": "Believing in what you're all working toward matters, and good tech and colleagues may not make up for feeling you're harming the world. Other factors include enjoying the work and people, recognition, and money for you and your dependents.",
+      "keyIdeaId": "staffeng-1e.04.k5",
+      "tags": ["quality-of-life", "values"]
+    },
+    {
+      "id": "staffeng-1e.04.c17",
+      "type": "compare",
+      "front": "Credibility vs social capital: what's the difference?",
+      "back": "Credibility is whether people think you're capable of what you're attempting. Social capital is whether they want to help you do it.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["credibility", "social-capital", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c18",
+      "type": "basic",
+      "front": "A staff engineer has spent two years on strategy and hasn't touched low-level technical work. What credibility risk do they face, and how can they address it?",
+      "back": "Engineers may distrust their judgment as out of touch, and their sense of good practice may really be stale. Occasionally taking a hands-on project, ideally a hard one others failed at, rebuilds trust and protects against the ivory-tower label.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["credibility"]
+    },
+    {
+      "id": "staffeng-1e.04.c19",
+      "type": "basic",
+      "front": "A colleague recommends the same favorite technology in every design review. What happens to their credibility?",
+      "back": "It drops. Always giving the same answer makes people doubt your judgment, because good judgment depends on context.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["credibility", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.04.c20",
+      "type": "basic",
+      "front": "A project is in chaos. What behavior builds your credibility as a leader, and what burns it?",
+      "back": "Building: staying calm and polite, communicating clearly, and making the mess easier for everyone to understand. Burning: drama, rudeness, jargon-heavy walls of text, adding to the chaos, or handling a failure badly.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["credibility", "leadership"]
+    },
+    {
+      "id": "staffeng-1e.04.c21",
+      "type": "basic",
+      "front": "What is social capital at work?",
+      "back": "The mix of trust, friendship and owed favors that decides whether someone will do something inconvenient to help you. It's like a bank account with each person: helping, working together and delivering build it, while taking favors without repaying drains it.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c22",
+      "type": "basic",
+      "front": "After a big success, people would back almost any initiative you proposed. How should you use that standing?",
+      "back": "Spend it deliberately on something that matters. Their trust can get people behind work they'd otherwise doubt, but a wasted unreasonable request isn't refunded.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital"]
+    },
+    {
+      "id": "staffeng-1e.04.c23",
+      "type": "basic",
+      "front": "A highly respected new senior hire spots a messy but rarely touched system and pulls two new grads off their projects to fix it. What's the risk?",
+      "back": "Squandering social capital on a fight that wasn't worth it. In the chapter's story, the fix turned out vastly bigger than estimated, took months to abandon, and the engineer lost much of the esteem he'd arrived with.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.04.c24",
+      "type": "basic",
+      "front": "What is sponsorship, and what does it cost you?",
+      "back": "Using your standing to help someone else, such as asking for an interview for a friend whose résumé would normally be passed over. If they fail or behave badly, it reflects on your judgment, and the same applies when you borrow an executive's backing for your own strategy.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "sponsorship", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c25",
+      "type": "basic",
+      "front": "What is managing up, and why does it build social capital?",
+      "back": "Understanding your manager's priorities, giving them the information they need and solving problems in their way. Their success gives them capital they can spend helping you. It's one factor, not a license to optimize only for looking good.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "management", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c26",
+      "type": "basic",
+      "front": "Your peers think a project is misguided or shady, and a well-regarded engineer joins it anyway. What's going on?",
+      "back": "They're attaching their reputation to it and may hope it adds shine. Peers will think less of them and help less. Work peers see as important or cool builds goodwill instead.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "values"]
+    },
+    {
+      "id": "staffeng-1e.04.c27",
+      "type": "basic",
+      "front": "At your company, staff engineers only count as successful if they lead big projects. How should that shape your choices?",
+      "back": "Make sure enough of your work is what your manager and organization expect at your level, or the level you want, since those people influence calibration, pay, good projects and promotions.",
+      "keyIdeaId": "staffeng-1e.04.k6",
+      "tags": ["social-capital", "career"]
+    },
+    {
+      "id": "staffeng-1e.04.c28",
+      "type": "basic",
+      "front": "How does the skills resource behave differently from your other resources?",
+      "back": "It's always slowly declining. You don't forget, but the industry moves fast and skill sets lose relevance, so projects that teach you nothing relevant leave you falling behind.",
+      "keyIdeaId": "staffeng-1e.04.k7",
+      "tags": ["skills"]
+    },
+    {
+      "id": "staffeng-1e.04.c29",
+      "type": "cloze",
+      "front": "The most common way to keep your skills current is {{c1::learning by doing}}: pick projects that need the skill you want to hone.",
+      "back": "The other two ways are deliberate study (a class, a book, a toy project), which often spills into free time, and working closely with highly skilled people.",
+      "keyIdeaId": "staffeng-1e.04.k7",
+      "tags": ["skills", "learning"]
+    },
+    {
+      "id": "staffeng-1e.04.c30",
+      "type": "compare",
+      "front": "For growing your skills: be the weakest engineer on a team of superstars, or the strongest on an average team?",
+      "back": "The superstar team. You learn a lot by watching skills done well, and strong people lift everyone around them, even those more senior.",
+      "keyIdeaId": "staffeng-1e.04.k7",
+      "tags": ["skills", "learning"]
+    },
+    {
+      "id": "staffeng-1e.04.c31",
+      "type": "basic",
+      "front": "How can thinking about your future résumé help you choose a project?",
+      "back": "Ask what stories you want to tell, such as making a messy ambiguous project happen, a hard debugging win, a culture change or growing juniors, then pick projects that let you practice those.",
+      "keyIdeaId": "staffeng-1e.04.k7",
+      "tags": ["skills", "career"]
+    },
+    {
+      "id": "staffeng-1e.04.c32",
+      "type": "compare",
+      "front": "Being invited onto a project vs asking to join one: what's the hidden catch of being invited?",
+      "back": "An invitation brings momentum and existing buy-in, but the project may not be what you think matters most, and being seen as a good fit often means it resembles your past work, with little growth.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice"]
+    },
+    {
+      "id": "staffeng-1e.04.c33",
+      "type": "basic",
+      "front": "You're the obvious fit for a project you want, but your habit is to hint you're available and wait. What should you do?",
+      "back": "Ask for it directly. If the person looking for a lead doesn't know you're interested, you both lose. (Some rigid organizations frown on it, and culture plays a part, so use judgment.)",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice", "career"]
+    },
+    {
+      "id": "staffeng-1e.04.c34",
+      "type": "basic",
+      "front": "Why can a steady diet of crisis response hurt you, even if each rescue was the right call?",
+      "back": "Each crisis is a jarring context switch, and too many leave little room for growth or a story about your work beyond jumping on the latest fire. Crises can feel oddly relaxing because goals are clear and action beats consensus.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice", "incidents"]
+    },
+    {
+      "id": "staffeng-1e.04.c35",
+      "type": "basic",
+      "front": "What is a side quest, and when is it a good idea?",
+      "back": "Fixing something that keeps bugging you, like a clunky API, though it isn't top priority. It's great for regaining momentum when blocked and earns kudos, credibility and social capital, but too many keep you from longer-term work.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c36",
+      "type": "basic",
+      "front": "You're invited to a grassroots working group to improve testing across the company. What would make it worth joining?",
+      "back": "Real backing from leadership, an agreed amount of your time, a defined end point and a decision process. Without them it's a group of overloaded people with no power, talking: a social club where no work happens.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice", "working-groups"]
+    },
+    {
+      "id": "staffeng-1e.04.c37",
+      "type": "basic",
+      "front": "A meeting ends with grungy, unowned action items full of politics and tedium. As the most senior person there, why might you take more than your share?",
+      "back": "To shield less experienced colleagues from the worst of it, and it builds credibility and goodwill. Just don't let it crowd out the results people expect from you.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["ownership", "role-model"]
+    },
+    {
+      "id": "staffeng-1e.04.c38",
+      "type": "cloze",
+      "front": "When you meddle in a project you weren't invited to, avoid {{c1::lobbing a water balloon}}: dropping in, stirring things up and leaving before the fallout arrives.",
+      "back": "Meddling can be very welcome when a project is heading somewhere dangerous, but only if you stick around for the results of your suggestions.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["project-choice", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c39",
+      "type": "basic",
+      "front": "You drop your own work for every minor outage and answer chat messages within seconds. What's the risk?",
+      "back": "Low-priority work from other people keeps preempting your highest priorities. Sometimes interruptions are more important, but others can't see your resource dashboard; only you look after it.",
+      "keyIdeaId": "staffeng-1e.04.k8",
+      "tags": ["prioritization", "focus"]
+    },
+    {
+      "id": "staffeng-1e.04.c40",
+      "type": "basic",
+      "front": "You're asked to join a recurring one-hour weekly meeting. Why might it cost more than an hour?",
+      "back": "Add prep time and action items, and consider fragmentation: a meeting in the middle of an empty focus block can wreck the hours around it.",
+      "keyIdeaId": "staffeng-1e.04.k9",
+      "tags": ["time-management", "estimation"]
+    },
+    {
+      "id": "staffeng-1e.04.c41",
+      "type": "basic",
+      "front": "A project needs only a little of your time now, until it gets approved. What should you think about before agreeing?",
+      "back": "Its shape over time. Some projects ramp up sharply after an inflection point like approval; others start intense and trail off. Ask whether you can handle the later load you're sending to future you.",
+      "keyIdeaId": "staffeng-1e.04.k9",
+      "tags": ["time-management", "project-choice"]
+    },
+    {
+      "id": "staffeng-1e.04.c42",
+      "type": "basic",
+      "front": "You want to help a new project get started but don't want to stay on it. How do you set that up?",
+      "back": "Say up front that you're joining for the beginning, to disambiguate it or help the lead get going, and agree exit criteria. For risky work, add go/no-go or retrospective points, or frame it as a timeboxed experiment.",
+      "keyIdeaId": "staffeng-1e.04.k9",
+      "tags": ["scope", "exit-criteria"]
+    },
+    {
+      "id": "staffeng-1e.04.c43",
+      "type": "cloze",
+      "front": "Before taking ownership of a process, ask whether you can later {{c1::hand it off}} to a team, because a small task held for years becomes a large commitment.",
+      "back": "Long-lived small things add up. Boundaries and an exit path keep them from quietly filling your time graph.",
+      "keyIdeaId": "staffeng-1e.04.k9",
+      "tags": ["scope", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.04.c44",
+      "type": "basic",
+      "front": "You can genuinely care about only a handful of things at once, and someone asks you to care about a new problem. What do you need to decide?",
+      "back": "Whether you have a free slot or which existing thing you'll stop caring about. Otherwise you'll drop a ball, and probably not the one you'd choose to drop; spreading yourself too thin dilutes all your impact. Pause before volunteering.",
+      "keyIdeaId": "staffeng-1e.04.k10",
+      "tags": ["energy", "focus"]
+    },
+    {
+      "id": "staffeng-1e.04.c45",
+      "type": "cloze",
+      "front": "{{c1::Snacking}} is filling your time with low-effort, low-impact work that's quick and feels rewarding, while the substantial work goes undone.",
+      "back": "It comes from mapping work on an impact vs effort grid. A little is fine, but it's easy to justify far too much of it.",
+      "keyIdeaId": "staffeng-1e.04.k10",
+      "tags": ["energy", "prioritization", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c46",
+      "type": "basic",
+      "front": "Worn out after draining meetings, you pick up small tidy-ups instead of the next step on your big, ambiguous project. Is that OK?",
+      "back": "Sometimes, at the end of a long day. But notice when busywork is really tiredness, and rest instead; some easy tasks also grow into new projects that need energy.",
+      "keyIdeaId": "staffeng-1e.04.k10",
+      "tags": ["energy", "procrastination"]
+    },
+    {
+      "id": "staffeng-1e.04.c47",
+      "type": "basic",
+      "front": "You're tempted to take on yet another unowned organizational problem you'd love to fix. What should you reflect on first?",
+      "back": "Whether the last such fight was worth the energy, how many similar things you'd want to change just as much, and what else that energy could do. Organizational fixes tend to take longer and drain more than planned.",
+      "keyIdeaId": "staffeng-1e.04.k10",
+      "tags": ["energy", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.04.c48",
+      "type": "basic",
+      "front": "You're asked to lead a project with no product or project manager. What should you check about whether you'll enjoy it?",
+      "back": "Whether you'll like filling the gaps yourself, since the lead covers unowned disciplines, or resent it. Also check fit: intensity, collaboration, pairing, on-call, travel, public speaking and feeling safe with the people.",
+      "keyIdeaId": "staffeng-1e.04.k10",
+      "tags": ["quality-of-life", "roles"]
+    },
+    {
+      "id": "staffeng-1e.04.c49",
+      "type": "basic",
+      "front": "You keep taking on projects that are bad for you \"just for now\". When is that acceptable, and when isn't it?",
+      "back": "Taking one for the team on a vital project is fine short term if you know why and there are exit criteria. A plan that depends on ongoing self-sacrifice isn't; tell your manager what it's costing you.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["project-choice", "sustainability"]
+    },
+    {
+      "id": "staffeng-1e.04.c50",
+      "type": "basic",
+      "front": "You've clearly told your manager that your work is draining you, and nothing changes over months. What might that mean?",
+      "back": "You may be on the wrong team or at the wrong company, often because you've outgrown a small-scope team. That needn't reflect badly on anyone; sometimes growth means moving on.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["career", "management"]
+    },
+    {
+      "id": "staffeng-1e.04.c51",
+      "type": "cloze",
+      "front": "When projects pile up on your mental back burner waiting for someday, sometimes you need to {{c1::torch the back burner}}: accept they won't happen, or hand them to someone else.",
+      "back": "Freeing that attention is how you make space for something better, or compensate for a demanding new project.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["focus", "term"]
+    },
+    {
+      "id": "staffeng-1e.04.c52",
+      "type": "basic",
+      "front": "You'd ace a task every time; a less experienced colleague would do a decent job. Why give it to them?",
+      "back": "Their decent first attempt is a great outcome: it shows trust, they learn, you can coach them up, and it frees your resources. As the most senior engineer, don't take every chance to be publicly competent.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["delegation", "mentoring"]
+    },
+    {
+      "id": "staffeng-1e.04.c53",
+      "type": "basic",
+      "front": "You can't take on an ongoing mentorship or join a project full time. How could you resize your involvement instead?",
+      "back": "Offer a smaller shape that still helps: a single session instead of ongoing mentoring, a short stint at the start to test the direction, or an advisory role beside another lead. If a modified version appeals to you, propose it; the worst outcome is a no.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["scope", "saying-no"]
+    },
+    {
+      "id": "staffeng-1e.04.c54",
+      "type": "basic",
+      "front": "You just shipped a long, grueling project and are about to go on vacation when your VP asks you to present it at the all-hands. What should you weigh?",
+      "back": "Whether it's new for you or a boost you need; if not, offer it to a teammate who'd benefit and will do it well, since your recommendation spends your capital. If you take it, reshape it: shorter, co-presented, or postponed until you have usage data.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["project-choice", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.04.c55",
+      "type": "basic",
+      "front": "You're thinking about joining the incident commander on-call rotation. What should decide it?",
+      "back": "Mostly quality of life: out-of-hours pages hit energy, so if you're fried or caring for a young child it may be the wrong time. The upside is a transferable skill, credibility and visible immediate impact. Consider a fixed stint, then reassess.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["on-call", "quality-of-life"]
+    },
+    {
+      "id": "staffeng-1e.04.c56",
+      "type": "basic",
+      "front": "You're the go-to person for many processes, and an exciting project appears in an area you'd love to learn. How do you make it work?",
+      "back": "Make real space: ask your manager how much the process work still matters, hand it off or let it go, and block the project's time in your calendar first so others claim only what's left.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["project-choice", "time-management"]
+    },
+    {
+      "id": "staffeng-1e.04.c57",
+      "type": "basic",
+      "front": "Your manager offers you a critical, visible project with a dream team, but you just don't want to do it. What do you do?",
+      "back": "Take the feeling seriously; no opportunity is mandatory. Look for a variant first, like coaching someone else as lead or joining for a month, and tell your manager and network what work you do want.",
+      "keyIdeaId": "staffeng-1e.04.k11",
+      "tags": ["project-choice", "career"]
+    },
+    {
+      "id": "staffeng-1e.04.c58",
+      "type": "basic",
+      "front": "Why is saying no the price of high-quality work?",
+      "back": "If you do too many things, you can't do any of them well. Not every problem is yours: you'll get to it later, someone else will, or it stays broken and that's OK.",
+      "keyIdeaId": "staffeng-1e.04.k12",
+      "tags": ["saying-no", "focus"]
+    },
+    {
+      "id": "staffeng-1e.04.c59",
+      "type": "basic",
+      "front": "You find it hard to decline requests without upsetting people. What are some practical ways to get better at it?",
+      "back": "Watch how people you admire say no and borrow their language and tone, remember the times you regretted saying yes, and keep track of what you declined so you notice the relief when those deadlines arrive.",
+      "keyIdeaId": "staffeng-1e.04.k12",
+      "tags": ["saying-no"]
+    },
+    {
+      "id": "staffeng-1e.04.c60",
+      "type": "basic",
+      "front": "You hesitate to ask a busy VP for advice because you don't want to burden her. How should you think about it?",
+      "back": "Ask. People reach senior levels by knowing how to defend their time, so let her decide. The same goes for you: demands will grow while your hours won't.",
+      "keyIdeaId": "staffeng-1e.04.k12",
+      "tags": ["saying-no", "time-management"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.04.q1",
+      "type": "mcq",
+      "question": "You've filled your schedule entirely with important work. A surprise launch problem needs you for a week. What does the chapter say happens?",
+      "options": [
+        "You can absorb it by working more efficiently",
+        "You must drop something important or overload yourself, with work spilling into your life",
+        "Your manager will reprioritize for you",
+        "Nothing, as long as the new work is urgent"
+      ],
+      "answer": "You must drop something important or overload yourself, with work spilling into your life",
+      "explanation": "If everything on the schedule is important, anything you drop is important by definition. Leaving buffer for spikes avoids the choice."
+    },
+    {
+      "id": "staffeng-1e.04.q2",
+      "type": "short",
+      "question": "Explain the difference between credibility and social capital, and give one way to lose each.",
+      "answer": "Credibility is whether people think you can do something; social capital is whether they want to help you. Lose credibility through absolutism, drama or seeming out of touch; lose social capital by taking favors without repaying or wasting goodwill on a pointless fight.",
+      "explanation": "They're related but distinct: someone can trust your skill and still not want to do you a favor, or the reverse."
+    },
+    {
+      "id": "staffeng-1e.04.q3",
+      "type": "mcq",
+      "question": "Which grassroots working group is most likely to accomplish something?",
+      "options": [
+        "A large group of enthusiastic, overallocated engineers who meet weekly to discuss problems",
+        "A group with leadership buy-in, a defined time commitment, exit criteria and a decision process",
+        "An open channel anyone can join to share ideas",
+        "A group led by the most senior engineer, with no set end date"
+      ],
+      "answer": "A group with leadership buy-in, a defined time commitment, exit criteria and a decision process",
+      "explanation": "Without buy-in and a way to decide, a working group of busy people with no power to change things becomes a social group."
+    },
+    {
+      "id": "staffeng-1e.04.q4",
+      "type": "short",
+      "question": "A project is important to the company but a poor fit for you right now. List the alternatives to simply doing it anyway.",
+      "answer": "Compensate for its downsides (make space, meet needs elsewhere), let someone else lead it as a growth opportunity, resize your involvement, or say no.",
+      "explanation": "Doing it anyway can work briefly with exit criteria, but it isn't sustainable as a habit."
+    },
+    {
+      "id": "staffeng-1e.04.q5",
+      "type": "mcq",
+      "question": "After back-to-back meetings you spend your last hour clearing small, low-impact tasks. When is this a problem?",
+      "options": [
+        "Always: small tasks are never worth doing",
+        "When it's a regular way of avoiding the substantial work because you're tired, instead of resting",
+        "Only if your manager notices",
+        "Never: any completed task is progress"
+      ],
+      "answer": "When it's a regular way of avoiding the substantial work because you're tired, instead of resting",
+      "explanation": "Snacking feels rewarding and solves short-term problems, but a steady diet of it starves the important work. Tired busywork is a signal to rest."
+    },
+    {
+      "id": "staffeng-1e.04.q6",
+      "type": "mcq",
+      "question": "A respected new senior engineer convinces the team to spend months fixing a messy system nobody touches. What resource are they mainly misusing?",
+      "options": [
+        "Energy",
+        "Skills",
+        "Social capital",
+        "Quality of life"
+      ],
+      "answer": "Social capital",
+      "explanation": "Their reputation swayed everyone; spending it on a fight that wasn't worth it cost them esteem they won't easily regain."
+    },
+    {
+      "id": "staffeng-1e.04.q7",
+      "type": "short",
+      "question": "Why should a senior engineer sometimes hand a task they could do perfectly to someone who will do it less well?",
+      "answer": "The other person's good-but-imperfect result is a fine first outcome: it shows trust, builds their skills and frees the senior engineer's resources for work that needs them.",
+      "explanation": "Taking every chance to be publicly competent keeps opportunities away from others and overloads you."
+    },
+    {
+      "id": "staffeng-1e.04.q8",
+      "type": "short",
+      "question": "You agree to help kick off a risky project but don't want to own it. What do you put in place?",
+      "answer": "Be explicit that you're joining only for the start, define exit criteria, and add go/no-go or retrospective checkpoints, or frame it as a timeboxed experiment.",
+      "explanation": "Commitments drift into long-term ownership unless boundaries are set at the beginning."
+    }
+  ],
+  "applyPrompts": [
+    "Put next week's focus work into your calendar as specific items alongside your meetings. What doesn't fit, and what will you drop or move?",
+    "List the projects and recurring commitments you're carrying now and rate each for energy, quality of life, credibility, social capital and skills. Which resource is lowest, and which commitment is draining it most?",
+    "Pick one task you'd ace that a less experienced colleague could grow from. What would it take to hand it over this month?"
+  ]
+}
