@@ -72,7 +72,7 @@ function ChapterCheck({ bookId, chapterId }: { bookId: string; chapterId: string
 
   if (done) {
     return (
-      <div className="page recall-flow">
+      <div className="page focus recall-flow">
         {header}
         <Card title="Check done">
           <ul className="done-list">
@@ -96,7 +96,7 @@ function ChapterCheck({ bookId, chapterId }: { bookId: string; chapterId: string
 
   if (progress.status !== 'read') {
     return (
-      <div className="page recall-flow">
+      <div className="page focus recall-flow">
         {header}
         <Card>
           <p>Recall checks start once you've finished the chapter.</p>
@@ -114,7 +114,7 @@ function ChapterCheck({ bookId, chapterId }: { bookId: string; chapterId: string
   const notDue = !progress.nextRecallDue || progress.nextRecallDue > today
   if (notDue && !started) {
     return (
-      <div className="page recall-flow">
+      <div className="page focus recall-flow">
         {header}
         <Card>
           <p>
@@ -147,7 +147,7 @@ function ChapterCheck({ bookId, chapterId }: { bookId: string; chapterId: string
   }
 
   return (
-    <div className="page recall-flow">
+    <div className="page focus recall-flow">
       {header}
       <Stepper steps={['Recall', 'Self-check', 'Still unclear?']} current={step} onPick={setStep} />
       <BookClosed />
@@ -204,7 +204,7 @@ function ChapterCheck({ bookId, chapterId }: { bookId: string; chapterId: string
             </p>
           )}
           <div className="row step-nav">
-            <button type="button" className="btn" onClick={() => setStep(1)}>
+            <button type="button" className="btn ghost step-back" onClick={() => setStep(1)}>
               Back
             </button>
             <button type="button" className="btn primary" disabled={busy} onClick={finish}>
@@ -248,7 +248,7 @@ function SynthesisReview({ bookId, synthesisId }: { bookId: string; synthesisId:
   }
 
   return (
-    <div className="page recall-flow">
+    <div className="page focus recall-flow">
       <p className="muted small">
         <a href={href('book', bookId)}>{pack.book.title}</a>
       </p>

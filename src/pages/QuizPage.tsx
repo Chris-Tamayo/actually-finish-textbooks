@@ -39,7 +39,7 @@ export function QuizPage({ bookId, chapterId }: { bookId: string; chapterId: str
 
   if (!items.length) {
     return (
-      <div className="page">
+      <div className="page focus">
         <h1>{title}</h1>
         <Card>
           <Empty>This chapter has no quiz yet.</Empty>
@@ -63,7 +63,7 @@ export function QuizPage({ bookId, chapterId }: { bookId: string; chapterId: str
   const done = i >= queue.length
 
   return (
-    <div className="page">
+    <div className="page focus">
       <h1>{title}</h1>
       <p className="muted small">
         <a href={back}>{pack.book.title}</a> · {done ? 'Done' : `Question ${i + 1} of ${queue.length}`}
@@ -158,7 +158,7 @@ function QuizOne({ item, onAnswered, onNext }: { item: QuizItem; onAnswered: (r:
   })
 
   return (
-    <Card className="qz-card">
+    <Card className="review-card qz-card">
       <Markdown text={item.question} className="qz-question" />
 
       {item.type === 'mcq' ? (

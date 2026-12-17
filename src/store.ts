@@ -114,6 +114,12 @@ export async function markUnread(bookId: string, chapterId: string) {
   await save(db.progress, { ...p, status: 'reading', readAt: undefined, nextRecallDue: undefined, recallStage: 0 })
 }
 
+/** Put a chapter's progress back as it was (undo for ticking a chapter off on the book page). */
+export async function restoreProgress(prev: ChapterProgress) {
+  const cur = await getProgress(prev.bookId, prev.chapterId)
+  return save(db.progress, { ...prev, id: cur.id })
+}
+
 export async function setReviewEnabled(bookId: string, chapterId: string, enabled: boolean) {
   await enroll(bookId)
   const p = await getProgress(bookId, chapterId)

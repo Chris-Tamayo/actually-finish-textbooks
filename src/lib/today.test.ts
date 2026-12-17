@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { longDate, reviewMinutes, weekStart, weekStrip } from './today'
+import { longDate, reviewMinutes, shortName, weekStart, weekStrip } from './today'
 
 describe('today helpers', () => {
   it('estimates review time at about ten seconds a card', () => {
@@ -34,5 +34,11 @@ describe('today helpers', () => {
 
   it('formats the header date', () => {
     expect(longDate('2026-12-17', 'en-US')).toBe('Thursday, December 17')
+  })
+
+  it('makes cover initials from the main words of a title', () => {
+    expect(shortName('Designing Data-Intensive Applications')).toBe('DDIA')
+    expect(shortName('The Art of Computer Programming')).toBe('ACP')
+    expect(shortName('Structure and Interpretation of Computer Programs')).toBe('SICP')
   })
 })

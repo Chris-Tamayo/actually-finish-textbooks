@@ -1,23 +1,25 @@
-/* Plan page. Kept minimal and token-based so the coming design system can restyle it. */
-.plan-page h1 { margin: 0; }
+/* Plan page. Uses the design system tokens and components (docs/DESIGN.md). */
+.plan-page header p { margin: 0; }
+.plan-status.card { border: 0; background: var(--surface-2); }
 .plan-facts { margin: 0; }
 .warn-text { margin: 0; color: var(--warn); }
 .btn.danger { border-color: var(--bad); color: var(--bad); }
 
 .plan-field { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.plan-field legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
+.plan-field legend { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: var(--s-2); }
 .plan-field input[type='date'], .plan-pace { align-self: flex-start; }
 .plan-pace { width: 5rem; }
-.weekday-picker .btn { min-width: 3rem; }
+.weekday-picker .btn { min-width: 3rem; min-height: 44px; }
+.day-toggle[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 
 .schedule { display: flex; flex-direction: column; gap: 0.8rem; }
-.schedule-month { font-size: 0.9rem; margin: 0 0 0.2rem; color: var(--muted); font-weight: 600; }
+.schedule-month { font-size: 12px; margin: 0 0 var(--s-1); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .schedule-list { list-style: none; margin: 0; padding: 0; }
-.schedule-day { display: flex; gap: 0.8rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.schedule-day { display: flex; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--divider); font-size: 14px; }
 .schedule-day:first-child { border-top: 0; }
 .schedule-day.past { color: var(--muted); }
-.schedule-day.today .schedule-date { color: var(--accent); font-weight: 600; }
-.schedule-date { flex: 0 0 7.5rem; font-variant-numeric: tabular-nums; }
+.schedule-day.today .schedule-date { color: var(--accent-strong); font-weight: 600; }
+.schedule-date { flex: 0 0 7.5rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .schedule-items { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .schedule-item .pill { margin-left: 0.4rem; }
 .schedule-item.done { color: var(--muted); }

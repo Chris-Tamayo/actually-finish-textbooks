@@ -13,15 +13,21 @@ import './RecallFlow.css'
 
 export function Stepper({ steps, current, onPick }: { steps: string[]; current: number; onPick: (i: number) => void }) {
   return (
-    <ol className="stepper" aria-label="Steps">
-      {steps.map((s, i) => (
-        <li key={s} className={i === current ? 'current' : i < current ? 'past' : ''}>
-          <button type="button" onClick={() => onPick(i)} aria-current={i === current ? 'step' : undefined}>
-            <span className="step-num">{i + 1}</span> {s}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <nav className="stepper" aria-label="Steps">
+      <p className="small muted stepper-caption">
+        <span className="num">
+          Step {current + 1} of {steps.length}
+        </span>{' '}
+        · <span className="stepper-name">{steps[current]}</span>
+      </p>
+      <ol className="steps">
+        {steps.map((s, i) => (
+          <li key={s} className={i <= current ? 'done' : ''}>
+            <button type="button" onClick={() => onPick(i)} aria-current={i === current ? 'step' : undefined} aria-label={`Step ${i + 1}: ${s}`} title={s} />
+          </li>
+        ))}
+      </ol>
+    </nav>
   )
 }
 
@@ -30,11 +36,11 @@ export function StepNav({ onNext, onBack, nextLabel = 'Next', skip }: { onNext: 
   return (
     <div className="row step-nav">
       {onBack && (
-        <button type="button" className="btn" onClick={onBack}>
+        <button type="button" className="btn ghost step-back" onClick={onBack}>
           Back
         </button>
       )}
-      <button type="button" className={skip ? 'btn' : 'btn primary'} onClick={onNext}>
+      <button type="button" className={skip ? 'btn ghost' : 'btn primary'} onClick={onNext}>
         {skip ? 'Skip' : nextLabel}
       </button>
     </div>
@@ -179,15 +185,15 @@ export function SelfCheckStep({
           </p>
           <div className="row step-nav">
             {onBack && (
-              <button type="button" className="btn" onClick={onBack}>
+              <button type="button" className="btn ghost step-back" onClick={onBack}>
                 Back
               </button>
             )}
+            <button type="button" className="btn ghost" onClick={onNext}>
+              Skip
+            </button>
             <button type="button" className="btn primary" onClick={() => setPhase('ticking')}>
               Reveal {itemName}
-            </button>
-            <button type="button" className="btn" onClick={onNext}>
-              Skip
             </button>
           </div>
         </>
@@ -197,7 +203,7 @@ export function SelfCheckStep({
           <ul className="check-list">
             {ideas.map((k) => (
               <li key={k.id}>
-                <label>
+                <label className="idea-check">
                   <input type="checkbox" checked={ticked.has(k.id)} onChange={() => toggle(k.id)} />
                   <Markdown text={k.text} />
                 </label>
@@ -222,7 +228,7 @@ export function SelfCheckStep({
           {missed.length > 0 && (
             <ul className="missed-list">
               {missed.map((k) => (
-                <li key={k.id}>
+                <li key={k.id} className="idea-check missed">
                   <Markdown text={k.text} />
                   {makeCards && chapterId && <MakeCard bookId={bookId} chapterId={chapterId} back={k.text} />}
                 </li>
@@ -230,7 +236,7 @@ export function SelfCheckStep({
             </ul>
           )}
           <div className="row step-nav">
-            <button type="button" className="btn" onClick={() => setPhase('ticking')}>
+            <button type="button" className="btn ghost step-back" onClick={() => setPhase('ticking')}>
               Change ticks
             </button>
             <button type="button" className="btn primary" onClick={onNext}>

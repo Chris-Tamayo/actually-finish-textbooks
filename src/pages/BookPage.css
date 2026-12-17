@@ -1,2 +1,28 @@
-/* Book page. Minimal and token-based so the coming design system can restyle it. */
-.upcoming { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+/* Book page: chapter path in the main column, progress and plan panel in the side column (docs/DESIGN.md). */
+.book-page header p { margin: 0; }
+.book-tabs { max-width: 360px; }
+.book-page .chapter-path > li { gap: var(--s-3); }
+.path-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: var(--s-2) 0; color: var(--text); }
+.path-link:hover { text-decoration: none; }
+.path-link:hover .list-row-title { color: var(--accent-strong); }
+.chapter-path > li.done .list-row-title { color: var(--muted); }
+.book-page .ch-num { display: inline-block; width: 1.6em; color: var(--muted); }
+.book-page .check { margin-left: -1px; }
+.status-muted { color: var(--muted); }
+.book-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.book-page .panel p { margin: 0; }
+.book-page .panel .btn { margin-top: var(--s-1); }
+.legend { display: flex; align-items: center; gap: var(--s-2); }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.dot.solid { background: var(--accent-deep); }
+.dot.read { background: var(--accent-tint); margin-left: var(--s-2); }
+
+.toast {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-3));
+  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  background: var(--ink-button); color: var(--on-ink-button); border-radius: var(--r-md); box-shadow: var(--shadow-raise); font-size: 14px;
+  width: max-content; max-width: calc(100vw - 2 * var(--s-5));
+}
+.toast .btn.ghost { color: var(--on-ink-button); text-decoration: underline; }
+@media (min-width: 768px) { .toast { bottom: var(--s-6); left: calc(50% + var(--sidebar-w) / 2); } }

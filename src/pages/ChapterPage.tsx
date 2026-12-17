@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, Timer } from '../components/ui'
+import { Timer } from '../components/ui'
 import { chapterContent, getPack } from '../content'
 import { formatDay } from '../lib/dates'
 import { stageLabel } from '../lib/recall'
@@ -54,17 +54,17 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       </nav>
       <header className="chapter-head">
         <h1>
-          <span className="muted">Ch {ch.number}.</span> {ch.title}
+          <span className="chapter-num">Ch {ch.number}</span> {ch.title}
         </h1>
         <div className="row">
-          <span className={`pill ${isRead ? 'good' : ''}`}>{STATUS[p.status]}</span>
+          <span className={`pill ${isRead ? 'good' : p.status === 'reading' ? '' : 'dim'}`}>{STATUS[p.status]}</span>
           {isRead && <span className="pill good">{stageLabel(p.recallStage, content?.weight)}</span>}
           {isRead && p.nextRecallDue && <span className="small muted">Next recall check {formatDay(p.nextRecallDue)}</span>}
           {!isRead && p.reviewEnabled && <span className="pill">Cards in reviews</span>}
           {!content && <span className="pill dim">outline only</span>}
         </div>
       </header>
-      <Card className="chapter-actions">
+      <section className="chapter-actions" aria-label="Reading">
         <div className="row">
           {p.status === 'not-started' && (
             <button
@@ -89,7 +89,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           )}
           {!isRead && (
             <button
-              className="btn"
+              className="btn ghost"
               onClick={() => setReviewEnabled(bookId, chapterId, !p.reviewEnabled)}
               title="For a chapter you read before using the app: review its cards without marking it Read."
             >
@@ -108,17 +108,17 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
             <Timer minutes={SESSION_MINUTES} autoStart onDone={() => setSession('done')} />
           </div>
         )}
-      </Card>
+      </section>
 
-      <div className="chapter-tabs" role="tablist">
+      <nav className="seg chapter-tabs" aria-label="Chapter sections">
         {TABS.map(([t, label]) => (
-          <a key={t} role="tab" aria-selected={active === t} className={active === t ? 'tab active' : 'tab'} href={href('book', bookId, 'ch', chapterId, t)}>
+          <a key={t} aria-current={active === t ? 'page' : undefined} href={href('book', bookId, 'ch', chapterId, t)}>
             {label}
             {t === 'notes' && notes.qa.length > 0 ? ` (${notes.qa.length})` : ''}
             {t === 'cards' ? ` (${cards.length})` : ''}
           </a>
         ))}
-      </div>
+      </nav>
 
       {active === 'notes' && <NotesTab bookId={bookId} chapterId={chapterId} notes={notes} content={content} />}
       {active === 'study' && <StudyTab bookId={bookId} chapterId={chapterId} content={content} isRead={isRead} />}
