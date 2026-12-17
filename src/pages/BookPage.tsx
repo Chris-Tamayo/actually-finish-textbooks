@@ -42,7 +42,7 @@ export function BookPage({ bookId }: { bookId: string }) {
     .filter((d) => !readIds.has(d.chapterId) && (d.date >= today || d === firstUnread))
     .filter((d, i, all) => all.findIndex((x) => x.chapterId === d.chapterId) === i)
     .slice(0, 3)
-  // Mark outline-only chapters only when some chapters do have study material; otherwise say it once.
+  // Mark chapters without study material only when some chapters do have it; otherwise say it once.
   const withContent = Object.keys(pack.chapters).length
   const groups = book.groups.length ? book.groups : [{ id: '', title: '' }]
 
@@ -103,7 +103,7 @@ export function BookPage({ bookId }: { bookId: string }) {
                             <span className="list-row-title">
                               <span className="ch-num num">{c.number}</span> {c.title}
                             </span>
-                            {withContent > 0 && !pack.chapters[c.id] && <span className="list-row-meta">Outline only</span>}
+                            {withContent > 0 && !pack.chapters[c.id] && <span className="list-row-meta">Study material coming soon</span>}
                           </span>
                           {trail && <span className={`list-row-end status-${trail.tone}`}>{trail.text}</span>}
                         </a>

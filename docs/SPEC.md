@@ -63,7 +63,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 
 ### 5.3 A reading session (the core loop)
 1. **Start reading Ch 5.** Chapter becomes *Reading*.
-2. **Before (1 min, optional):** the chapter's pre-reading questions are shown; add your own.
+2. **Before (2 to 3 min, optional):** skim the chapter's headings, intro and end-of-chapter summary without reading it, look over the pre-reading questions, then optionally add one or two of your own. The notes page says this in plain words.
 3. **During:** question-first notes (see 6.2). Any Q/A pair can become an own card in one tap.
 4. **After (book closed):** the chapter notes page, in order (see 6.2):
    - **Recall dump** (5 min timer): everything you remember, no peeking.
@@ -104,15 +104,15 @@ So notes are **directed, short, and built to feed recall**, but always skippable
 
 | Section | When | Prompt | Why |
 |---|---|---|---|
-| **Questions** | Before | Pre-reading questions shown; add 1 or 2 of your own | Gives reading a purpose (survey/question step of SQ3R) |
-| **Q&A notes** | During | Each note is a *question* + short *answer* in your words. Code blocks allowed. | Cornell cue column; each pair is one tap from a card |
+| **Questions** | Before | Skim headings, intro and summary first; pre-reading questions shown; optionally add 1 or 2 of your own | Gives reading a purpose (survey/question step of SQ3R) |
+| **Q&A notes** | During | Each note is a *question* + short *answer* in your words. Code blocks allowed. **Make card** first shows up to 3 similar cards already in the chapter (word overlap, offline) with **Use existing** or **Create anyway**, to avoid near-duplicates. | Cornell cue column; each pair is one tap from a card |
 | **Recall dump** | After, book closed | "Write everything you remember." 5 min timer | Retrieval practice, the strongest lever |
 | **3 big ideas** | After, book closed | "The 3 ideas from this chapter you'd want in 6 months, one sentence each" | Self-explanation from memory, not summarizing from the page |
 | **Connect** | After | "How does this relate to an earlier chapter, or to a system you've worked on?" | Elaboration; builds cross-chapter links |
 | **Confusing** | After | "What's still unclear?" | Flags what to re-read; shows up on that chapter's next recall check |
 | **Scratch** | Any time | Free-form markdown | The escape hatch, never forced |
 
-Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree.
+Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree. Users can always build their own in their notes, since comparing in your own words is good practice. Authors can also provide tables in the content pack (`compareTables`), shown on the Study tab; the notes page suggests building yours from memory first, then checking.
 
 Rules: every prompt is skippable; Q&A notes are capped visually (short answers), and there's no "paste a quote" feature, since highlights belong in your e-reader. The whole after-reading flow should take about 10 to 15 minutes.
 
@@ -172,6 +172,7 @@ content/books/<book-id>/          e.g. ddia-1e
 - `cards`: `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.
 - `quiz`: `{ id, type: mcq | short, question, options?, answer, explanation }`.
 - `applyPrompts`: "in your own systems" prompts.
+- `compareTables`: `{ id, title, columns[], rows: [{ label, cells[] }] }` for trade-off chapters (optional).
 - optional `relativeLength` (1 = average chapter) for plan pacing.
 
 **Amounts are decided by the material, not by quotas.** The author writes one card per idea worth remembering in six months, and stops there. A thin chapter might get 5 cards and a dense one 60. The content guide gives typical ranges only as a sanity check, and the validator warns (never fails) when a chapter falls far outside them, so a human takes a look.

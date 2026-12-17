@@ -32,6 +32,7 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
 | `cards` | 5 to 60 | See card rules. Every key idea has at least one card. |
 | `quiz` | 3 to 10 | Mix of mcq and short. Every answer has an `explanation`. |
 | `applyPrompts` | 2 to 3 | "In a system you've worked on..." prompts. |
+| `compareTables` | 0 to 2 | Only for chapters built around a trade-off (B-tree vs LSM-tree, single-leader vs leaderless). Rows are the options, columns the criteria; every row has one cell per column, a few words each, in our own words. Id prefix `<book>.<chapter>.t`, permanent like other ids. Users also build their own tables, so a table shouldn't replace a card for each deciding factor. |
 
 ## Card rules
 - **One idea per card.** If the back needs "and", split it.
