@@ -5,8 +5,10 @@ import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
-import { RecallPage } from './pages/RecallPage'
 import { PlanPage } from './pages/PlanPage'
+import { QuizPage } from './pages/QuizPage'
+import { RecallPage } from './pages/RecallPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { href, useRoute } from './router'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 
@@ -34,9 +36,12 @@ function page(route: string[]): ReactNode {
       if (b && c && !d) return <RecallPage key={`${b}/${c}`} bookId={b} chapterId={c} />
       break
     case 'review':
-      return <Placeholder title="Review" task="T1" />
+      if (b === 'starred') return <ReviewPage key="starred" starred />
+      if (!b) return <ReviewPage key="due" />
+      break
     case 'quiz':
-      return <Placeholder title="Quiz" task="T1" />
+      if (b && c) return <QuizPage bookId={b} chapterId={c} />
+      break
     case 'settings':
       return <Placeholder title="Settings, backup, account" task="T6" />
   }

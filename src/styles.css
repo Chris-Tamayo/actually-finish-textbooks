@@ -218,6 +218,10 @@ textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); ou
 
 .page > p { margin: 0; }
 
+/* Keyboard shortcut hints (shared by review and quiz). Hidden on small screens, where there's no keyboard. */
+kbd { font-family: var(--mono); font-size: 11px; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+.btn.primary kbd { color: inherit; border-color: currentColor; opacity: 0.75; }
+@media (max-width: 600px) { kbd { display: none; } }
 /* ---- Calm utility components (docs/DESIGN.md section 4) ---- */
 .label { font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--muted); }
 .label.caps { text-transform: uppercase; letter-spacing: 0.04em; }
