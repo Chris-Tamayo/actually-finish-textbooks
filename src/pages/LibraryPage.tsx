@@ -29,8 +29,9 @@ export function LibraryPage() {
           const solid = book.chapters.filter((c) => isSolid(progress[c.id], chapters[c.id]?.weight)).length
           const withContent = Object.keys(chapters).length
           const started = data.enrolled.has(id)
-          const status = plan && planStatus(plan.schedule, readIds, today)
-          const nextId = (plan && todaysAssignment(plan.schedule, readIds, today)?.chapterId) ?? book.chapters.find((c) => !readIds.has(c.id))?.id
+          const checked = new Set(plan?.checked ?? [])
+          const status = plan && planStatus(plan.schedule, readIds, today, checked)
+          const nextId = (plan && todaysAssignment(plan.schedule, readIds, today, checked)?.chapterId) ?? book.chapters.find((c) => !readIds.has(c.id))?.id
           const next = book.chapters.find((c) => c.id === nextId)
           const pct = (n: number) => `${total ? (n / total) * 100 : 0}%`
           return (

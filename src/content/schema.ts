@@ -2,12 +2,28 @@ import { z } from 'zod'
 
 const id = z.string().min(1)
 
+/**
+ * A heading of a chapter, in reading order, with the words up to the next heading of either level.
+ * The list is flat: level 1 headings and their level 2 subheadings. Plans split long chapters here,
+ * preferring level 1 boundaries. Order is stable once published, since plans refer to sections by index.
+ */
+export const SectionRefSchema = z.object({
+  title: z.string().min(1),
+  level: z.union([z.literal(1), z.literal(2)]).optional(),
+  words: z.number().int().positive(),
+  /** Printed start page label (may be roman numerals), when the source has one. Display only. */
+  page: z.string().min(1).optional(),
+})
+
 export const ChapterRefSchema = z.object({
   id,
   number: z.number().int().positive(),
   title: z.string().min(1),
   group: z.string().optional(),
   relativeLength: z.number().positive().optional(),
+  /** Whole-chapter word count, for plan pacing. */
+  words: z.number().int().positive().optional(),
+  sections: z.array(SectionRefSchema).optional(),
 })
 
 export const BookSchema = z.object({
@@ -88,6 +104,7 @@ export const SynthesisSchema = z.object({
 
 export type Book = z.infer<typeof BookSchema>
 export type ChapterRef = z.infer<typeof ChapterRefSchema>
+export type SectionRef = z.infer<typeof SectionRefSchema>
 export type ChapterContent = z.infer<typeof ChapterContentSchema>
 export type DeckCard = z.infer<typeof DeckCardSchema>
 export type QuizItem = z.infer<typeof QuizItemSchema>
@@ -136,6 +153,10 @@ export function validatePack(raw: {
     if (chapterIds.has(c.id)) err('book.json', `duplicate chapter id ${c.id}`)
     chapterIds.add(c.id)
     if (c.group && !groupIds.has(c.group)) err('book.json', `chapter ${c.id} references unknown group ${c.group}`)
+    if (c.sections?.length && c.words) {
+      const sum = c.sections.reduce((s, x) => s + x.words, 0)
+      if (Math.abs(sum - c.words) > 0.1 * c.words) warn('book.json', `chapter ${c.id}: section words add up to ${sum}, but the chapter has ${c.words}`)
+    }
   }
 
   const allIds = new Set<string>()

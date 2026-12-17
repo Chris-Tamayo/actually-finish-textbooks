@@ -79,4 +79,18 @@ describe('validatePack', () => {
     expect(msgs).toMatch(/should start with test-1e\.01\.t/)
     expect(msgs).toMatch(/has 1 cells for 2 columns/)
   })
+
+  it('accepts chapter word counts and sections, and warns when they disagree', () => {
+    const withSections = (words: number) => ({
+      ...book,
+      chapters: [{ ...book.chapters[0], words, sections: [{ title: 'Intro', level: 1, words: 400, page: 'xii' }, { title: 'Details', level: 2, words: 600 }] }],
+    })
+    const ok = validatePack({ book: withSections(1000), chapters: {} })
+    expect(ok.issues).toEqual([])
+    expect(ok.pack?.book.chapters[0].sections?.[1]).toMatchObject({ title: 'Details', level: 2, words: 600 })
+    const off = validatePack({ book: withSections(2000), chapters: {} })
+    expect(off.issues.map((i) => i.message).join()).toMatch(/section words add up to 1000, but the chapter has 2000/)
+    const bad = validatePack({ book: { ...book, chapters: [{ ...book.chapters[0], sections: [{ title: 'X', level: 3, words: 10 }] }] }, chapters: {} })
+    expect(bad.pack).toBeUndefined()
+  })
 })

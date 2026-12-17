@@ -18,3 +18,4 @@
 .today-done { flex-direction: row; align-items: flex-start; gap: var(--s-3); }
 .today-done p { margin: var(--s-1) 0 0; }
 .today-empty p { margin: 0; }
+.session-range { margin: 0; font-size: 14px; }

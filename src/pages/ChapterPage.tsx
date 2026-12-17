@@ -1,10 +1,9 @@
-import { useState } from 'react'
-import { Timer } from '../components/ui'
 import { chapterContent, getPack } from '../content'
-import { formatDay } from '../lib/dates'
+import { formatDay, toDay } from '../lib/dates'
+import { dayRange, todaysAssignment } from '../lib/plan'
 import { stageLabel } from '../lib/recall'
 import { href } from '../router'
-import { chapterCards, getNotes, getProgress, setReviewEnabled, startReading } from '../store'
+import { bookProgress, chapterCards, getNotes, getPlan, getProgress, setDayDone, setReviewEnabled, startReading } from '../store'
 import { useLive } from '../useLive'
 import { CardsTab } from './chapter/CardsTab'
 import { NotesTab } from './chapter/NotesTab'
@@ -20,12 +19,8 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number][0]
 
-/** Chris's default reading session length. */
-const SESSION_MINUTES = 30
-
 /** `#/book/:bookId/ch/:chapterId[/notes|study|cards]` */
 export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapterId: string; tab?: string }) {
-  const [session, setSession] = useState<'off' | 'on' | 'done'>('off')
   const pack = getPack(bookId)
   const idx = pack?.book.chapters.findIndex((c) => c.id === chapterId) ?? -1
   const data = useLive(
@@ -33,6 +28,8 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       progress: await getProgress(bookId, chapterId),
       notes: await getNotes(bookId, chapterId),
       cards: await chapterCards(bookId, chapterId),
+      plan: await getPlan(bookId),
+      progressAll: await bookProgress(bookId),
     }),
     [bookId, chapterId],
   )
@@ -44,7 +41,10 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
   const next = pack.book.chapters[idx + 1]
   const content = chapterContent(bookId, chapterId)
   const active: Tab = TABS.some(([t]) => t === tab) ? (tab as Tab) : 'notes'
-  const { progress: p, notes, cards } = data
+  const { progress: p, notes, cards, plan } = data
+  const today = toDay()
+  const readIds = new Set(Object.values(data.progressAll).filter((x) => x.status === 'read').map((x) => x.chapterId))
+  const todayDay = plan && todaysAssignment(plan.schedule.filter((d) => d.chapterId === chapterId), readIds, today, new Set(plan.checked ?? []))
   const isRead = p.status === 'read'
 
   return (
@@ -67,19 +67,8 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       <section className="chapter-actions" aria-label="Reading">
         <div className="row">
           {p.status === 'not-started' && (
-            <button
-              className="btn primary"
-              onClick={async () => {
-                await startReading(bookId, chapterId)
-                setSession('on')
-              }}
-            >
+            <button className="btn primary" onClick={() => startReading(bookId, chapterId)}>
               Start reading
-            </button>
-          )}
-          {p.status === 'reading' && session === 'off' && (
-            <button className="btn" onClick={() => setSession('on')}>
-              Start a {SESSION_MINUTES}-min session
             </button>
           )}
           {!isRead && (
@@ -98,14 +87,19 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           )}
           {isRead && <span className="muted small">Read. Its cards are in your reviews.</span>}
         </div>
-        {session !== 'off' && !isRead && (
+        {todayDay && !isRead && (
           <div className="reading-session">
-            <p className="small muted">
-              {session === 'done'
-                ? 'Session done. If you reached the end of the chapter, finish it now while it is fresh.'
-                : `Reading session: ${SESSION_MINUTES} minutes. Write Q&A notes as you go.`}
+            <p className="small">
+              <span className="label">{todayDay.date < today ? 'Catch up' : "Today's reading"}</span>
+              <br />
+              {dayRange(todayDay, ch.sections) ?? (todayDay.parts > 1 ? `Day ${todayDay.part} of ${todayDay.parts} of this chapter` : 'The whole chapter')}
             </p>
-            <Timer minutes={SESSION_MINUTES} autoStart onDone={() => setSession('done')} />
+            {todayDay.part < todayDay.parts && (
+              <button type="button" className="btn small" onClick={() => setDayDone(bookId, todayDay, true)}>
+                Done for today
+              </button>
+            )}
+            {todayDay.part === todayDay.parts && <p className="small muted">That's the end of the chapter. Finish reading when you're done, to recall it while it's fresh.</p>}
           </div>
         )}
       </section>
