@@ -1,6 +1,7 @@
 {
   "chapterId": "02",
   "weight": "core",
+  "preview": "How you shape your data decides what is easy and what is painful to express in your application. This chapter compares the major ways of modeling data and the query languages that come with them, and asks why the industry keeps revisiting the same debates. It sets up the question to carry through the book: which model fits which kind of relationships in your data?",
   "summary": "Every application stacks data models: your objects sit on a general-purpose model (relational tables, JSON documents or a graph), which sits on bytes. Each model makes some operations natural and others awkward, so the choice shapes both the code and how you think about the problem.\n\nThe document model fits data that forms a self-contained tree of one-to-many relationships, such as a profile with its jobs and schools. The whole tree comes back in one read, which gives locality and avoids shredding it across tables. It struggles once records refer to each other. Normalizing human-meaningful values into one place referenced by ID creates many-to-one and many-to-many relationships, which need joins, and document databases have weak join support, so the join or the duplication moves into application code. Data also tends to grow more connected as features are added. This repeats an old debate: the hierarchical and network models made programmers navigate access paths by hand, while the relational model let a query optimizer choose them, so new indexes and new queries needed no code changes.\n\n\"Schemaless\" really means schema-on-read: the structure is still assumed, just not enforced on write. That helps for heterogeneous data and hurts when everything should look the same. Relational and document systems are converging on a hybrid.\n\nDeclarative query languages say what you want, not how to get it, which lets the database optimize, reorganize storage and parallelize without breaking queries. MapReduce sits in between.\n\nWhen anything can relate to anything, graphs are the natural fit. Property graphs and triple-stores express the same idea, and Cypher, SPARQL and Datalog make variable-length traversals short where SQL needs recursive queries.",
   "preReadingQuestions": [
     "If document databases are so convenient, why do their users keep ending up writing joins in application code?",
@@ -94,7 +95,7 @@
     },
     {
       "term": "Hierarchical model",
-      "definition": "An early data model, used by IBM's IMS, that stores all data as a tree of records nested inside records."
+      "definition": "An early data model (IBM's IMS) in which every record sits inside a parent record, forming one big tree."
     },
     {
       "term": "Network (CODASYL) model",
@@ -710,7 +711,7 @@
       "type": "short",
       "question": "Locations are nested at different depths (city in region in country, or just state in country). Why is \"find everyone born anywhere in country X\" easy in a graph query language and awkward in plain SQL?",
       "answer": "The query must follow a variable number of containment edges. Graph languages express \"zero or more of this edge\" in a short pattern, while SQL needs a recursive common table expression because ordinary joins must be known in advance.",
-      "explanation": "One model can emulate another, but the result is often awkward; that's why different models exist for different uses."
+      "explanation": "Any model can be bent to mimic another, but the fit is clumsy, which is why each model suits different data."
     },
     {
       "id": "ddia-1e.02.q8",

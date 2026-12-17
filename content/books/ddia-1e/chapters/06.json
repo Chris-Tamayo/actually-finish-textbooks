@@ -1,6 +1,7 @@
 {
   "chapterId": "06",
   "weight": "core",
+  "preview": "When data or traffic outgrows one machine, you have to split the dataset into pieces and spread them across a cluster. This chapter is about how to make that split so the load lands evenly, how indexes work once data is scattered, and how the cluster adapts as machines are added. It also covers how a request finds the machine that holds the data it needs.",
   "summary": "When a dataset or its query load outgrows what one machine can handle, replication alone doesn't help: you have to split the data so that each record lives in exactly one partition (also called a shard), and spread partitions across nodes. Partitioning is usually combined with replication, so each node leads some partitions and follows others.\n\nThe goal is an even spread of data and queries. Uneven partitions (skew) waste nodes and create hot spots. Key range partitioning keeps keys sorted, which makes range scans cheap, but its boundaries have to follow the data, and keys that arrive in order (like timestamps) pile writes onto one partition. Hash partitioning spreads keys evenly but scatters neighbouring keys, so range queries must touch every partition. Compound keys mix the two: hash the first column, sort by the rest. Hashing still can't help a single key that gets all the traffic; the application has to split it.\n\nSecondary indexes don't line up with partitions. A local (document-partitioned) index keeps writes on one partition but forces reads to scatter across all of them. A global (term-partitioned) index serves a read from one partition but turns one write into updates on several, usually applied asynchronously.\n\nRebalancing moves load when nodes join, leave or fail, and should move as little data as possible. Hash mod N fails that test. The alternatives are a fixed number of many small partitions, dynamic splitting and merging by size, or a fixed number of partitions per node. Fully automatic rebalancing is risky when paired with automatic failure detection. Finally, something must route each request to the right node, and every router has to agree on the current assignment, often via a coordination service like ZooKeeper or a gossip protocol.",
   "preReadingQuestions": [
     "If you hash every key to pick its partition, what kind of query becomes expensive, and why?",
@@ -52,7 +53,7 @@
     },
     {
       "id": "ddia-1e.06.k11",
-      "text": "Making the number of partitions proportional to the number of nodes keeps partition size fairly stable, with a new node splitting randomly chosen partitions, which requires hash partitioning."
+      "text": "Tying the partition count to the node count keeps each partition's size roughly steady: a joining node splits some randomly picked partitions and takes half of each, which only works with hash partitioning."
     },
     {
       "id": "ddia-1e.06.k12",
@@ -148,7 +149,7 @@
     {
       "id": "ddia-1e.06.c2",
       "type": "cloze",
-      "front": "In a cluster that both partitions and uses leader-based replication, a node is usually {{c1::the leader for some partitions and a follower for others}}.",
+      "front": "When a cluster combines partitioning with leader-based replication, a typical node {{c1::leads some partitions while following others}}.",
       "back": "Each record belongs to one partition, but that partition is copied to several nodes. Partitioning and replication schemes are mostly chosen independently.",
       "keyIdeaId": "ddia-1e.06.k1",
       "tags": [
@@ -517,7 +518,7 @@
     {
       "id": "ddia-1e.06.c34",
       "type": "basic",
-      "front": "When the number of partitions is proportional to the number of nodes, what happens when a node joins?",
+      "front": "If you keep a fixed number of partitions per node, what happens when a node joins?",
       "back": "It picks a set of existing partitions at random, splits each, and takes half of each. Averaged over many partitions per node, it ends up with a fair share; partition size stays fairly stable as data and nodes grow together.",
       "keyIdeaId": "ddia-1e.06.k11",
       "tags": [

@@ -1,6 +1,7 @@
 {
   "chapterId": "07",
   "weight": "core",
+  "preview": "Many things can go wrong when several clients read and write the same data at once, or when a write is cut off halfway. Transactions are the database's promise to handle that for you, but the promise comes in weaker and stronger forms. This chapter unpacks what those guarantees really mean, which bugs each one still allows, and how databases implement the strongest one.",
   "summary": "A transaction groups several reads and writes into one unit that either commits or aborts, so the application never has to untangle a half-finished change. Transactions are a design choice with costs, not a law of nature, and neither \"they don't scale\" nor \"serious data needs them\" holds up.\n\nACID's letters mean less than they promise. Atomicity is really abortability: on a fault, every write in the transaction is discarded, so a retry is safe. Consistency means the application's invariants hold, which only the application can ensure. Isolation means concurrent transactions don't interfere, ideally as if they ran one at a time. Durability means committed data survives crashes, though no single technique (disk, replication, backups) is absolute.\n\nBecause true serializability is costly, most databases default to weaker isolation, and each level lets some race conditions through. Read committed stops dirty reads and dirty writes but allows read skew. Snapshot isolation, built on multi-version concurrency control, gives each transaction a consistent snapshot and lets readers and writers proceed without blocking each other, which suits backups and analytics. Neither stops every lost update from concurrent read-modify-write cycles; atomic operations, explicit locks, automatic detection or compare-and-set do. Write skew, where two transactions act on a premise that each other's writes make false, and the phantoms that cause it, need serializable isolation or careful locking.\n\nSerializability has three main implementations. Serial execution on one thread works when transactions are short stored procedures over in-memory data, but caps throughput at one core per partition. Two-phase locking makes readers and writers block each other, preventing every race but hurting throughput and tail latency. Serializable snapshot isolation runs optimistically on a snapshot and aborts, at commit, any transaction whose premise went stale; it works well when contention is low.",
   "preReadingQuestions": [
     "Your database calls itself ACID. Which race conditions can still corrupt your data?",
@@ -142,7 +143,7 @@
     },
     {
       "term": "Snapshot isolation",
-      "definition": "Each transaction reads from a consistent snapshot of all data committed when it started."
+      "definition": "An isolation level where every transaction sees the database as it was committed at the moment the transaction began."
     },
     {
       "term": "Multi-version concurrency control (MVCC)",
@@ -170,7 +171,7 @@
     },
     {
       "term": "Phantom",
-      "definition": "A write in one transaction that changes the result of a search query in another."
+      "definition": "When a write in one transaction alters which rows match another transaction's search."
     },
     {
       "term": "Materializing conflicts",
@@ -306,8 +307,8 @@
     {
       "id": "ddia-1e.07.c9",
       "type": "cloze",
-      "front": "Atomicity, isolation and durability are properties of the database, while ACID consistency is a property of {{c1::the application}}.",
-      "back": "The app can use atomicity and isolation to keep its invariants, but the C doesn't really belong in the acronym.",
+      "front": "In ACID, atomicity, isolation and durability are things the database provides, but consistency depends on {{c1::the application}}.",
+      "back": "The app relies on atomicity and isolation to preserve its own invariants; the database can't know what \"consistent\" means for your data.",
       "keyIdeaId": "ddia-1e.07.k3",
       "tags": [
         "transactions",
@@ -766,7 +767,7 @@
       "id": "ddia-1e.07.c49",
       "type": "basic",
       "front": "A support team must always have at least one engineer on pager. Two engineers, both on duty, take themselves off at the same moment under snapshot isolation. What happens?",
-      "back": "Each transaction counts two on duty, so each goes ahead and updates its own row. Both commit and nobody is on pager. Neither is a dirty write nor a lost update, because they changed different rows.",
+      "back": "Each transaction sees two engineers on duty, so each updates its own row. Both commit and nobody is left on pager. It's not a dirty write or a lost update, since the two wrote different rows.",
       "keyIdeaId": "ddia-1e.07.k13",
       "tags": [
         "write-skew",
@@ -778,7 +779,7 @@
       "id": "ddia-1e.07.c50",
       "type": "basic",
       "front": "How is write skew a generalization of the lost update?",
-      "back": "Two transactions read the same objects and then each update some of them. If they update the same object, it's a dirty write or lost update; if they update different ones, it's write skew.",
+      "back": "In both, two transactions read the same data and then write based on what they read. Writing the same object gives a lost update; writing different objects gives write skew.",
       "keyIdeaId": "ddia-1e.07.k13",
       "tags": [
         "write-skew",
@@ -833,7 +834,7 @@
       "id": "ddia-1e.07.c55",
       "type": "cloze",
       "front": "When a write in one transaction changes which rows match another transaction's search condition, that write is called a {{c1::phantom}}.",
-      "back": "Snapshot isolation prevents phantoms for read-only queries, but in read-write transactions they cause especially tricky write skew.",
+      "back": "For read-only queries, snapshot isolation already hides phantoms. In transactions that read and then write, they lead to hard-to-spot write skew.",
       "keyIdeaId": "ddia-1e.07.k14",
       "tags": [
         "phantoms",

@@ -1,6 +1,7 @@
 {
   "chapterId": "05",
   "weight": "core",
+  "preview": "Keeping a copy of your data on several machines sounds simple until the data starts changing and machines start failing. This chapter surveys the main ways databases propagate changes between copies, and what each one costs when networks are slow or nodes die. It also shows what users actually experience when copies fall behind, and which guarantees can hide that from them.",
   "summary": "Replication keeps copies of the same data on several machines, to stay up when nodes fail, to put data near users, and to serve more reads. Copying static data is trivial; all the difficulty is in propagating changes. Nearly every system uses one of three schemes.\n\nSingle-leader replication sends every write to one node, which streams changes to followers in order. It is easy to reason about and has no write conflicts. Synchronous followers are guaranteed current but block writes when they stall, so real setups make at most one follower synchronous. Asynchronous followers keep writes flowing but can lose confirmed writes on failover. Failover itself is risky: you detect death by timeout, may promote a lagging follower, can end up with two leaders, and may break other systems that depended on discarded writes. The replication log can carry SQL statements (fragile with nondeterminism), raw storage-engine WAL (ties versions together), or logical row changes (decoupled, and readable by outside systems).\n\nReading from lagging followers gives eventual consistency, which shows up as users not seeing their own writes, data moving backward between refreshes, or answers appearing before questions. Read-your-writes, monotonic reads and consistent prefix reads are the guarantees that fix each one.\n\nMulti-leader replication lets each datacenter, device or editor accept writes locally, which helps latency and offline work, but concurrent writes to the same record now conflict and must converge, ideally by avoiding conflicts or merging rather than discarding.\n\nLeaderless (Dynamo-style) systems send writes and reads to several replicas and rely on quorums, read repair and anti-entropy. w + r > n makes stale reads unlikely but not impossible. Concurrent writes are detected with version numbers or version vectors; last write wins converges by silently dropping data.",
   "preReadingQuestions": [
     "If a database confirms your write, can that write still be lost? Under which replication setup?",
@@ -260,7 +261,7 @@
       "id": "ddia-1e.05.c7",
       "type": "basic",
       "front": "What links a new follower's snapshot to the stream of changes it must replay?",
-      "back": "An exact position in the leader's replication log (Postgres calls it the log sequence number, MySQL the binlog coordinates). The follower asks for every change after that point.",
+      "back": "A precise point in the leader's log (Postgres calls it the log sequence number, MySQL the binlog coordinates). The follower requests every change after that point.",
       "keyIdeaId": "ddia-1e.05.k3",
       "tags": [
         "replication",
@@ -774,7 +775,7 @@
       "id": "ddia-1e.05.c52",
       "type": "cloze",
       "front": "When the network heals, a node that held writes for unreachable replicas sends them to their home nodes. This is called {{c1::hinted handoff}}.",
-      "back": "Until it finishes, the sloppy quorum only promises the data is stored on w nodes somewhere.",
+      "back": "Until handoff completes, the sloppy quorum only guarantees the write sits on w nodes, not necessarily the right ones.",
       "keyIdeaId": "ddia-1e.05.k16",
       "tags": [
         "replication",

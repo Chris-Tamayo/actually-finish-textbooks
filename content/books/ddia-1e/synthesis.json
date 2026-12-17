@@ -1,1 +1,56 @@
-{ "bookId": "ddia-1e", "items": [] }
+{
+  "bookId": "ddia-1e",
+  "items": [
+    {
+      "id": "ddia-1e.s1",
+      "afterChapter": "04",
+      "chapterIds": ["01", "02", "03", "04"],
+      "prompt": "You're picking the storage for a new service that keeps user profiles, a social graph, and a large event history that analysts query. Walk through how Part I shapes your choices: which data model(s) fit each kind of data, what storage engine behavior you'd expect for each workload, and how you'd encode the data so the service can evolve without downtime.",
+      "keyPoints": [
+        "Start from the load and the access pattern, described with concrete load parameters, not from a product name.",
+        "Document models fit self-contained records; relational fits many-to-many joins; graph models fit highly connected data.",
+        "Write-heavy and read-heavy workloads point toward different index structures (log-structured vs B-tree style).",
+        "Transaction processing and analytics want different layouts; analytics favors column-oriented storage in a separate warehouse.",
+        "Schema-based binary encodings with clear compatibility rules let old and new code read each other's data during rolling upgrades."
+      ]
+    },
+    {
+      "id": "ddia-1e.s2",
+      "afterChapter": "09",
+      "chapterIds": ["05", "06", "07", "08", "09"],
+      "prompt": "A team wants their database to be replicated across regions, sharded for scale, and to enforce that usernames are unique. Using Part II, explain what can go wrong (lag, conflicts, partitions, clocks, pauses) and what each option for keeping usernames unique would cost them in latency and availability.",
+      "keyPoints": [
+        "Replication and partitioning are mostly independent choices, and each brings its own failure modes.",
+        "Asynchronous replication and multi-leader setups give low latency but only weak guarantees and possible conflicts.",
+        "Isolation levels weaker than serializable still allow races such as write skew, which a uniqueness check can fall into.",
+        "Networks, clocks and process pauses are unreliable, so timeouts and timestamps alone can't decide who wins.",
+        "A uniqueness constraint needs linearizability or consensus, which costs latency and availability during network problems."
+      ]
+    },
+    {
+      "id": "ddia-1e.s3",
+      "afterChapter": "12",
+      "chapterIds": ["10", "11", "12"],
+      "prompt": "Your application writes to a primary database, and you also need a search index, a cache and nightly analytics to stay in step with it. Using Part III, design how data flows from the source of truth to each derived system, and explain how you'd recover if a derived system's code had a bug for a week.",
+      "keyPoints": [
+        "Separate the system of record from derived data that can be rebuilt from it.",
+        "Feed derived systems from an ordered log of changes (change data capture or event sourcing) rather than dual writes.",
+        "Batch jobs reprocess history; stream processors keep derived data current; both treat inputs as immutable.",
+        "Because derived data is rebuildable, a buggy job is fixed by redeploying and reprocessing the log.",
+        "End-to-end checks such as idempotent operations and request ids protect integrity even when parts of the pipeline retry."
+      ]
+    },
+    {
+      "id": "ddia-1e.s4",
+      "afterChapter": "12",
+      "chapterIds": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"],
+      "prompt": "Explain to a colleague, in your own words, the single biggest idea you'd take from this book into your next design review. Then pick one system you've worked on and describe how reliability, scalability and maintainability trade off in it, using at least three concepts from different parts of the book.",
+      "keyPoints": [
+        "There is no universally best tool: every design is a set of trade-offs tied to a specific workload.",
+        "Faults are normal, so systems should be built to keep partial failures from turning into user-visible failures.",
+        "Consistency guarantees range from weak to strong, and stronger ones cost latency and availability.",
+        "Treating data as flows of immutable events, with derived views built from a log, makes systems easier to evolve and repair."
+      ]
+    }
+  ]
+}

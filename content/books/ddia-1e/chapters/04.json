@@ -1,6 +1,7 @@
 {
   "chapterId": "04",
   "weight": "core",
+  "preview": "Applications change, but their data outlives any one version of the code. This chapter looks at how data is turned into bytes and back, and what it takes for old and new code to keep understanding each other. It then follows data as it flows between processes, through databases, service calls and messages, and asks what compatibility each path needs.",
   "summary": "Applications change, and the data they store and send changes with them. You can't swap all code at once: servers roll out a few nodes at a time, and users update apps when they feel like it. So old and new code and old and new data coexist, and every encoding has to stay backward compatible (new code reads old data) and forward compatible (old code reads new data). Forward is the harder one, because old code has to skip over things it has never seen.\n\nLanguage-native serialization locks you into one language, invites remote code execution and ignores versioning. JSON, XML and CSV work across languages and are fine for exchange between organizations, but they are vague about numbers, have no binary strings and treat schemas as optional. Binary versions of JSON barely shrink anything because they still spell out every field name.\n\nSchema-driven binary formats do much better. Thrift and Protocol Buffers replace names with numeric field tags: you may rename fields and add new optional ones, but never change or reuse a tag. Avro has no tags at all. It decodes with the writer's schema and resolves it against the reader's schema by field name, so fields can only be added or removed if they have defaults, and the reader has to learn the writer's schema somehow. Schemas also act as documentation that can't go stale and allow compatibility checks before deploying.\n\nData flows between processes in three ways. Through databases, where data outlives code and old code must not drop fields it doesn't understand. Through services (REST or RPC), where pretending a network call is a local function breaks down on timeouts, retries and latency. And through message brokers and actors, which pass messages asynchronously. Each needs the same compatibility discipline.",
   "preReadingQuestions": [
     "During a rolling deploy, half your servers run the new version. What can go wrong when an old server reads a record written by a new one?",
@@ -20,7 +21,7 @@
     },
     {
       "id": "ddia-1e.04.k3",
-      "text": "JSON, XML and CSV are good enough for exchange between organizations, but they are vague about numbers, can't hold binary strings without Base64, and leave schemas optional."
+      "text": "Textual formats like JSON, XML and CSV work fine for data exchanged between organizations, but they are fuzzy about numbers, need Base64 for binary data, and treat schemas as optional."
     },
     {
       "id": "ddia-1e.04.k4",
@@ -82,7 +83,7 @@
     },
     {
       "term": "Rolling upgrade",
-      "definition": "Deploying a new version to a few nodes at a time, checking it works, and gradually moving through the rest without downtime."
+      "definition": "Upgrading a service a few nodes at a time, checking each batch is healthy before continuing, so the service never goes down."
     },
     {
       "term": "Backward / forward compatibility",
@@ -154,7 +155,7 @@
       "id": "ddia-1e.04.c1",
       "type": "basic",
       "front": "What is a rolling upgrade, and why does it force you to think about data compatibility?",
-      "back": "Deploying a new version to a few nodes at a time, so there's no downtime and bad releases are caught early. During it, old and new code run side by side and read each other's data.",
+      "back": "Upgrading a handful of nodes at a time, so there's no downtime and a bad release is caught early. Meanwhile old and new code run together and read each other's data.",
       "keyIdeaId": "ddia-1e.04.k1",
       "tags": [
         "evolvability",
@@ -353,7 +354,7 @@
       "id": "ddia-1e.04.c19",
       "type": "basic",
       "front": "In Protocol Buffers, does marking a field required change how it is encoded?",
-      "back": "No. Nothing in the bytes says whether a field was required. It only adds a runtime check that fails if the field isn't set, which helps catch bugs.",
+      "back": "No. The encoded bytes look the same either way. Required only adds a check at runtime that complains when the field is missing, which helps catch bugs.",
       "keyIdeaId": "ddia-1e.04.k5",
       "tags": [
         "protobuf"
@@ -726,7 +727,7 @@
     {
       "id": "ddia-1e.04.c52",
       "type": "cloze",
-      "front": "Letting a client find out at which IP address and port a particular service is running is called {{c1::service discovery}}.",
+      "front": "Working out which host and port a service is currently reachable at is called {{c1::service discovery}}.",
       "back": "Some RPC frameworks provide it built in.",
       "keyIdeaId": "ddia-1e.04.k14",
       "tags": [

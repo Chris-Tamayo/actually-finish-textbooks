@@ -1,6 +1,7 @@
 {
   "chapterId": "09",
   "weight": "core",
+  "preview": "Given everything that can go wrong in a distributed system, can nodes still agree on anything? This chapter examines the strongest consistency guarantees a replicated system can offer, what they cost, and how they relate to ordering events. It builds up to consensus, the problem of getting several nodes to agree, and the coordination tools that make it usable in practice.",
   "summary": "Fault-tolerant systems are best built on general abstractions with strong guarantees, implemented once. This chapter looks at the strongest ones and their cost.\n\nMost replicated databases only promise eventual consistency, which says nothing about when replicas agree. Linearizability goes to the other extreme: the system behaves as if there were one copy of the data, so once any client sees a new value, every later read does too. Locks, leader election, hard uniqueness constraints and races between two channels need it. Single-leader replication and consensus can provide it; multi-leader and Dynamo-style quorums generally don't. The price is that replicas cut off by a network fault must stop answering (the real content of CAP), and that every operation is slow in proportion to network delay uncertainty, which is the more common reason systems skip it.\n\nCausality orders only operations that depend on each other, a partial order. Causal consistency is the strongest model that stays fast and available during network faults. Lamport timestamps give a total order consistent with causality, but you can't tell when that order is final, so they can't decide on the spot who gets a username. Total order broadcast can: it delivers the same messages to every node in a fixed order, which is a replicated log.\n\nConsensus means getting nodes to agree on a decision irrevocably. Linearizable compare-and-set, total order broadcast, atomic commit, locks, membership and uniqueness constraints all turn out to be equivalent to it. Two-phase commit achieves atomic commit but blocks, holding locks, if the coordinator dies. Raft, Zab and Paxos tolerate failures with leaders unique per epoch and overlapping majority quorums, at the cost of majority-only progress and sensitivity to timeouts. Tools like ZooKeeper let applications outsource this work rather than reinvent it.",
   "preReadingQuestions": [
     "If a database has several replicas, what would it take for every client to see it as one copy?",
@@ -429,7 +430,7 @@
     {
       "id": "ddia-1e.09.c22",
       "type": "cloze",
-      "front": "The response time of linearizable reads and writes is at least proportional to the {{c1::uncertainty of network delays}}, so no clever algorithm can make it fast on a variable network.",
+      "front": "Linearizable reads and writes can be no faster than the {{c1::uncertainty of network delays}} allows, so on a network with variable delay they are inherently slow.",
       "back": "This cost applies all the time, not just during faults. Weaker consistency models can be much faster, which matters for latency-sensitive systems.",
       "keyIdeaId": "ddia-1e.09.k7",
       "tags": [
@@ -947,7 +948,7 @@
       "id": "ddia-1e.09.c68",
       "type": "basic",
       "front": "Why do Raft, Zab and Viewstamped Replication implement total order broadcast directly rather than running one-value consensus repeatedly?",
-      "back": "Total order broadcast is equivalent to repeated rounds of consensus, one per delivered message, and implementing it directly is more efficient. Paxos's version of this optimization is Multi-Paxos.",
+      "back": "Ordering a stream of messages is the same problem as reaching consensus once per message, and doing it directly saves work. Paxos's equivalent optimization is called Multi-Paxos.",
       "keyIdeaId": "ddia-1e.09.k17",
       "tags": [
         "consensus",

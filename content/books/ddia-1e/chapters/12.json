@@ -1,6 +1,7 @@
 {
   "chapterId": "12",
   "weight": "supporting",
+  "preview": "Having seen the building blocks, the book closes by asking how they should fit together. This chapter is the author's argument for a way of building systems that combines many specialized tools around flows of data, with correctness designed in from the start. It ends by asking what responsibilities come with building systems that collect data about people.",
   "summary": "The closing chapter steps from describing systems to arguing how they should be built, and the author says plainly that much of it is opinion.\n\nNo single tool serves every access pattern, so real applications combine a database, search index, caches, analytics and more. The chapter's answer is to be explicit about dataflow: pick a system of record, put writes into one total order, and derive everything else from it with batch and stream processing. It argues this log-based approach is a better way to integrate systems than distributed transactions, because asynchronous derivation contains faults while XA spreads them, though it gives up read-your-writes by default. Reprocessing old data lets you evolve schemas gradually, running old and new views side by side, and one engine that handles both replay and live events avoids the duplicated logic of the lambda architecture.\n\nSeen this way, an organization's dataflow is one big unbundled database: stream processors play the role of index maintenance and triggers, application code is a derivation function, and caches and indexes just move the line between work done on writes and work done on reads. That line can extend to clients that subscribe to changes.\n\nOn correctness, the end-to-end argument says lower layers can't stop a user's retried request from running twice; an operation ID carried from client to database can. Partitioned logs can enforce uniqueness and multi-partition transfers without atomic commit. The chapter separates timeliness from integrity, argues integrity matters more, and suggests many constraints can be checked late and fixed with an apology. It urges systems that audit themselves rather than trusting components blindly.\n\nFinally it asks engineers to own the consequences of data systems: predictive analytics that exclude people without appeal, biased models, feedback loops, and tracking that amounts to surveillance.",
   "preReadingQuestions": [
     "When your data lives in a database, a search index and a cache, which one is the truth, and how do the others stay in line with it?",
@@ -622,6 +623,28 @@
       "tags": [
         "ethics",
         "privacy"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c46",
+      "type": "basic",
+      "front": "What is an offline-first application?",
+      "back": "One that reads and writes a local database on the device and syncs with servers in the background whenever a connection is available.",
+      "tags": [
+        "offline",
+        "data-flow",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c47",
+      "type": "basic",
+      "front": "What is a compensating transaction?",
+      "back": "A later action that corrects a mistake after the fact, such as a refund or an apology, instead of preventing the mistake up front.",
+      "tags": [
+        "integrity",
+        "constraints",
+        "term"
       ]
     }
   ],

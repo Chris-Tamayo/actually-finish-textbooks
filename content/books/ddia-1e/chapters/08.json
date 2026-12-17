@@ -1,6 +1,7 @@
 {
   "chapterId": "08",
   "weight": "core",
+  "preview": "Code on one computer either works or fails, but a system spread over a network can be half-broken in ways that are hard to even detect. This chapter is a tour of what can go wrong between machines: networks, clocks and paused processes. Its goal is a realistic mental model of a distributed system, so you know which assumptions are safe before trying to build anything reliable on top.",
   "summary": "Earlier chapters were still too optimistic about faults; this one assumes anything that can go wrong will. On a single computer, healthy software either works or crashes outright. Across a network, some parts break while others keep running, and the breakage is nondeterministic. These partial failures are what make distributed systems hard. A supercomputer can stop a whole job and restart it from a checkpoint, but an online service has to keep serving through faults, so fault tolerance must live in the software.\n\nNetworks: in an asynchronous packet network a request or its reply can be lost or delayed without limit, and silence tells you nothing about which happened. Timeouts are the only practical detector, and every setting trades slow detection against wrongly declaring a slow node dead, which can repeat work or cascade under load. Most delay variance comes from queueing, the price of sharing bandwidth dynamically instead of reserving circuits.\n\nClocks: time-of-day clocks drift, get reset, and can jump backward; monotonic clocks suit durations on one machine but mean nothing across machines. A bad clock rarely crashes anything; it silently loses data, for example when last write wins orders writes by timestamp. A reading is really an interval, which Spanner exposes and deliberately waits out.\n\nPauses: a process can stop for a long time at any point (GC, VM suspension, swapping) and resume without noticing, so a node that checked its lease may act after losing it.\n\nSo no node can trust its own view. Decisions go to a majority quorum, resources guard themselves with fencing tokens, and algorithms are reasoned about in a system model, usually partially synchronous with crash-recovery, where safety properties must always hold and liveness properties may wait.",
   "preReadingQuestions": [
     "You send a request to another server and hear nothing back. What can you actually conclude?",
@@ -256,7 +257,7 @@
     {
       "id": "ddia-1e.08.c7",
       "type": "basic",
-      "front": "You send a request to another node and get no response. What can you conclude about why?",
+      "front": "Node A asks node B to do something and hears nothing back. What can A conclude about why?",
       "back": "Nothing. The request may be lost or stuck in a queue, the node may have crashed or paused, or it may have processed the request and the reply was lost or delayed. All you know is that no reply has arrived yet.",
       "keyIdeaId": "ddia-1e.08.k3",
       "tags": [
@@ -279,7 +280,7 @@
       "id": "ddia-1e.08.c9",
       "type": "basic",
       "front": "Why isn't a TCP acknowledgement proof that a remote request succeeded?",
-      "back": "TCP only confirms the packet reached the machine; the application may crash before handling it. To know a request succeeded you need a positive response from the application itself.",
+      "back": "TCP only confirms the bytes reached B's machine; the process could crash before acting on them. Only a reply from the application itself tells you the request was handled.",
       "keyIdeaId": "ddia-1e.08.k3",
       "tags": [
         "networks",
@@ -290,7 +291,7 @@
       "id": "ddia-1e.08.c10",
       "type": "basic",
       "front": "What is an asynchronous packet network?",
-      "back": "A network, like Ethernet or the internet, where a node can send a packet but gets no guarantee about when it will arrive, or whether it will arrive at all.",
+      "back": "A network, like Ethernet or the internet, that lets a node send a packet with no promise of when, or even if, it gets delivered.",
       "keyIdeaId": "ddia-1e.08.k3",
       "tags": [
         "networks",
@@ -577,7 +578,7 @@
       "id": "ddia-1e.08.c36",
       "type": "basic",
       "front": "If your software depends on synchronized clocks, what do you also have to do?",
-      "back": "Monitor clock offsets between all machines, and treat any node whose clock drifts too far from the rest as dead, removing it from the cluster before it causes damage.",
+      "back": "Watch the clock offsets across every machine, and if a node's clock wanders too far from the others, declare it dead and remove it before it does damage.",
       "keyIdeaId": "ddia-1e.08.k9",
       "tags": [
         "clocks",
@@ -854,7 +855,7 @@
       "id": "ddia-1e.08.c61",
       "type": "basic",
       "front": "What is a fencing token?",
-      "back": "A number that increases every time a lock or lease is granted. Clients include it with each write so the resource can reject writes from older holders. ZooKeeper's transaction ID can serve as one.",
+      "back": "A counter that goes up each time a lock or lease is handed out. Clients send it with every write, and the storage rejects any write carrying an older number than one it has already seen. ZooKeeper's transaction ID can serve as one.",
       "keyIdeaId": "ddia-1e.08.k15",
       "tags": [
         "fencing",
@@ -952,7 +953,7 @@
       "id": "ddia-1e.08.c70",
       "type": "cloze",
       "front": "In the {{c1::asynchronous}} system model, an algorithm may make no timing assumptions at all; it doesn't even have a clock, so it can't use timeouts.",
-      "back": "Some algorithms can be designed for it, but it is very restrictive.",
+      "back": "A few algorithms work under it, but the model is extremely limiting.",
       "keyIdeaId": "ddia-1e.08.k17",
       "tags": [
         "system-models",
