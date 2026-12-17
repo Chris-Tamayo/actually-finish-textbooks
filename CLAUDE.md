@@ -5,6 +5,7 @@ A study companion for software engineering textbooks: reading plans, directed no
 ## Read first, when relevant
 - `docs/SPEC.md`: product spec and decisions (source of truth for behavior).
 - `docs/research/learning-science.md`: the research behind notes, recall and review. Read before changing any learning feature or the content guide.
+- `docs/DESIGN.md`: the design system (tokens, components, responsive layout). Read before building or restyling any screen.
 - `docs/TASKS.md`: the task breakdown and the rules for working in parallel (routes, styles, shared contracts).
 - `docs/CONTENT_GUIDE.md` and `.claude/skills/add-textbook/SKILL.md`: how book content packs are authored. Use the skill when adding or updating a book.
 
