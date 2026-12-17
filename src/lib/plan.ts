@@ -98,3 +98,19 @@ export function todaysAssignment(schedule: PlanDay[], readIds: Set<string>, toda
   const overdue = schedule.filter((d) => d.date < today && !readIds.has(d.chapterId))
   return overdue[0] ?? todays[0]
 }
+
+/**
+ * Target date for a pace of `chaptersPerWeek`: the reading day on which the remaining chapters
+ * (weighted by length) would be done at that pace, counting from `from` inclusive.
+ * Undefined when there is nothing to schedule.
+ */
+export function paceTargetDate(chapters: PlanChapter[], chaptersPerWeek: number, weekdays: number[], from: string): string | undefined {
+  const days = new Set(weekdays)
+  if (!chapters.length || !days.size || !(chaptersPerWeek > 0)) return undefined
+  const total = chapters.reduce((s, c) => s + c.length, 0)
+  const needed = Math.max(1, Math.ceil((total * days.size) / chaptersPerWeek - 1e-9))
+  let d = from
+  for (let found = 0; ; d = addDays(d, 1)) {
+    if (days.has(weekday(d)) && ++found === needed) return d
+  }
+}
