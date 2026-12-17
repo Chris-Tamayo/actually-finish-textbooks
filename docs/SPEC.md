@@ -1,4 +1,4 @@
-# Actually Finish Textbooks: Product Spec (v0.3, draft)
+# Actually Finish Textbooks: Product Spec (v0.4, draft)
 
 Status: **Draft, waiting for Chris's review.** Nothing gets built until this is signed off.
 Decisions are in section 11, open questions in section 12.
@@ -52,7 +52,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 
 ### 5.1 First run
 1. Sign in (Supabase magic link). Land on **Library**, showing every book that has content.
-2. Tap **Start DDIA**. You get the outline and all deck cards, unlocked chapter by chapter as you read (you don't see ch 9 cards before reading ch 9).
+2. Tap **Start DDIA**. Everything in the book is browsable right away (summaries, key ideas, cards, quizzes). Only chapters you've marked Read feed into your daily reviews and recall checks.
 3. Offered: **Make a reading plan?**
 
 ### 5.2 Create a reading plan
@@ -70,7 +70,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
    - **Self-check:** the chapter's key ideas are revealed; tick the ones you covered. Missed ones are highlighted and their deck cards get pulled forward.
    - **Explain it simply:** a 3 to 5 sentence summary as if to a junior engineer (saved as a Summary note). Then compare with the authored summary.
    - **Apply:** one prompt like "Where does your current system use leader-based replication?"
-5. Mark *Read*. That chapter's deck cards unlock into reviews, and recall checks get scheduled.
+5. Mark *Read*. That chapter's deck cards join your review queue, and recall checks get scheduled. (You can also add an unread chapter's cards to reviews by hand, e.g. if you read it before using the app.)
 
 ### 5.4 Daily review
 1. Today: "12 cards due". Review mixes all chapters and books.
@@ -97,7 +97,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 
 **Layer 1, flashcards.** FSRS via `ts-fsrs`. FSRS estimates the chance you'd recall each card right now and shows it when that falls to a target (default 90%). It needs fewer reviews than SM-2 for the same retention. Cards from all read chapters stay in rotation forever, at growing gaps, so chapter 1 keeps coming back while you're on chapter 10, but rarely. Daily caps on new cards (default 15) and reviews.
 
-**Layer 2, chapter recall checks.** Blank-page recall scheduled **+1 day, +7 days, +30 days** after a chapter is Read. Each completed check advances the recall stage. After the third, the chapter is Solid and cards carry it. Self-check against key ideas, so no AI needed at runtime. Late checks slide with no penalty.
+**Layer 2, chapter recall checks.** Blank-page recall scheduled **+1 day, +7 days, +30 days** after a chapter is Read (light chapters: +7 days only). Each completed check advances the recall stage. After the third, the chapter is Solid and cards carry it. Self-check against key ideas, so no AI needed at runtime. Late checks slide with no penalty.
 
 **Layer 3, synthesis reviews.** Cross-chapter prompts, authored per book and placed after a chapter. This works for any book structure:
 - Books with parts: one at the end of each part (DDIA: after ch 4, 9, 12).
@@ -141,14 +141,15 @@ content/books/<book-id>/          e.g. ddia-1e
 ```
 
 `chapters/NN.json` holds:
-- `summary`: 150 to 250 words, own words.
-- `preReadingQuestions`: 3 to 5.
-- `keyIdeas`: 6 to 12 `{ id, text }`.
-- `terms`: glossary `{ term, definition }`.
-- `cards`: 15 to 40 `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.
-- `quiz`: 5 to 10 `{ id, type: mcq | short, question, options?, answer, explanation }`.
-- `applyPrompts`: 2 to 3 "in your own systems" prompts.
+- `weight`: `core | supporting | light`. The author's judgment of how much the chapter matters. Light chapters get one recall check instead of three.
+- `summary`: own words, length proportional to substance.
+- `preReadingQuestions`, `keyIdeas` (`{ id, text }`), `terms` (`{ term, definition }`).
+- `cards`: `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.
+- `quiz`: `{ id, type: mcq | short, question, options?, answer, explanation }`.
+- `applyPrompts`: "in your own systems" prompts.
 - optional `relativeLength` (1 = average chapter) for plan pacing.
+
+**Amounts are decided by the material, not by quotas.** The author writes one card per idea worth remembering in six months, and stops there. A thin chapter might get 5 cards and a dense one 60. The content guide gives typical ranges only as a sanity check, and the validator warns (never fails) when a chapter falls far outside them, so a human takes a look.
 
 The exact schema lives in code (`src/content/schema.ts`, zod) and is the source of truth once written.
 
@@ -196,11 +197,11 @@ v1 ships the outline. Chapter content is authored with the workflow in section 7
 - **D4.** FSRS.
 - **D5.** Three-layer recall: FSRS cards forever, chapter recall checks at +1/+7/+30 days, synthesis reviews authored per book.
 - **D6.** No AI in the app. Content is authored once per book by Chris with Claude, reviewed, and committed. A repo skill keeps it consistent across books.
+- **D8.** Content amounts follow the material: no fixed card quotas; chapters carry a `weight`.
+- **D9.** All content is visible from the start; only chapters marked Read (or added by hand) feed reviews and recall checks.
 - **D7.** Public repo. Source books never committed; content in our own words.
 
 ## 12. Open questions for Chris
 
 - **Q1. Supabase project:** Supabase's free plan allows two active free projects per account, so with two apps already you'd likely need to pause one, reuse one, or pay. Options in the thread reply.
-- **Q2. Card volume:** 15 to 40 deck cards per chapter (DDIA would be ~300 to 400 total). Too many, too few?
-- **Q3. Unlocking:** deck cards unlock only after you mark the chapter Read. OK?
 - **Q4. Name:** keep "Actually Finish Textbooks"? Alternatives: Spine, Margins, Chapterwise.

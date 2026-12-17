@@ -12,16 +12,25 @@ How every book's study content is written. The `add-textbook` skill follows this
 - Card: `<book-id>.<NN>.c<M>`, quiz: `.q<M>`, synthesis: `<book-id>.s<M>`
 - Numbering only ever grows. Never renumber.
 
+## How much to write
+
+The material decides, not a quota. Before writing a chapter, decide its `weight`:
+- `core`: central to the book; ideas a reader must keep. Full treatment.
+- `supporting`: useful context or detail. Fewer cards, focus on the few ideas that matter.
+- `light`: history, survey, motivation, or a wrap-up. A summary, a few key ideas, a handful of cards.
+
+Then write one card per idea worth remembering in six months, and stop. Don't pad a thin chapter, and don't cap a dense one. The ranges below are what a typical chapter lands on; they are a sanity check, not a target. The validator warns when a chapter is far outside them so a human looks, and that's all.
+
 ## Per chapter
 
-| Field | Count | Rules |
+| Field | Typical (core chapter) | Rules |
 |---|---|---|
-| `summary` | 150 to 250 words | The chapter's argument in one pass: problem, main ideas, trade-offs. No "In this chapter..." |
+| `summary` | 100 to 300 words, by substance | The chapter's argument in one pass: problem, main ideas, trade-offs. No "In this chapter..." |
 | `preReadingQuestions` | 3 to 5 | Questions the chapter answers. Make the reader curious. |
-| `keyIdeas` | 6 to 12 | One sentence each, a claim not a topic. Good: "Synchronous replication guarantees an up-to-date follower but blocks writes if that follower stalls." Bad: "Synchronous replication." |
+| `keyIdeas` | 3 to 12 | One sentence each, a claim not a topic. Good: "Synchronous replication guarantees an up-to-date follower but blocks writes if that follower stalls." Bad: "Synchronous replication." |
 | `terms` | as needed | Term of art + one-sentence definition. |
-| `cards` | 15 to 40 | See card rules. Every key idea has at least one card. |
-| `quiz` | 5 to 10 | Mix of mcq and short. Every answer has an `explanation`. |
+| `cards` | 5 to 60 | See card rules. Every key idea has at least one card. |
+| `quiz` | 3 to 10 | Mix of mcq and short. Every answer has an `explanation`. |
 | `applyPrompts` | 2 to 3 | "In a system you've worked on..." prompts. |
 
 ## Card rules
@@ -45,5 +54,5 @@ How every book's study content is written. The `add-textbook` skill follows this
 ## Quality checklist (every chapter)
 - [ ] Every key idea is covered by at least one card.
 - [ ] Every claim is supported by the chapter. Nothing invented.
-- [ ] Counts are within the ranges above.
+- [ ] `weight` is set, and the amount of content matches it and the chapter's substance.
 - [ ] Reads consistently with the reference pack's tone and depth.
