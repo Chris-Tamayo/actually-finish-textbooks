@@ -1,0 +1,455 @@
+{
+  "chapterId": "01",
+  "weight": "supporting",
+  "preview": "Almost every team writes unit tests now, yet many projects with large test suites still slow to a crawl. This chapter steps back to ask what unit testing is actually for, and why simply having more tests doesn't deliver it. It then looks at the metric teams most often use to judge their tests and explains why it can warn you about a weak suite but can never certify a good one.",
+  "summary": "The point of unit testing is sustainable growth: keeping development speed roughly steady as a project ages. Without tests, a codebase drifts toward disorder with every change (software entropy), until each fix causes new bugs and progress stalls. Tests act as a safety net against regressions, so you can refactor and add features with confidence. Better design is a welcome side effect, not the goal. Being hard to test is a reliable sign of poorly decoupled code, but being easy to test proves little about quality.\n\nWriting tests isn't enough, because bad tests only delay the stall. Every test has a value and an ongoing cost: updating it when code is refactored, running it, chasing its false alarms, and reading it. Test code is still code, a liability rather than an asset, so a test is worth keeping only when its value clearly beats its cost.\n\nCoverage metrics are the usual stand-in for suite quality, and they mislead in the same one-directional way. Line coverage is easy to inflate by compacting code; branch coverage is sturdier, counting paths rather than lines. Neither knows whether a test actually checks the outcomes it executes (an assertion-free test scores perfectly), and neither sees the paths inside libraries your code calls. Low coverage reliably signals too little testing; high coverage says almost nothing. Making a coverage number a mandatory target creates a perverse incentive to game it.\n\nThe only real way to judge a suite is to evaluate tests one at a time. A successful suite runs on every change, concentrates on the most important code (usually the domain model, kept separate so it can be tested on its own), and keeps only tests whose value clearly exceeds their upkeep. Recognising such tests and writing them are different skills; writing them also takes code design.",
+  "preReadingQuestions": [
+    "If your team had twice as many tests, would you ship faster? What would have to be true about those tests?",
+    "Code that's hard to test is usually badly designed. Does easy-to-test code prove the opposite?",
+    "How could a test suite reach full line coverage and still catch nothing?",
+    "Why might a mandatory coverage threshold make a test suite worse?",
+    "Which part of a typical business application deserves most of your testing effort, and why?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.01.k1",
+      "text": "The goal of unit testing is sustainable growth: keeping development speed from collapsing as the codebase ages, with better design only a side effect."
+    },
+    {
+      "id": "unit-testing-1e.01.k2",
+      "text": "Without tests, every change adds disorder to a codebase until fixes cause new bugs and progress stalls; tests are a safety net against those regressions."
+    },
+    {
+      "id": "unit-testing-1e.01.k3",
+      "text": "Ease of unit testing is a one-way signal: code that's hard to test is almost certainly too tightly coupled, but code that's easy to test isn't necessarily good."
+    },
+    {
+      "id": "unit-testing-1e.01.k4",
+      "text": "Bad tests only postpone the stall, because every test carries ongoing costs (updating, running, false alarms, reading) that can outweigh its value."
+    },
+    {
+      "id": "unit-testing-1e.01.k5",
+      "text": "Test code is code, a liability rather than an asset, so more tests are not automatically better."
+    },
+    {
+      "id": "unit-testing-1e.01.k6",
+      "text": "Coverage metrics are a good negative indicator and a bad positive one: low coverage reliably means too little testing, while high coverage guarantees nothing."
+    },
+    {
+      "id": "unit-testing-1e.01.k7",
+      "text": "Line coverage can be inflated just by compacting code, while branch coverage counts paths and doesn't care how many lines implement them."
+    },
+    {
+      "id": "unit-testing-1e.01.k8",
+      "text": "No coverage metric knows whether a test actually checks the outcomes it executes, or what paths run inside the libraries your code calls."
+    },
+    {
+      "id": "unit-testing-1e.01.k9",
+      "text": "Turning a coverage number into a mandatory target creates a perverse incentive to game it instead of testing what matters."
+    },
+    {
+      "id": "unit-testing-1e.01.k10",
+      "text": "There's no automated way to judge a test suite's quality; you have to evaluate tests individually, using judgment."
+    },
+    {
+      "id": "unit-testing-1e.01.k11",
+      "text": "A successful suite runs on every change, concentrates on the most important code (usually the domain model), and keeps only tests whose value clearly exceeds their upkeep."
+    },
+    {
+      "id": "unit-testing-1e.01.k12",
+      "text": "Recognising a valuable test and writing one are different skills; writing valuable tests also requires changing the design of the code under test."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Sustainable growth",
+      "definition": "Keeping development speed roughly steady over a project's lifetime instead of watching it decline as the code grows."
+    },
+    {
+      "term": "Software entropy",
+      "definition": "The tendency of a codebase to become more disordered with each change unless it's actively cleaned up."
+    },
+    {
+      "term": "Regression",
+      "definition": "A feature that stops working as intended after some event, usually a code change; effectively a synonym for a bug."
+    },
+    {
+      "term": "Coverage metric",
+      "definition": "A measure of how much of the production code a test suite executes, from none to all of it."
+    },
+    {
+      "term": "Line coverage (code coverage)",
+      "definition": "The share of production code lines executed by at least one test."
+    },
+    {
+      "term": "Branch coverage",
+      "definition": "The share of control-flow branches (if, switch and similar) traversed by at least one test."
+    },
+    {
+      "term": "Assertion-free testing",
+      "definition": "Tests that execute code but check nothing, so they always pass and verify nothing."
+    },
+    {
+      "term": "Domain model",
+      "definition": "The part of an application that holds its business logic, usually where unit tests pay off most."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.01.c1",
+      "type": "basic",
+      "front": "What is the main goal of unit testing, if not better design?",
+      "back": "Sustainable growth of the project: keeping development speed from collapsing as the codebase gets older and bigger. Better design is a pleasant side effect.",
+      "keyIdeaId": "unit-testing-1e.01.k1",
+      "tags": [
+        "testing-strategy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c2",
+      "type": "basic",
+      "front": "What does \"sustainable growth\" mean for a software project?",
+      "back": "Keeping the pace of development roughly steady over the project's life. Growing fast at the start is easy; holding that pace as the code ages is the hard part tests help with.",
+      "keyIdeaId": "unit-testing-1e.01.k1",
+      "tags": [
+        "testing-strategy",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c3",
+      "type": "basic",
+      "front": "A greenfield project without tests moves fast for months, then each change takes longer and longer. What's going on?",
+      "back": "Software entropy: each change adds disorder, so the code gets harder to change safely. Eventually fixing one thing breaks others, and progress can stall entirely.",
+      "keyIdeaId": "unit-testing-1e.01.k2",
+      "tags": [
+        "software-entropy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c4",
+      "type": "basic",
+      "front": "What is software entropy?",
+      "back": "The tendency of a codebase to get more disordered with every change unless people keep cleaning and refactoring it.",
+      "keyIdeaId": "unit-testing-1e.01.k2",
+      "tags": [
+        "software-entropy",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c5",
+      "type": "cloze",
+      "front": "Tests act as a {{c1::safety net}}: they catch most regressions, so you can refactor or add features without fear of silently breaking what already works.",
+      "back": "That confidence is what keeps development speed up in later stages, which is why the initial effort pays off.",
+      "keyIdeaId": "unit-testing-1e.01.k2",
+      "tags": [
+        "regressions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c6",
+      "type": "basic",
+      "front": "What is a regression?",
+      "back": "A feature that stops working as intended after some event, usually a code change. In practice the word means the same thing as a bug.",
+      "keyIdeaId": "unit-testing-1e.01.k2",
+      "tags": [
+        "regressions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c7",
+      "type": "basic",
+      "front": "Your code is hard to unit test. What does that suggest, and what would it mean if it were easy instead?",
+      "back": "Hard to test is a strong sign of tight coupling, so the code likely needs work. Easy to test proves little: well-decoupled code can still be a poor design.",
+      "keyIdeaId": "unit-testing-1e.01.k3",
+      "tags": [
+        "testability",
+        "coupling"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c8",
+      "type": "basic",
+      "front": "A team adds lots of tests, and the project still slows to a halt, just a bit later than before. Why didn't the tests help?",
+      "back": "Badly written tests delay stagnation but don't prevent it. Their upkeep (false alarms, rewrites on refactoring, slow runs) eats the time they were meant to save.",
+      "keyIdeaId": "unit-testing-1e.01.k4",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c9",
+      "type": "basic",
+      "front": "What ongoing costs does every test add, beyond writing it once?",
+      "back": "Updating it when the code under it is refactored, running it on every change, investigating its false alarms, and the time people spend reading it to understand the code.",
+      "keyIdeaId": "unit-testing-1e.01.k4",
+      "tags": [
+        "test-value",
+        "test-maintenance"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c10",
+      "type": "cloze",
+      "front": "Test code is a {{c1::liability}}, not an asset: like production code, it has bugs and needs maintenance.",
+      "back": "So the goal is the fewest tests that give the most value, not the most tests. Keep a test only if its value clearly exceeds its cost.",
+      "keyIdeaId": "unit-testing-1e.01.k5",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c11",
+      "type": "basic",
+      "front": "Coverage is at 10%. A different team's is at 95%. What can you reliably conclude about each?",
+      "back": "The 10% suite almost certainly tests too little. The 95% figure tells you very little about quality: coverage is a good negative indicator but a bad positive one.",
+      "keyIdeaId": "unit-testing-1e.01.k6",
+      "tags": [
+        "coverage"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c12",
+      "type": "basic",
+      "front": "What is a coverage metric?",
+      "back": "A measure of how much of the production code the test suite executes, from none to all of it.",
+      "keyIdeaId": "unit-testing-1e.01.k6",
+      "tags": [
+        "coverage",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c13",
+      "type": "basic",
+      "front": "What does line coverage measure?",
+      "back": "The fraction of production code lines executed by at least one test.",
+      "keyIdeaId": "unit-testing-1e.01.k7",
+      "tags": [
+        "coverage",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c14",
+      "type": "code",
+      "front": "One test calls `is_long(\"abc\")`. Version A uses an if with two returns; version B returns `len(s) > 5` directly. What happens to line coverage and to the test's actual value?\n```python\ndef is_long(s):\n    if len(s) > 5:\n        return True\n    return False\n\ndef is_long(s):\n    return len(s) > 5\n```",
+      "back": "Line coverage rises, because version B's single line now runs fully. The test's value doesn't change at all: it still checks only the short-string case. Compacting code games the metric.",
+      "keyIdeaId": "unit-testing-1e.01.k7",
+      "tags": [
+        "coverage"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c15",
+      "type": "basic",
+      "front": "What does branch coverage measure?",
+      "back": "The fraction of control-flow branches (if, switch and similar) traversed by at least one test, regardless of how many lines implement each branch.",
+      "keyIdeaId": "unit-testing-1e.01.k7",
+      "tags": [
+        "coverage",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c16",
+      "type": "compare",
+      "front": "Line coverage vs branch coverage: which is the better signal of how complete your tests are, and why?",
+      "back": "Branch coverage. It counts paths through the code, so reformatting or compacting code can't change it. It still can't tell you whether those paths are actually checked.",
+      "keyIdeaId": "unit-testing-1e.01.k7",
+      "tags": [
+        "coverage"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c17",
+      "type": "code",
+      "front": "This test gets full line and branch coverage of `is_long`. What's wrong with it?\n```python\ndef test_is_long():\n    is_long(\"abc\")\n    is_long(\"abcdefg\")\n```",
+      "back": "It has no assertions, so it can never fail and verifies nothing. Coverage measures what code ran, not what was checked.",
+      "keyIdeaId": "unit-testing-1e.01.k8",
+      "tags": [
+        "coverage",
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c18",
+      "type": "basic",
+      "front": "What is assertion-free testing?",
+      "back": "Tests that execute code but assert nothing, so they always pass. They inflate coverage while giving zero protection.",
+      "keyIdeaId": "unit-testing-1e.01.k8",
+      "tags": [
+        "assertions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c19",
+      "type": "code",
+      "front": "This test asserts on the return value. Why might it still leave the function's behaviour partly untested?\n```python\nlast_result = None\n\ndef is_long(s):\n    global last_result\n    last_result = len(s) > 5\n    return last_result\n\ndef test_short():\n    assert is_long(\"abc\") is False\n```",
+      "back": "The function has two outcomes: the return value and the updated `last_result`. The test checks only the first, but coverage reports the second as executed anyway.",
+      "keyIdeaId": "unit-testing-1e.01.k8",
+      "tags": [
+        "coverage",
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c20",
+      "type": "basic",
+      "front": "A function just wraps a standard-library parser, and one test with valid input gives it full branch coverage. Why is it still far from fully tested?",
+      "back": "Coverage can't see the branches inside the library: null, empty, malformed or oversized input all take paths in the parser that your tests never exercise.",
+      "keyIdeaId": "unit-testing-1e.01.k8",
+      "tags": [
+        "coverage"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c21",
+      "type": "basic",
+      "front": "Management mandates 90% coverage, and builds fail below it. What tends to happen?",
+      "back": "People game the number, for example with assertion-free tests or tests wrapped to always pass. Effort goes into hitting the target instead of testing what matters, and the suite gains upkeep without value.",
+      "keyIdeaId": "unit-testing-1e.01.k9",
+      "tags": [
+        "coverage",
+        "testing-strategy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c22",
+      "type": "cloze",
+      "front": "High coverage in core parts of the system is good; making a coverage number a {{c1::requirement}} is bad.",
+      "back": "Treat coverage as an indicator, like a patient's temperature, not a goal to hit by any means.",
+      "keyIdeaId": "unit-testing-1e.01.k9",
+      "tags": [
+        "coverage"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c23",
+      "type": "basic",
+      "front": "If no metric can tell you whether a test suite is good, how do you find out?",
+      "back": "Evaluate tests individually, one at a time, using judgment. You can do it gradually rather than all at once.",
+      "keyIdeaId": "unit-testing-1e.01.k10",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c24",
+      "type": "basic",
+      "front": "Which three properties does a successful test suite have?",
+      "back": "It's integrated into the development cycle (run on every change), it targets the most important parts of the code, and it provides maximum value for minimum upkeep.",
+      "keyIdeaId": "unit-testing-1e.01.k11",
+      "tags": [
+        "testing-strategy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c25",
+      "type": "basic",
+      "front": "Why should most unit-testing effort go to the domain model?",
+      "back": "It holds the business logic, so testing it gives the best return. Infrastructure, external dependencies and glue code mostly get lighter or indirect coverage, unless they hide complex algorithms.",
+      "keyIdeaId": "unit-testing-1e.01.k11",
+      "tags": [
+        "testing-strategy",
+        "domain-model"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c26",
+      "type": "basic",
+      "front": "What is the domain model?",
+      "back": "The part of an application that contains its business logic.",
+      "keyIdeaId": "unit-testing-1e.01.k11",
+      "tags": [
+        "domain-model",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c27",
+      "type": "basic",
+      "front": "To focus unit tests on the domain model, what must be true of the codebase's structure?",
+      "back": "The domain model has to be isolated from other concerns such as databases and infrastructure, so it can be tested on its own.",
+      "keyIdeaId": "unit-testing-1e.01.k11",
+      "tags": [
+        "domain-model",
+        "testability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.01.c28",
+      "type": "basic",
+      "front": "Why is writing a valuable test harder than recognising one?",
+      "back": "Recognising one only needs a frame of reference. Writing one also means shaping the code under test, because tests and the design they cover are tightly intertwined.",
+      "keyIdeaId": "unit-testing-1e.01.k12",
+      "tags": [
+        "test-value",
+        "testability"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.01.q1",
+      "type": "mcq",
+      "question": "A team's line coverage jumps after a refactor that only inlined some if statements. What changed about the suite's quality?",
+      "options": [
+        "It improved, because more code is executed",
+        "Nothing: the tests check exactly the same outcomes",
+        "It got worse, because the code is harder to read",
+        "It depends on the branch coverage before the refactor"
+      ],
+      "answer": "Nothing: the tests check exactly the same outcomes",
+      "explanation": "Line coverage counts lines, so compacting code raises it without any change to what the tests verify."
+    },
+    {
+      "id": "unit-testing-1e.01.q2",
+      "type": "mcq",
+      "question": "Which statement about testability and design is right?",
+      "options": [
+        "Easy-to-test code is well designed",
+        "Hard-to-test code is likely poorly designed",
+        "Testability and design quality are unrelated",
+        "Only end-to-end tests reveal design problems"
+      ],
+      "answer": "Hard-to-test code is likely poorly designed",
+      "explanation": "Testability is a good negative indicator (difficulty points to tight coupling) but a bad positive one: decoupled code can still be a poor design."
+    },
+    {
+      "id": "unit-testing-1e.01.q3",
+      "type": "short",
+      "question": "Your manager proposes failing every build that drops coverage below 85%. Make the case against it, and say what you'd do instead.",
+      "answer": "A hard target rewards gaming the number (assertion-free tests, tests of trivial code) instead of testing what matters, and adds upkeep without value. Instead, track coverage as an indicator, investigate low numbers, and review tests for value, with most effort on the domain model.",
+      "explanation": "Coverage is a good negative indicator but a bad positive one, so it's useful for spotting gaps and harmful as a goal."
+    },
+    {
+      "id": "unit-testing-1e.01.q4",
+      "type": "short",
+      "question": "Someone argues that tests are free once written, so you should never delete one. What's wrong with that?",
+      "answer": "Tests keep costing time: they must be updated on refactors, run on every change, investigated when they raise false alarms, and read. A test whose value doesn't clearly exceed those costs makes the project slower and should go.",
+      "explanation": "Test code is a liability like any code; only tests with clearly positive net value belong in the suite."
+    },
+    {
+      "id": "unit-testing-1e.01.q5",
+      "type": "mcq",
+      "question": "Which gap can branch coverage NOT reveal?",
+      "options": [
+        "An if statement whose else path no test takes",
+        "A switch case that's never exercised",
+        "Edge cases inside a library function your code calls",
+        "A function no test calls at all"
+      ],
+      "answer": "Edge cases inside a library function your code calls",
+      "explanation": "Coverage only measures your own code. Paths inside third-party or standard-library code are invisible to it, even though different inputs take them."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a project you've worked on that slowed down over time. Did its tests help, or did they become part of the drag? Which tests cost more than they gave?",
+    "Find a test in your codebase that executes a lot of code but asserts very little. What outcomes does it leave unchecked?",
+    "Where does your team's business logic live? Could you test it without a database or web framework? If not, what would have to move?"
+  ]
+}

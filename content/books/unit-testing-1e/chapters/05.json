@@ -1,0 +1,641 @@
+{
+  "chapterId": "05",
+  "weight": "core",
+  "preview": "Mocks are one of the most argued-about tools in testing: some teams mock nearly everything, others avoid them entirely. This chapter uses the idea of resistance to refactoring to settle where mocks help and where they make tests brittle. It sorts test doubles into two kinds, separates what code does for its clients from how it does it, and uses that line to decide which interactions a test should ever check.",
+  "summary": "All test doubles (dummies, stubs, fakes, spies, mocks) reduce to two kinds. Stubs emulate incoming interactions, calls the system under test makes to get data. Mocks emulate and examine outgoing interactions, calls that cause side effects. This lines up with command query separation: doubles for queries are stubs, doubles for commands are mocks. A stub's calls are just a means to the result, so asserting on them is overspecification and makes tests fragile. Note too that a mocking library's mock class is a tool that can make either kind.\n\nFragility comes from coupling tests to implementation details. Code is observable behavior only if it exposes an operation or state that directly helps its client reach a goal; everything else is an implementation detail. A well-designed API makes exactly the observable behavior public. A useful warning sign is a client needing more than one call to reach a single goal. Leaking details usually breaks encapsulation too, since clients can then bypass invariants. Hide the details, and tests have nothing to check but behavior.\n\nIn a hexagonal architecture, application services orchestrate while the domain holds business logic, dependencies point inward, and outside systems only reach the application through the services. Each layer has its own observable behavior, so tests at each level trace back to business requirements. Communications between classes inside the application (intra-system) are implementation details. Communications with other applications (inter-system) are part of the contract, because they must stay backward compatible.\n\nSo mocks are legitimate only for interactions that cross the application boundary and whose side effects outsiders can see, like sending email or publishing to a bus. The London school's habit of mocking collaborators between classes is why its tests tend to be brittle. Even out-of-process dependencies shouldn't be mocked if only your application uses them, such as its own database: those interactions are implementation details too.",
+  "preReadingQuestions": [
+    "A test checks that a repository's lookup method was called exactly once. When would that test fail, and would that failure mean a bug?",
+    "Is every public method part of a class's behavior? How would you decide?",
+    "Why might mocking an email gateway be fine while mocking a collaborator class is risky?",
+    "Your service is the only thing that ever talks to its database. Does the exact SQL it sends matter to anyone?",
+    "If a client has to call two methods in a row to get one job done, what might that say about the class?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.05.k1",
+      "text": "All test doubles reduce to two kinds: stubs emulate incoming interactions that supply data, while mocks emulate and examine outgoing interactions that cause side effects."
+    },
+    {
+      "id": "unit-testing-1e.05.k2",
+      "text": "A mocking library's mock class is a tool that can create either a mock or a stub; what makes a double a mock is that the test examines calls made to it."
+    },
+    {
+      "id": "unit-testing-1e.05.k3",
+      "text": "Never assert interactions with stubs: those calls are a means to the result, not part of it, so checking them is overspecification that makes tests fragile."
+    },
+    {
+      "id": "unit-testing-1e.05.k4",
+      "text": "Under command query separation, doubles that replace commands are mocks and doubles that replace queries are stubs."
+    },
+    {
+      "id": "unit-testing-1e.05.k5",
+      "text": "Code is observable behavior only if it exposes an operation or state that directly helps its client reach a goal; everything else is an implementation detail, whatever its access modifier."
+    },
+    {
+      "id": "unit-testing-1e.05.k6",
+      "text": "A well-designed API makes exactly the observable behavior public, and a client needing more than one call to reach one goal is a sign that details are leaking."
+    },
+    {
+      "id": "unit-testing-1e.05.k7",
+      "text": "Leaking implementation details usually breaks encapsulation too, because clients can then bypass the class's invariants."
+    },
+    {
+      "id": "unit-testing-1e.05.k8",
+      "text": "Hiding implementation details automatically improves tests, because it leaves them nothing to verify but observable behavior."
+    },
+    {
+      "id": "unit-testing-1e.05.k9",
+      "text": "Hexagonal architecture keeps business logic in the domain layer, orchestration in application services, dependencies pointing inward, and outside access only through the services."
+    },
+    {
+      "id": "unit-testing-1e.05.k10",
+      "text": "Each layer has its own observable behavior, so a test at any level should trace back to a business requirement; one that can't is likely coupled to details."
+    },
+    {
+      "id": "unit-testing-1e.05.k11",
+      "text": "Communications between classes inside an application are implementation details, while communications with other applications are part of its contract because they must stay backward compatible."
+    },
+    {
+      "id": "unit-testing-1e.05.k12",
+      "text": "Mocks are legitimate only for interactions that cross the application boundary and whose side effects are visible to the outside world."
+    },
+    {
+      "id": "unit-testing-1e.05.k13",
+      "text": "An out-of-process dependency that only your application can reach, such as its own database, is effectively part of the application, so mocking it makes tests brittle."
+    },
+    {
+      "id": "unit-testing-1e.05.k14",
+      "text": "The London school's mocking of all collaborators ignores the intra- vs inter-system distinction, which is why its tests so often break on refactoring."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Test double",
+      "definition": "Any fake, non-production stand-in for a real dependency that a test passes to the system under test."
+    },
+    {
+      "term": "Mock vs stub",
+      "definition": "A mock emulates and lets the test examine outgoing calls that cause side effects; a stub only emulates incoming calls that return data."
+    },
+    {
+      "term": "Spy",
+      "definition": "A handwritten mock: it records the calls made to it so the test can check them."
+    },
+    {
+      "term": "Dummy",
+      "definition": "A placeholder value passed only to satisfy a signature; it plays no part in the outcome."
+    },
+    {
+      "term": "Fake",
+      "definition": "A working stand-in, used like a stub, usually written to replace a dependency that doesn't exist yet."
+    },
+    {
+      "term": "Overspecification",
+      "definition": "A test checking things that aren't part of the end result, most often interactions with stubs."
+    },
+    {
+      "term": "Command query separation (CQS)",
+      "definition": "The principle that each method should either cause side effects and return nothing (a command) or return a value with no side effects (a query)."
+    },
+    {
+      "term": "Observable behavior",
+      "definition": "Operations and state that directly help a client achieve one of its goals."
+    },
+    {
+      "term": "Implementation detail",
+      "definition": "Any code that doesn't directly serve a client's goal, regardless of whether it's public."
+    },
+    {
+      "term": "Encapsulation",
+      "definition": "Protecting code from invariant violations by not letting clients put it into an inconsistent state."
+    },
+    {
+      "term": "Invariant",
+      "definition": "A condition that must hold at all times for an object to be valid."
+    },
+    {
+      "term": "Hexagonal architecture",
+      "definition": "A view of a system as interacting applications, each with a domain layer for business logic and an application services layer that connects it to the outside world."
+    },
+    {
+      "term": "Intra-system vs inter-system communication",
+      "definition": "Intra-system communication happens between classes inside one application; inter-system communication happens between your application and other applications."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.05.c1",
+      "type": "basic",
+      "front": "What is a test double?",
+      "back": "Any fake, non-production stand-in for a real dependency that a test hands to the system under test, usually because the real one is hard to set up or control.",
+      "keyIdeaId": "unit-testing-1e.05.k1",
+      "tags": [
+        "test-doubles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c2",
+      "type": "basic",
+      "front": "Five kinds of test double reduce to which two, and what separates them?",
+      "back": "Mocks and stubs. Mocks emulate and examine outgoing interactions (calls that cause side effects); stubs emulate incoming interactions (calls that fetch data).",
+      "keyIdeaId": "unit-testing-1e.05.k1",
+      "tags": [
+        "test-doubles",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c3",
+      "type": "basic",
+      "front": "Mock vs stub: what's the difference?",
+      "back": "A mock stands in for a dependency the code changes, and the test checks the calls made to it. A stub stands in for a dependency the code reads from, and only feeds it canned answers.",
+      "keyIdeaId": "unit-testing-1e.05.k1",
+      "tags": [
+        "test-doubles",
+        "mocks",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c4",
+      "type": "basic",
+      "front": "What is a spy, and how does it differ from a mock?",
+      "back": "A spy is a handwritten mock: it records calls so the test can examine them. It plays the same role as a mock; the only difference is it's written by hand rather than generated by a library.",
+      "keyIdeaId": "unit-testing-1e.05.k1",
+      "tags": [
+        "test-doubles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c5",
+      "type": "basic",
+      "front": "Dummy vs fake: what's the difference?",
+      "back": "A dummy is a placeholder (like None or a made-up string) passed only to satisfy a signature. A fake is a working stand-in used like a stub, usually built because the real dependency doesn't exist yet.",
+      "keyIdeaId": "unit-testing-1e.05.k1",
+      "tags": [
+        "test-doubles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c6",
+      "type": "code",
+      "front": "Is `db` here a mock or a stub, even though it's built with `Mock`?\n```python\ndb = Mock()\ndb.count_users.return_value = 10\nreport = ReportBuilder(db).build()\nassert report.user_count == 10\n```",
+      "back": "A stub. It only supplies input, and the test checks the output, not the calls. `Mock` is a tool that can create either kind; what makes a double a mock is that the test examines calls made to it.",
+      "keyIdeaId": "unit-testing-1e.05.k2",
+      "tags": [
+        "test-doubles",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c7",
+      "type": "code",
+      "front": "What's wrong with the last line of this test?\n```python\ndb = Mock()\ndb.count_users.return_value = 10\nreport = ReportBuilder(db).build()\nassert report.user_count == 10\ndb.count_users.assert_called_once()\n```",
+      "back": "It asserts an interaction with a stub. How the builder fetches its data is an implementation detail, so if it switches to a cached or batched query the test fails though the report is still right.",
+      "keyIdeaId": "unit-testing-1e.05.k3",
+      "tags": [
+        "mocks",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c8",
+      "type": "basic",
+      "front": "What is overspecification in a test?",
+      "back": "Checking things that aren't part of the end result, most often calls made to stubs. It ties the test to how the code works rather than what it produces.",
+      "keyIdeaId": "unit-testing-1e.05.k3",
+      "tags": [
+        "test-fragility",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c9",
+      "type": "code",
+      "front": "This double both answers a query and is verified. Does it break the rule against asserting on stubs?\n```python\nstore = Mock()\nstore.has_stock.return_value = False\nok = customer.buy(store, \"soap\", 5)\nassert ok is False\nstore.remove_stock.assert_not_called()\n```",
+      "back": "No. It's stubbed on `has_stock` (a query) but verified on `remove_stock` (a command), two different methods. A double that does both is still called a mock.",
+      "keyIdeaId": "unit-testing-1e.05.k3",
+      "tags": [
+        "mocks",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c10",
+      "type": "basic",
+      "front": "What does command query separation (CQS) say?",
+      "back": "Every method should be either a command (causes side effects, returns nothing) or a query (returns a value, no side effects), not both. Asking a question shouldn't change the answer.",
+      "keyIdeaId": "unit-testing-1e.05.k4",
+      "tags": [
+        "cqs",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c11",
+      "type": "cloze",
+      "front": "Under command query separation, a test double that replaces a command is a {{c1::mock}}, and one that replaces a query is a stub.",
+      "back": "Commands have side effects worth checking; queries only feed data into the code under test.",
+      "keyIdeaId": "unit-testing-1e.05.k4",
+      "tags": [
+        "cqs",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c12",
+      "type": "basic",
+      "front": "Give a method that reasonably breaks CQS, and say what to do about CQS in general.",
+      "back": "A stack's pop both removes the top element and returns it. Exceptions like that are fine, but follow CQS wherever you can, since it lets you tell what a method does from its signature.",
+      "keyIdeaId": "unit-testing-1e.05.k4",
+      "tags": [
+        "cqs"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c13",
+      "type": "basic",
+      "front": "What makes a piece of code part of observable behavior?",
+      "back": "It exposes an operation or a piece of state that directly helps its client achieve one of the client's goals. Anything else is an implementation detail.",
+      "keyIdeaId": "unit-testing-1e.05.k5",
+      "tags": [
+        "observable-behavior",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c14",
+      "type": "basic",
+      "front": "What is an implementation detail?",
+      "back": "Code that doesn't directly help a client reach one of its goals. Being public doesn't change that; it just means the detail has leaked.",
+      "keyIdeaId": "unit-testing-1e.05.k5",
+      "tags": [
+        "observable-behavior",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c15",
+      "type": "basic",
+      "front": "Public vs private and observable behavior vs implementation detail: how do these two splits relate?",
+      "back": "They're independent. Access modifiers set what's public; whether code serves a client's goal decides if it's behavior. Trouble comes when an implementation detail is public.",
+      "keyIdeaId": "unit-testing-1e.05.k5",
+      "tags": [
+        "observable-behavior",
+        "api-design"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c16",
+      "type": "code",
+      "front": "What's wrong with this class's API?\n```python\nclass Account:\n    def clean_email(self, raw):\n        return raw.strip().lower()\n\n# caller\nacct.email = acct.clean_email(new_email)\n```",
+      "back": "`clean_email` is an implementation detail leaking into the public API, and the caller needs two operations for one goal. Normalise inside an `email` setter so assigning the address is all the client does.",
+      "keyIdeaId": "unit-testing-1e.05.k6",
+      "tags": [
+        "observable-behavior",
+        "api-design"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c17",
+      "type": "basic",
+      "front": "What quick check suggests a class is leaking implementation details?",
+      "back": "Count the operations a client must call to achieve one goal. More than one usually means some of them are details that belong inside the class.",
+      "keyIdeaId": "unit-testing-1e.05.k6",
+      "tags": [
+        "api-design",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c18",
+      "type": "basic",
+      "front": "What is an invariant?",
+      "back": "A condition that must hold at all times for an object to be valid, such as a name never exceeding a maximum length.",
+      "keyIdeaId": "unit-testing-1e.05.k7",
+      "tags": [
+        "encapsulation",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c19",
+      "type": "basic",
+      "front": "What is encapsulation, in terms of invariants?",
+      "back": "Protecting code against invariant violations by not giving clients any way to put it into an inconsistent state.",
+      "keyIdeaId": "unit-testing-1e.05.k7",
+      "tags": [
+        "encapsulation",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c20",
+      "type": "basic",
+      "front": "Why does leaking implementation details tend to break encapsulation as well?",
+      "back": "If clients must call the detail themselves (say, normalise a value before assigning it), they can also skip it, and nothing then stops the invariant from being violated.",
+      "keyIdeaId": "unit-testing-1e.05.k7",
+      "tags": [
+        "encapsulation",
+        "api-design"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c21",
+      "type": "basic",
+      "front": "How does tell-don't-ask relate to encapsulation?",
+      "back": "It means bundling data with the operations on it, so those operations can protect the invariants. Along with hiding details, it's a means to the goal of encapsulation.",
+      "keyIdeaId": "unit-testing-1e.05.k7",
+      "tags": [
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c22",
+      "type": "cloze",
+      "front": "Making a class's API well-designed automatically improves its {{c1::unit tests}}, because they're left with nothing to check but observable behavior.",
+      "back": "Once internals are private, tests can't reach them, so they naturally gain resistance to refactoring.",
+      "keyIdeaId": "unit-testing-1e.05.k8",
+      "tags": [
+        "api-design",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c23",
+      "type": "basic",
+      "front": "A renderer exposes its list of sub-renderers publicly, and a test asserts on that list. What's the problem and the fix?",
+      "back": "The list is an implementation detail the client never needs. The test breaks if the composition changes even when output is identical. Hide the list and test the rendered output.",
+      "keyIdeaId": "unit-testing-1e.05.k8",
+      "tags": [
+        "test-fragility",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c24",
+      "type": "basic",
+      "front": "What is hexagonal architecture?",
+      "back": "A view of a system as interacting applications (hexagons). Each has a domain layer holding business logic and an application services layer that connects it to the outside world.",
+      "keyIdeaId": "unit-testing-1e.05.k9",
+      "tags": [
+        "hexagonal-architecture",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c25",
+      "type": "basic",
+      "front": "In hexagonal architecture, what belongs in application services and what belongs in the domain layer?",
+      "back": "The domain layer holds business logic and nothing else. Application services orchestrate: load data, call domain operations, persist or return results. They should contain no business logic.",
+      "keyIdeaId": "unit-testing-1e.05.k9",
+      "tags": [
+        "hexagonal-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c26",
+      "type": "cloze",
+      "front": "In hexagonal architecture, dependencies flow one way: from {{c1::application services}} to the domain layer, never the reverse.",
+      "back": "Domain classes depend only on each other, so the domain stays isolated from the outside world.",
+      "keyIdeaId": "unit-testing-1e.05.k9",
+      "tags": [
+        "hexagonal-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c27",
+      "type": "basic",
+      "front": "A test checks a domain class method that no application service needs for any use case. What does that suggest?",
+      "back": "Tests should trace back to business requirements through the layers. If a test can't, it's probably checking an implementation detail and will be brittle.",
+      "keyIdeaId": "unit-testing-1e.05.k10",
+      "tags": [
+        "observable-behavior",
+        "hexagonal-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c28",
+      "type": "basic",
+      "front": "Does tracing every public member back to a business requirement apply to utility and infrastructure code?",
+      "back": "Less so. That code solves low-level problems that often can't be tied to a single use case, so the guideline mainly applies to domain classes and application services.",
+      "keyIdeaId": "unit-testing-1e.05.k10",
+      "tags": [
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c29",
+      "type": "basic",
+      "front": "Intra-system vs inter-system communication: what's the difference?",
+      "back": "Intra-system communication happens between classes inside your application. Inter-system communication happens between your application and other applications, like an SMTP service or a message bus.",
+      "keyIdeaId": "unit-testing-1e.05.k11",
+      "tags": [
+        "mocks",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c30",
+      "type": "basic",
+      "front": "Why are inter-system communications observable behavior while intra-system ones aren't?",
+      "back": "Other applications depend on how yours talks to them and can't change in lockstep with it, so that pattern must stay backward compatible. Internal collaborations can change freely.",
+      "keyIdeaId": "unit-testing-1e.05.k11",
+      "tags": [
+        "mocks",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c31",
+      "type": "compare",
+      "front": "Mocking the email gateway vs mocking a domain collaborator: which is fine in a purchase test, and why?",
+      "back": "Mocking the email gateway is fine: sending a receipt crosses the application boundary and the customer sees it. Mocking a domain class's call to reduce stock checks an internal step, which breaks on refactoring.",
+      "keyIdeaId": "unit-testing-1e.05.k12",
+      "tags": [
+        "mocks",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c32",
+      "type": "code",
+      "front": "In a test of the purchase use case, which assertion is legitimate and which is fragile?\n```python\nassert ok is True\nemail.send_receipt.assert_called_once_with(\n    \"a@x.com\", \"soap\", 5)\nstore_mock.remove_stock.assert_called_once()\n```",
+      "back": "Checking `ok` and the receipt is legitimate: both are visible to the outside world. Verifying `remove_stock` checks a call between internal classes, an implementation detail; check stock state afterwards instead.",
+      "keyIdeaId": "unit-testing-1e.05.k12",
+      "tags": [
+        "mocks",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c33",
+      "type": "cloze",
+      "front": "Mocks verify behavior only when the interaction crosses the {{c1::application boundary}} and its side effects are visible outside.",
+      "back": "Otherwise they're checking how classes collaborate internally, which is like judging someone's helpfulness by recording which neurons fire.",
+      "keyIdeaId": "unit-testing-1e.05.k12",
+      "tags": [
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c34",
+      "type": "compare",
+      "front": "Your app's own database vs a message bus other services read: which should you verify with mocks, and why?",
+      "back": "The message bus: other services depend on those messages, so the pattern is part of your contract. Only your app sees its own database, so it's part of your system and mocking it makes tests break on harmless schema changes.",
+      "keyIdeaId": "unit-testing-1e.05.k13",
+      "tags": [
+        "mocks",
+        "out-of-process-dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c35",
+      "type": "basic",
+      "front": "If you shouldn't mock your application's own database, what problem does that raise?",
+      "back": "Talking to a real database is slow, which threatens fast feedback. The answer is to test those interactions in integration tests rather than replace them with mocks.",
+      "keyIdeaId": "unit-testing-1e.05.k13",
+      "tags": [
+        "out-of-process-dependencies",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c36",
+      "type": "basic",
+      "front": "Why do London-school tests tend to break on refactoring?",
+      "back": "The London school mocks every collaborator except immutable ones, so its tests verify calls between internal classes as much as calls to external systems, which couples them to implementation details.",
+      "keyIdeaId": "unit-testing-1e.05.k14",
+      "tags": [
+        "london-school",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.05.c37",
+      "type": "basic",
+      "front": "Is the classical school's use of mocks ideal?",
+      "back": "Better, not ideal. It replaces only shared dependencies, usually out-of-process ones, but it still mocks some that are only reachable through your application, like its own database.",
+      "keyIdeaId": "unit-testing-1e.05.k14",
+      "tags": [
+        "london-school",
+        "mocks"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.05.q1",
+      "type": "mcq",
+      "question": "A test stubs a pricing service's lookup, then verifies the lookup was called once. Which change to the code breaks the test without breaking any behavior?",
+      "options": [
+        "Changing the price returned",
+        "Caching prices so the lookup is skipped on repeat calls",
+        "Removing the lookup's error handling",
+        "Returning totals in a different currency"
+      ],
+      "answer": "Caching prices so the lookup is skipped on repeat calls",
+      "explanation": "How often a stub is called is an implementation detail. The output is identical, but the overspecified assertion fails: a false positive."
+    },
+    {
+      "id": "unit-testing-1e.05.q2",
+      "type": "mcq",
+      "question": "Which interaction is the best candidate for verifying with a mock?",
+      "options": [
+        "A domain object calling another domain object",
+        "Your service writing to the database only it uses",
+        "Your service publishing an event other teams consume",
+        "A controller calling a private helper"
+      ],
+      "answer": "Your service publishing an event other teams consume",
+      "explanation": "Only that interaction crosses the application boundary and has side effects outsiders see, so its shape is part of the contract."
+    },
+    {
+      "id": "unit-testing-1e.05.q3",
+      "type": "short",
+      "question": "A colleague says: \"Everything public is behavior, so our tests should cover every public method directly.\" Where does that go wrong?",
+      "answer": "Public is an access-modifier decision; behavior is about whether code directly serves a client's goal. Public methods that don't, like helpers clients call to satisfy an invariant, are leaked details. Testing them directly couples tests to implementation; hide them and test through the real goal.",
+      "explanation": "The two splits (public vs private, behavior vs detail) are independent, and tests should follow behavior."
+    },
+    {
+      "id": "unit-testing-1e.05.q4",
+      "type": "short",
+      "question": "Why is mocking the outgoing SMTP call in a sign-up test acceptable, while mocking a call between two domain classes in the same test isn't?",
+      "answer": "The email is a side effect the outside world sees, and the way you call the SMTP service must stay stable, so verifying it doesn't break on refactoring. The domain call is an internal step that can change freely, so verifying it causes false alarms.",
+      "explanation": "Inter-system communications are part of observable behavior; intra-system ones are implementation details."
+    },
+    {
+      "id": "unit-testing-1e.05.q5",
+      "type": "mcq",
+      "question": "Under hexagonal architecture, where should the rule \"orders over a limit need approval\" live?",
+      "options": [
+        "In the application service that handles the order request",
+        "In the domain layer",
+        "In the database as a constraint",
+        "In the message bus consumer"
+      ],
+      "answer": "In the domain layer",
+      "explanation": "Business logic belongs in the domain layer. Application services orchestrate (load, call, save) and should contain no business rules."
+    },
+    {
+      "id": "unit-testing-1e.05.q6",
+      "type": "short",
+      "question": "A test uses one double that is stubbed on `get_balance` and verified on `withdraw`. Is this asserting on a stub? What is the double called?",
+      "answer": "No. The query is only stubbed and the command is verified, so the rule isn't broken. A double that is both is still called a mock, since that's the more important role.",
+      "explanation": "The rule against asserting stub interactions is about the specific query calls, not the object as a whole."
+    }
+  ],
+  "applyPrompts": [
+    "Find a test in your codebase that verifies a call on something it also stubs. What would break if you deleted that verification? Would anything real be lost?",
+    "Pick a service you've worked on and list everything it talks to. Which of those dependencies can other systems observe, and which are only reachable through your service?",
+    "Look at a class whose clients always call two or three methods in sequence. Which of those calls are really implementation details, and what would a single-operation API look like?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.05.t1",
+      "title": "Which interactions to verify with mocks",
+      "columns": [
+        "Crosses app boundary?",
+        "Seen by outsiders?",
+        "Verify with a mock?"
+      ],
+      "rows": [
+        {
+          "label": "Call between domain classes",
+          "cells": [
+            "No",
+            "No",
+            "No, check resulting state"
+          ]
+        },
+        {
+          "label": "Query to a dependency (stub)",
+          "cells": [
+            "Maybe",
+            "No side effect",
+            "Never assert it"
+          ]
+        },
+        {
+          "label": "Writes to your own database",
+          "cells": [
+            "Yes, but only you use it",
+            "No",
+            "No, treat as part of the app"
+          ]
+        },
+        {
+          "label": "Email, message bus, third-party API",
+          "cells": [
+            "Yes",
+            "Yes",
+            "Yes, it's the contract"
+          ]
+        }
+      ]
+    }
+  ]
+}
