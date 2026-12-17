@@ -1,0 +1,170 @@
+{
+  "id": "pragprog-2e",
+  "title": "The Pragmatic Programmer",
+  "subtitle": "Your Journey to Mastery",
+  "authors": [
+    "David Thomas",
+    "Andrew Hunt"
+  ],
+  "edition": "20th Anniversary Edition (2nd edition)",
+  "year": 2019,
+  "publisher": "Addison-Wesley",
+  "isbn": "9780135957059",
+  "tags": [
+    "software-craft",
+    "design",
+    "practices"
+  ],
+  "chapters": [
+    {
+      "id": "01",
+      "number": 1,
+      "title": "A Pragmatic Philosophy",
+      "relativeLength": 1,
+      "words": 8358,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "34", "words": 375 },
+        { "title": "Topic 1: It’s Your Life", "level": 1, "page": "36", "words": 321 },
+        { "title": "Topic 2: The Cat Ate My Source Code", "level": 1, "page": "38", "words": 875 },
+        { "title": "Topic 3: Software Entropy", "level": 1, "page": "42", "words": 957 },
+        { "title": "Topic 4: Stone Soup and Boiled Frogs", "level": 1, "page": "46", "words": 866 },
+        { "title": "Topic 5: Good-Enough Software", "level": 1, "page": "50", "words": 887 },
+        { "title": "Topic 6: Your Knowledge Portfolio", "level": 1, "page": "54", "words": 1873 },
+        { "title": "Topic 7: Communicate!", "level": 1, "page": "63", "words": 2204 }
+      ]
+    },
+    {
+      "id": "02",
+      "number": 2,
+      "title": "A Pragmatic Approach",
+      "relativeLength": 1.6,
+      "words": 14128,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "73", "words": 360 },
+        { "title": "Topic 8: The Essence of Good Design", "level": 1, "page": "75", "words": 695 },
+        { "title": "Topic 9: DRY—The Evils of Duplication", "level": 1, "page": "79", "words": 2328 },
+        { "title": "Topic 10: Orthogonality", "level": 1, "page": "92", "words": 2591 },
+        { "title": "Topic 11: Reversibility", "level": 1, "page": "104", "words": 1112 },
+        { "title": "Topic 12: Tracer Bullets", "level": 1, "page": "109", "words": 1924 },
+        { "title": "Topic 13: Prototypes and Post-it Notes", "level": 1, "page": "118", "words": 1205 },
+        { "title": "Topic 14: Domain Languages", "level": 1, "page": "124", "words": 1636 },
+        { "title": "Topic 15: Estimating", "level": 1, "page": "133", "words": 2277 }
+      ]
+    },
+    {
+      "id": "03",
+      "number": 3,
+      "title": "The Basic Tools",
+      "relativeLength": 1.1,
+      "words": 9659,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "143", "words": 626 },
+        { "title": "Topic 16: The Power of Plain Text", "level": 1, "page": "146", "words": 1002 },
+        { "title": "Topic 17: Shell Games", "level": 1, "page": "152", "words": 905 },
+        { "title": "Topic 18: Power Editing", "level": 1, "page": "156", "words": 960 },
+        { "title": "Topic 19: Version Control", "level": 1, "page": "161", "words": 1580 },
+        { "title": "Topic 20: Debugging", "level": 1, "page": "168", "words": 3188 },
+        { "title": "Topic 21: Text Manipulation", "level": 1, "page": "181", "words": 837 },
+        { "title": "Topic 22: Engineering Daybooks", "level": 1, "page": "185", "words": 561 }
+      ]
+    },
+    {
+      "id": "04",
+      "number": 4,
+      "title": "Pragmatic Paranoia",
+      "relativeLength": 0.9,
+      "words": 7642,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "188", "words": 475 },
+        { "title": "Topic 23: Design by Contract", "level": 1, "page": "191", "words": 2719 },
+        { "title": "Topic 24: Dead Programs Tell No Lies", "level": 1, "page": "203", "words": 791 },
+        { "title": "Topic 25: Assertive Programming", "level": 1, "page": "207", "words": 947 },
+        { "title": "Topic 26: How to Balance Resources", "level": 1, "page": "212", "words": 1883 },
+        { "title": "Topic 27: Don’t Outrun Your Headlights", "level": 1, "page": "222", "words": 827 }
+      ]
+    },
+    {
+      "id": "05",
+      "number": 5,
+      "title": "Bend, or Break",
+      "relativeLength": 1.3,
+      "words": 10945,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "226", "words": 329 },
+        { "title": "Topic 28: Decoupling", "level": 1, "page": "228", "words": 2116 },
+        { "title": "Topic 29: Juggling the Real World", "level": 1, "page": "239", "words": 2698 },
+        { "title": "Topic 30: Transforming Programming", "level": 1, "page": "255", "words": 2858 },
+        { "title": "Topic 31: Inheritance Tax", "level": 1, "page": "272", "words": 2010 },
+        { "title": "Topic 32: Configuration", "level": 1, "page": "284", "words": 934 }
+      ]
+    },
+    {
+      "id": "06",
+      "number": 6,
+      "title": "Concurrency",
+      "relativeLength": 0.7,
+      "words": 6344,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "289", "words": 567 },
+        { "title": "Topic 33: Breaking Temporal Coupling", "level": 1, "page": "292", "words": 1218 },
+        { "title": "Topic 34: Shared State Is Incorrect State", "level": 1, "page": "299", "words": 1737 },
+        { "title": "Topic 35: Actors and Processes", "level": 1, "page": "309", "words": 1478 },
+        { "title": "Topic 36: Blackboards", "level": 1, "page": "317", "words": 1344 }
+      ]
+    },
+    {
+      "id": "07",
+      "number": 7,
+      "title": "While You Are Coding",
+      "relativeLength": 1.9,
+      "words": 16649,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "324", "words": 622 },
+        { "title": "Topic 37: Listen to Your Lizard Brain", "level": 1, "page": "327", "words": 1583 },
+        { "title": "Topic 38: Programming by Coincidence", "level": 1, "page": "334", "words": 1892 },
+        { "title": "Topic 39: Algorithm Speed", "level": 1, "page": "343", "words": 1932 },
+        { "title": "Topic 40: Refactoring", "level": 1, "page": "354", "words": 1497 },
+        { "title": "Topic 41: Test to Code", "level": 1, "page": "361", "words": 3435 },
+        { "title": "Topic 42: Property-Based Testing", "level": 1, "page": "375", "words": 1756 },
+        { "title": "Topic 43: Stay Safe Out There", "level": 1, "page": "385", "words": 2173 },
+        { "title": "Topic 44: Naming Things", "level": 1, "page": "395", "words": 1759 }
+      ]
+    },
+    {
+      "id": "08",
+      "number": 8,
+      "title": "Before the Project",
+      "relativeLength": 0.7,
+      "words": 6455,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "403", "words": 278 },
+        { "title": "Topic 45: The Requirements Pit", "level": 1, "page": "405", "words": 2817 },
+        { "title": "Topic 46: Solving Impossible Puzzles", "level": 1, "page": "418", "words": 1103 },
+        { "title": "Topic 47: Working Together", "level": 1, "page": "424", "words": 1089 },
+        { "title": "Topic 48: The Essence of Agility", "level": 1, "page": "429", "words": 1168 }
+      ]
+    },
+    {
+      "id": "09",
+      "number": 9,
+      "title": "Pragmatic Projects",
+      "relativeLength": 0.7,
+      "words": 6502,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "435", "words": 285 },
+        { "title": "Topic 49: Pragmatic Teams", "level": 1, "page": "437", "words": 1947 },
+        { "title": "Topic 50: Coconuts Don’t Cut It", "level": 1, "page": "446", "words": 1155 },
+        { "title": "Topic 51: Pragmatic Starter Kit", "level": 1, "page": "452", "words": 2107 },
+        { "title": "Topic 52: Delight Your Users", "level": 1, "page": "462", "words": 506 },
+        { "title": "Topic 53: Pride and Prejudice", "level": 1, "page": "465", "words": 502 }
+      ]
+    },
+    {
+      "id": "10",
+      "number": 10,
+      "title": "Postface",
+      "relativeLength": 0.1,
+      "words": 786
+    }
+  ]
+}

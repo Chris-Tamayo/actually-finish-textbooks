@@ -1,0 +1,552 @@
+{
+  "chapterId": "05",
+  "weight": "core",
+  "preview": "Requirements keep moving, so code has to bend without snapping. This chapter is about the dependencies that make code rigid and the techniques that loosen them: keeping modules from knowing too much about each other, structuring code around events and around data flowing through transformations, avoiding the coupling that class inheritance brings, and moving values that change out of the code entirely. Expect concrete design habits you can apply on your next pull request.",
+  "summary": "Coupling is what makes code hard to change: coupled parts must change together, and coupling is transitive, so one dependency can drag in many.\n\nThree common sources stand out. Chains of calls that walk through other objects' internals (train wrecks) spread implementation knowledge around; the fix is to tell an object what to do instead of asking for its state and acting on it, and to avoid chaining through things likely to change. Global data, including singletons and external resources like databases, acts as a hidden parameter to every function and makes code hard to test or extract; if something must be global, put an API in front of it. Inheritance is the third.\n\nReal-world software reacts to events. Four strategies keep event handling untangled: finite state machines, which express behavior as a transition table; the observer pattern, simple but coupled and synchronous; publish/subscribe, which decouples through named channels at the cost of visibility; and reactive streams, which treat events as collections you can filter, merge and zip, hiding the difference between synchronous and asynchronous.\n\nPrograms are about data, so design them as pipelines of transformations from input to output rather than as objects holding state. Pass state along instead of hoarding it. Errors fit in by wrapping values in an ok-or-error type and skipping later steps once one fails.\n\nInheritance couples a class, and everyone who uses it, to all its ancestors, and type hierarchies grow brittle. Prefer interfaces for polymorphism, delegation (has-a) for reuse, and mixins for shared behavior.\n\nFinally, keep values that vary by environment, customer or time in external configuration behind a thin API, ideally a service that can change them at runtime. Don't make everything configurable, and don't use configuration to dodge a decision.",
+  "preReadingQuestions": [
+    "Why might a one-line change to a shared utility force a meeting with five teams?",
+    "What's wrong with code like order.customer.address.country.taxRate, even if it works?",
+    "Is a singleton any better than a global variable?",
+    "How could you handle errors in a chain of functions without an if-statement after every step?",
+    "If inheritance is the textbook way to reuse code, why would experienced developers avoid it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.05.k1",
+      "text": "Coupling makes change expensive because coupled parts must change together, and it is transitive, so depending on one module means depending on everything it depends on."
+    },
+    {
+      "id": "pragprog-2e.05.k2",
+      "text": "Asking an object for its internal state and then updating it from outside spreads implementation knowledge around; telling the object to do the work keeps the rule in one place."
+    },
+    {
+      "id": "pragprog-2e.05.k3",
+      "text": "Chaining calls through several objects couples you to every link in the chain, so avoid it except across things that are very unlikely to change, such as a language's standard library."
+    },
+    {
+      "id": "pragprog-2e.05.k4",
+      "text": "Global data, including singletons and mutable external resources like databases, acts as a hidden parameter to every function, so anything that must be global belongs behind an API you control."
+    },
+    {
+      "id": "pragprog-2e.05.k5",
+      "text": "A finite state machine turns tangled event-handling logic into a small transition table plus a loop, and its state can be stored externally to drive long-running workflows."
+    },
+    {
+      "id": "pragprog-2e.05.k6",
+      "text": "The observer pattern is simple but couples observers to the source and runs callbacks synchronously; publish/subscribe removes both problems through named channels, at the cost of making message flow harder to see."
+    },
+    {
+      "id": "pragprog-2e.05.k7",
+      "text": "Reactive streams treat events as a growing collection you can map, filter and combine, which hides the difference between synchronous and asynchronous data."
+    },
+    {
+      "id": "pragprog-2e.05.k8",
+      "text": "Designing a program as a pipeline of transformations from its input to its output, and passing state along rather than hoarding it in objects, gives clearer structure and looser coupling."
+    },
+    {
+      "id": "pragprog-2e.05.k9",
+      "text": "Errors fit into pipelines when every step passes a wrapper that holds either a value or an error, and a bind-style helper skips the remaining steps once an error appears."
+    },
+    {
+      "id": "pragprog-2e.05.k10",
+      "text": "Inheritance couples a subclass, and all code using it, to every ancestor's implementation, and type hierarchies become brittle and can't express that a thing is several kinds of thing."
+    },
+    {
+      "id": "pragprog-2e.05.k11",
+      "text": "Interfaces give polymorphism without inheritance, delegation gives reuse while keeping control of your own API, and mixins share behavior across classes."
+    },
+    {
+      "id": "pragprog-2e.05.k12",
+      "text": "Values that differ by environment, customer or time belong in external configuration behind a thin API, ideally a service that can change them without a restart, but making everything configurable is its own trap."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Coupling",
+      "definition": "A dependency between pieces of code such that changing one forces changes to, or breaks, the other."
+    },
+    {
+      "term": "Train wreck",
+      "definition": "A chain of calls that reaches through several objects' internals, such as a.b().c().d, coupling the caller to each link."
+    },
+    {
+      "term": "Tell, Don't Ask",
+      "definition": "The principle that you should ask an object to perform an operation rather than read its state, decide, and update it from outside."
+    },
+    {
+      "term": "Law of Demeter",
+      "definition": "A guideline that a method should only call methods on itself, its parameters, and objects it creates; roughly, talk only to your immediate neighbors."
+    },
+    {
+      "term": "Event",
+      "definition": "A signal that some information has become available, from outside (a click, a message) or inside (a computation finished)."
+    },
+    {
+      "term": "Finite state machine",
+      "definition": "A set of states, one of them current, with a rule for each state saying which events move it to which new state, optionally with an action."
+    },
+    {
+      "term": "Observer pattern",
+      "definition": "A source (the observable) keeps a list of registered callbacks (observers) and calls each one when an event occurs."
+    },
+    {
+      "term": "Publish/subscribe",
+      "definition": "Publishers write events to named channels and subscribers receive from the channels they registered for, with delivery handled outside both."
+    },
+    {
+      "term": "Reactive stream",
+      "definition": "A sequence of events treated as a collection that grows over time and can be transformed with operations like map, filter and zip."
+    },
+    {
+      "term": "Pipeline",
+      "definition": "A chain of functions where each one's output becomes the next one's input."
+    },
+    {
+      "term": "Bind function",
+      "definition": "A helper that takes a wrapped value (such as ok-or-error), applies a function to the value if it's valid, and passes errors through untouched."
+    },
+    {
+      "term": "Delegation",
+      "definition": "Reusing behavior by holding a reference to another object and forwarding calls to it (has-a), instead of inheriting from it (is-a)."
+    },
+    {
+      "term": "Mixin",
+      "definition": "A named set of methods merged into a class or object to add behavior without inheritance; also called traits, categories or protocol extensions."
+    },
+    {
+      "term": "External configuration",
+      "definition": "Values that vary by environment, customer or over time, kept outside the code and read at runtime."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.05.c1",
+      "type": "basic",
+      "front": "Module A depends only on B, but B depends on M and N. Why is A harder to change than it looks?",
+      "back": "Coupling is transitive: A is effectively coupled to M and N too, so a change in either can ripple up and break A.",
+      "keyIdeaId": "pragprog-2e.05.k1",
+      "tags": ["coupling", "design"]
+    },
+    {
+      "id": "pragprog-2e.05.c2",
+      "type": "basic",
+      "front": "What is coupling, and why does it make change expensive?",
+      "back": "A dependency that forces two pieces of code to change together. Each change means hunting down every coupled part, or discovering later what you broke.",
+      "keyIdeaId": "pragprog-2e.05.k1",
+      "tags": ["coupling", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c3",
+      "type": "basic",
+      "front": "Name some team-level symptoms that a codebase is too coupled.",
+      "back": "Small changes break unrelated modules, developers are afraid to touch code because they can't predict the impact, and change meetings need everyone because nobody knows who's affected.",
+      "keyIdeaId": "pragprog-2e.05.k1",
+      "tags": ["coupling"]
+    },
+    {
+      "id": "pragprog-2e.05.c4",
+      "type": "code",
+      "front": "A new rule says no refund may exceed the amount paid. Why is it hard to enforce reliably here?\n```python\ndef refund(account, payment_id, amount):\n    ledger = account.payments.find(payment_id).ledger\n    ledger.balance -= amount\n    ledger.refunded += amount\n```",
+      "back": "Any code anywhere can reach in and edit the ledger fields the same way, so you can't be sure every path checks the rule. Telling the payment to refund itself puts the rule in one place.",
+      "keyIdeaId": "pragprog-2e.05.k2",
+      "tags": ["coupling", "encapsulation"]
+    },
+    {
+      "id": "pragprog-2e.05.c5",
+      "type": "cloze",
+      "front": "Asking an object to do the work, instead of reading its state, deciding and updating it from outside, is the {{c1::Tell, Don't Ask}} principle.",
+      "back": "Reading state and acting on it outside the object undoes encapsulation and spreads knowledge of its internals.",
+      "keyIdeaId": "pragprog-2e.05.k2",
+      "tags": ["encapsulation", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c6",
+      "type": "basic",
+      "front": "Followed to the letter, Tell, Don't Ask would hide every object behind its parent. When is it fine to expose a contained object?",
+      "back": "When it's a top-level concept in the domain with a life of its own, such as orders belonging to a customer. The principle is a pattern for spotting problems, not a law.",
+      "keyIdeaId": "pragprog-2e.05.k2",
+      "tags": ["encapsulation", "design"]
+    },
+    {
+      "id": "pragprog-2e.05.c7",
+      "type": "basic",
+      "front": "What is a train wreck in code?",
+      "back": "A chain of calls that walks through several objects' internals, like a.b().c().d. The caller now depends on every link's structure, so any of them changing breaks it.",
+      "keyIdeaId": "pragprog-2e.05.k3",
+      "tags": ["coupling", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c8",
+      "type": "code",
+      "front": "Is this any less coupled than writing it as one chain?\n```js\nconst profile = user.profile\nconst address = profile.address\nconst zip = address.postcode\n```",
+      "back": "No. Splitting a chain into temporary variables hides it but the caller still depends on user, profile and address internals. The rule of thumb (one dot) applies to the access, not the syntax.",
+      "keyIdeaId": "pragprog-2e.05.k3",
+      "tags": ["coupling"]
+    },
+    {
+      "id": "pragprog-2e.05.c9",
+      "type": "compare",
+      "front": "Chaining calls on your own domain objects vs on the language's built-in collection methods: why is one fine and the other not?",
+      "back": "Built-in libraries are very stable, so chaining through them costs little. Your own code, and especially third-party libraries, should be assumed to change, so chains through them are fragile.",
+      "keyIdeaId": "pragprog-2e.05.k3",
+      "tags": ["coupling", "dependencies"]
+    },
+    {
+      "id": "pragprog-2e.05.c10",
+      "type": "basic",
+      "front": "What does the Law of Demeter allow a method to call, and why do the authors now prefer a simpler rule?",
+      "back": "Methods on its own object, its parameters, and objects it creates (plus globals, a clause the authors now dislike). Checking it is tedious, so they boil it down to: don't chain method calls.",
+      "keyIdeaId": "pragprog-2e.05.k3",
+      "tags": ["coupling", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c11",
+      "type": "compare",
+      "front": "A train wreck vs a data pipeline: both chain calls. Why is the pipeline less harmful?",
+      "back": "A pipeline only depends on each step's output format matching the next step's input, not on hidden internals. That coupling is real but much easier to live with.",
+      "keyIdeaId": "pragprog-2e.05.k3",
+      "tags": ["coupling", "pipelines"]
+    },
+    {
+      "id": "pragprog-2e.05.c12",
+      "type": "basic",
+      "front": "In what sense does a global variable act like an extra parameter on every function?",
+      "back": "Every function can read or change it, so any function's behavior may depend on it. You can't tell from a signature what a function relies on, and a change to the global may affect any of them.",
+      "keyIdeaId": "pragprog-2e.05.k4",
+      "tags": ["coupling", "global-state"]
+    },
+    {
+      "id": "pragprog-2e.05.c13",
+      "type": "basic",
+      "front": "How do you notice global data hurting you when writing unit tests?",
+      "back": "You need lots of setup code to build a global environment before the code under test will even run. The same tangle makes it hard to extract that code into its own module.",
+      "keyIdeaId": "pragprog-2e.05.k4",
+      "tags": ["global-state", "testing"]
+    },
+    {
+      "id": "pragprog-2e.05.c14",
+      "type": "basic",
+      "front": "\"We have no globals; it's all in a Config singleton.\" Why is that still global data, and what makes it slightly better?",
+      "back": "A singleton is a global with a longer name. Putting its data behind methods helps a little, since you can change the representation behind the API, but there's still only one shared set of data.",
+      "keyIdeaId": "pragprog-2e.05.k4",
+      "tags": ["global-state", "singletons"]
+    },
+    {
+      "id": "pragprog-2e.05.c15",
+      "type": "cloze",
+      "front": "Any mutable external resource, such as a database, file system or third-party API, is effectively {{c1::global data}}.",
+      "back": "So wrap it behind code you control rather than calling it directly from everywhere.",
+      "keyIdeaId": "pragprog-2e.05.k4",
+      "tags": ["global-state", "dependencies"]
+    },
+    {
+      "id": "pragprog-2e.05.c16",
+      "type": "basic",
+      "front": "What is a finite state machine?",
+      "back": "A set of states with one current state, and for each state a mapping from the events it cares about to the next state (optionally with an action to run on that transition).",
+      "keyIdeaId": "pragprog-2e.05.k5",
+      "tags": ["events", "state-machines", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c17",
+      "type": "code",
+      "front": "What happens if this machine receives `pay` while in `shipped`?\n```python\nNEXT = {\n    \"new\":     {\"pay\": \"paid\", \"cancel\": \"cancelled\"},\n    \"paid\":    {\"ship\": \"shipped\", \"cancel\": \"refunding\"},\n    \"shipped\": {\"deliver\": \"delivered\"},\n}\n\ndef step(state, event):\n    return NEXT.get(state, {}).get(event, \"error\")\n```",
+      "back": "It moves to \"error\": there's no `pay` entry for `shipped`, so the lookup falls back. The whole behavior lives in the table, and adding a state or event is a data change.",
+      "keyIdeaId": "pragprog-2e.05.k5",
+      "tags": ["state-machines", "events"]
+    },
+    {
+      "id": "pragprog-2e.05.c18",
+      "type": "basic",
+      "front": "How can a state machine handle a sign-up flow that spans several days (enter details, verify email, accept terms)?",
+      "back": "Store the current state externally, such as in the user's database row, and run the machine one event at a time as each step arrives. Transitions don't have to happen in a single loop.",
+      "keyIdeaId": "pragprog-2e.05.k5",
+      "tags": ["state-machines", "workflows"]
+    },
+    {
+      "id": "pragprog-2e.05.c19",
+      "type": "basic",
+      "front": "How does the observer pattern work?",
+      "back": "Observers register a callback with an observable. When an event happens, the observable loops over its list and calls each callback with the event.",
+      "keyIdeaId": "pragprog-2e.05.k6",
+      "tags": ["events", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c20",
+      "type": "basic",
+      "front": "What are the two weaknesses of the observer pattern?",
+      "back": "Each observer must know and register with the source, which couples them; and callbacks usually run synchronously inside the source, so a slow observer slows everyone.",
+      "keyIdeaId": "pragprog-2e.05.k6",
+      "tags": ["events", "coupling"]
+    },
+    {
+      "id": "pragprog-2e.05.c21",
+      "type": "compare",
+      "front": "Observer vs publish/subscribe: you need several services to react when an order completes. Which, and why?",
+      "back": "Pub/sub. Publishers and subscribers only share a channel name, delivery can be asynchronous, and you can add subscribers without touching the publisher. The cost is that it's harder to see who handles what.",
+      "keyIdeaId": "pragprog-2e.05.k6",
+      "tags": ["events", "pubsub", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c22",
+      "type": "basic",
+      "front": "What's the main operational downside of heavy publish/subscribe use?",
+      "back": "Visibility: looking at a publisher doesn't tell you which subscribers receive its messages, so tracing what happens in the system is harder.",
+      "keyIdeaId": "pragprog-2e.05.k6",
+      "tags": ["pubsub", "observability"]
+    },
+    {
+      "id": "pragprog-2e.05.c23",
+      "type": "cloze",
+      "front": "Treating events as a collection that grows over time, so you can filter, map and combine them, is the idea behind {{c1::reactive streams}}.",
+      "back": "A spreadsheet is the everyday example of reactivity: cells recompute when the cells they refer to change.",
+      "keyIdeaId": "pragprog-2e.05.k7",
+      "tags": ["events", "reactive", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c24",
+      "type": "basic",
+      "front": "Why is it powerful that a stream of events can be handled like a list?",
+      "back": "You use the same familiar operations whether data is already there or arrives over time, so you stop managing timing by hand. Synchronous and asynchronous processing share one API.",
+      "keyIdeaId": "pragprog-2e.05.k7",
+      "tags": ["reactive", "async"]
+    },
+    {
+      "id": "pragprog-2e.05.c25",
+      "type": "basic",
+      "front": "You get three \"network interface down\" events and must alert ops only if all three arrive within five minutes. Which event strategy fits best, and why?",
+      "back": "Reactive streams: the rule combines events over a time window, and streams let you buffer, window and count events. A plain observer or pub/sub only delivers messages one at a time.",
+      "keyIdeaId": "pragprog-2e.05.k7",
+      "tags": ["events", "reactive"]
+    },
+    {
+      "id": "pragprog-2e.05.c26",
+      "type": "basic",
+      "front": "How do you find the transformations for a new feature, top-down?",
+      "back": "Start from the requirement's input and output: that's the whole program as one transformation. Then find the intermediate steps that lead from one to the other, and break each step down the same way.",
+      "keyIdeaId": "pragprog-2e.05.k8",
+      "tags": ["pipelines", "design"]
+    },
+    {
+      "id": "pragprog-2e.05.c27",
+      "type": "code",
+      "front": "Describe this pipeline as a series of data transformations.\n```sh\ngrep -h ERROR logs/*.log | cut -d' ' -f3 | sort | uniq -c | sort -rn | head -3\n```",
+      "back": "Log files → error lines → the third field of each (say, the service name) → sorted names → counts per name → sorted by count → top three. Each step only cares about the shape of its input.",
+      "keyIdeaId": "pragprog-2e.05.k8",
+      "tags": ["pipelines", "shell"]
+    },
+    {
+      "id": "pragprog-2e.05.c28",
+      "type": "basic",
+      "front": "Why do objects that hold state and call each other tend to be more coupled than a pipeline of functions?",
+      "back": "Objects chatter and change each other's hidden state, so each depends on others' internals. In a pipeline the data flows openly between steps, and a function can be reused anywhere its input shape matches.",
+      "keyIdeaId": "pragprog-2e.05.k8",
+      "tags": ["pipelines", "coupling"]
+    },
+    {
+      "id": "pragprog-2e.05.c29",
+      "type": "basic",
+      "front": "Your language has no pipe operator. Can you still write transformational code?",
+      "back": "Yes. It's a design approach, not syntax: write each step as a function and chain them with a sequence of assignments, each result feeding the next.",
+      "keyIdeaId": "pragprog-2e.05.k8",
+      "tags": ["pipelines"]
+    },
+    {
+      "id": "pragprog-2e.05.c30",
+      "type": "code",
+      "front": "What does `and_then` do, and what does `load_user` return if `read_file` fails?\n```python\ndef and_then(result, fn):\n    ok, value = result\n    return fn(value) if ok else result\n\ndef load_user(path):\n    r = read_file(path)          # (True, text) or (False, reason)\n    r = and_then(r, parse_json)\n    r = and_then(r, validate_user)\n    return r\n```",
+      "back": "It's a bind: it runs the next step only on a success and passes errors through. If reading fails, load_user returns that (False, reason) unchanged and the parse and validate steps never run.",
+      "keyIdeaId": "pragprog-2e.05.k9",
+      "tags": ["pipelines", "error-handling", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c31",
+      "type": "compare",
+      "front": "Handling errors inside each pipeline step vs with a bind helper between steps: which keeps steps simpler?",
+      "back": "The bind helper. Each step just takes a plain value and returns ok-or-error; it never has to recognize and forward errors from earlier steps, which otherwise clutters every function.",
+      "keyIdeaId": "pragprog-2e.05.k9",
+      "tags": ["pipelines", "error-handling"]
+    },
+    {
+      "id": "pragprog-2e.05.c32",
+      "type": "code",
+      "front": "The parent's author renames `_items` to `_entries`. What breaks, even though no public API changed?\n```python\nclass Basket:\n    def __init__(self):\n        self._items = []\n    def add(self, item):\n        self._items.append(item)\n\nclass GiftBasket(Basket):\n    def count(self):\n        return len(self._items)\n```",
+      "back": "GiftBasket.count fails, and so does every caller of it. A subclass is coupled to its parent's internals, and code that uses the subclass inherits that coupling to every ancestor.",
+      "keyIdeaId": "pragprog-2e.05.k10",
+      "tags": ["inheritance", "coupling"]
+    },
+    {
+      "id": "pragprog-2e.05.c33",
+      "type": "basic",
+      "front": "Why do class hierarchies fail as a way of modeling types in a real domain?",
+      "back": "They grow deep and brittle as every nuance gets a layer, and real things are several kinds of thing at once (a car is a vehicle, an asset, collateral), which single inheritance can't express.",
+      "keyIdeaId": "pragprog-2e.05.k10",
+      "tags": ["inheritance", "modeling"]
+    },
+    {
+      "id": "pragprog-2e.05.c34",
+      "type": "basic",
+      "front": "What are the two usual motives for inheritance, and what's wrong with each?",
+      "back": "Sharing code (saving typing), which couples the child to the parent's implementation; and expressing types (is-a relationships), which produces brittle hierarchies that can't model multiple roles.",
+      "keyIdeaId": "pragprog-2e.05.k10",
+      "tags": ["inheritance"]
+    },
+    {
+      "id": "pragprog-2e.05.c35",
+      "type": "basic",
+      "front": "How do interfaces (or protocols) give you polymorphism without inheritance?",
+      "back": "A class declares it implements a set of methods, and the interface works as a type. Unrelated classes, like a car and a phone that both report a location, can go in the same list and be handled the same way.",
+      "keyIdeaId": "pragprog-2e.05.k11",
+      "tags": ["interfaces", "polymorphism"]
+    },
+    {
+      "id": "pragprog-2e.05.c36",
+      "type": "compare",
+      "front": "Your model class subclasses an ORM base class vs holds a repository object and delegates save to it. Which, and why?",
+      "back": "Delegate. Subclassing drags the framework's whole API into your class and lets callers bypass your rules. With delegation you expose only the methods you choose.",
+      "keyIdeaId": "pragprog-2e.05.k11",
+      "tags": ["delegation", "inheritance", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c37",
+      "type": "basic",
+      "front": "What is a mixin, and what problem does it solve that delegation leaves behind?",
+      "back": "A named set of methods merged into a class to add behavior without inheritance. Delegation can mean writing the same forwarding boilerplate in many classes; a mixin shares it once.",
+      "keyIdeaId": "pragprog-2e.05.k11",
+      "tags": ["mixins", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c38",
+      "type": "basic",
+      "front": "Customer-facing and admin screens need different validation of the same account data. How can mixins help instead of a pile of flags?",
+      "back": "Compose a customer variant and an admin variant, each mixing in the shared validations plus its own. Passing the right variant around applies the right rules automatically.",
+      "keyIdeaId": "pragprog-2e.05.k11",
+      "tags": ["mixins", "validation"]
+    },
+    {
+      "id": "pragprog-2e.05.c39",
+      "type": "basic",
+      "front": "What kinds of values belong in external configuration rather than in code?",
+      "back": "Anything that varies by environment, customer or over time: credentials, log levels, hostnames and ports, tax rates, license keys, site-specific formats.",
+      "keyIdeaId": "pragprog-2e.05.k12",
+      "tags": ["configuration", "term"]
+    },
+    {
+      "id": "pragprog-2e.05.c40",
+      "type": "basic",
+      "front": "Your app loads config from a YAML file at startup. Why put a thin API in front of it instead of exposing it as a global?",
+      "back": "A global config couples every module to its format. Behind an API, code asks for values it needs, and you can change the source or representation without touching callers.",
+      "keyIdeaId": "pragprog-2e.05.k12",
+      "tags": ["configuration", "global-state"]
+    },
+    {
+      "id": "pragprog-2e.05.c41",
+      "type": "compare",
+      "front": "Config files read at startup vs a configuration service: which suits a highly available system, and why?",
+      "back": "A service. Values can change at runtime and be pushed to components without a restart, shared across apps with access control, and managed centrally.",
+      "keyIdeaId": "pragprog-2e.05.k12",
+      "tags": ["configuration", "availability"]
+    },
+    {
+      "id": "pragprog-2e.05.c42",
+      "type": "basic",
+      "front": "When does moving decisions into configuration become a mistake?",
+      "back": "When everything is configurable, so each small change needs its admin code too, or when config is used to avoid deciding how a feature should work. Pick one way, ship it, and get feedback.",
+      "keyIdeaId": "pragprog-2e.05.k12",
+      "tags": ["configuration"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.05.q1",
+      "type": "mcq",
+      "question": "Which change best applies Tell, Don't Ask to `if cart.items.count > 0: cart.total = cart.total - coupon.value`?",
+      "options": [
+        "Store the item count in a local variable first",
+        "Move the code into a CartHelper utility class",
+        "Add a method so you can call cart.apply(coupon)",
+        "Make cart.total a read-only property"
+      ],
+      "answer": "Add a method so you can call cart.apply(coupon)",
+      "explanation": "The decision and the update belong inside the cart, so the rule lives in one place. A local variable or a helper class still reads and edits the cart's state from outside."
+    },
+    {
+      "id": "pragprog-2e.05.q2",
+      "type": "short",
+      "question": "A colleague says their code has no global state because everything is in an AppContext singleton passed nowhere and read everywhere. What's your response?",
+      "answer": "It's still global data: any function can read or change it, and its use is hidden from signatures. Wrapping it in methods helps a little, but better is to pass what each piece needs or put an API in front of it.",
+      "explanation": "Singletons and mutable external resources are global data with a longer name; they couple code and make testing harder."
+    },
+    {
+      "id": "pragprog-2e.05.q3",
+      "type": "mcq",
+      "question": "You want to notify several reporting systems whenever an order completes, and add new ones without changing order code. Which strategy fits best?",
+      "options": [
+        "A finite state machine in the order service",
+        "The observer pattern with in-process callbacks",
+        "Publish/subscribe on a named channel",
+        "Polling the orders table from each reporting system"
+      ],
+      "answer": "Publish/subscribe on a named channel",
+      "explanation": "Pub/sub decouples publisher and subscribers through the channel and can deliver asynchronously. Observers must register with the source and run synchronously."
+    },
+    {
+      "id": "pragprog-2e.05.q4",
+      "type": "mcq",
+      "question": "In a pipeline where each step returns ok-or-error and a bind helper links the steps, what happens when step two of five fails?",
+      "options": [
+        "Steps three to five run but receive null",
+        "An exception propagates to the caller",
+        "Steps three to five are skipped and the error becomes the pipeline's result",
+        "The pipeline retries step two"
+      ],
+      "answer": "Steps three to five are skipped and the error becomes the pipeline's result",
+      "explanation": "The bind helper only calls the next function on success; errors pass through untouched."
+    },
+    {
+      "id": "pragprog-2e.05.q5",
+      "type": "short",
+      "question": "Why can renaming a private field in a base class break code that never mentions that class?",
+      "answer": "Subclasses that use the field break, and any code that uses those subclasses breaks with them. Inheritance couples users of a subclass to every ancestor's implementation.",
+      "explanation": "That's the inheritance tax: coupling through the hierarchy, even to internals."
+    },
+    {
+      "id": "pragprog-2e.05.q6",
+      "type": "mcq",
+      "question": "Which value is the weakest candidate for external configuration?",
+      "options": [
+        "The database hostname",
+        "The current sales tax rate",
+        "Whether a brand-new feature should show a confirmation dialog, because the team can't agree",
+        "The logging level"
+      ],
+      "answer": "Whether a brand-new feature should show a confirmation dialog, because the team can't agree",
+      "explanation": "Configuration shouldn't be a way to dodge a design decision. Choose one behavior, ship it and gather feedback. The others vary by environment or over time."
+    },
+    {
+      "id": "pragprog-2e.05.q7",
+      "type": "short",
+      "question": "A user-uploaded document goes through scanned, approved, rejected and archived states over several days. How would you structure the code?",
+      "answer": "As a state machine: a table of allowed transitions per state, the current state stored with the document, and each event (scan finished, reviewer decision) running one transition, rejecting any not in the table.",
+      "explanation": "Keeping state externally lets a finite state machine drive a long-running workflow with simple, data-driven rules."
+    }
+  ],
+  "applyPrompts": [
+    "Find a train wreck in a codebase you work on. What would a Tell, Don't Ask version look like, and which objects would gain a method?",
+    "Pick a class hierarchy you maintain. Could interfaces, delegation or mixins replace any of it, and what coupling would that remove?",
+    "List the values hard-coded in one of your services that vary by environment or over time. Which would you move to configuration, and which would you leave as code because making them configurable isn't worth it?"
+  ],
+  "compareTables": [
+    {
+      "id": "pragprog-2e.05.t1",
+      "title": "Strategies for handling events",
+      "columns": ["Best fit", "Coupling", "Sync or async", "Main drawback"],
+      "rows": [
+        { "label": "Finite state machine", "cells": ["Event sequences with clear states", "Logic kept in one table", "Either; state can be stored", "Handles one flow, not distribution"] },
+        { "label": "Observer", "cells": ["In-process callbacks, such as UI", "Observers know the source", "Usually synchronous", "Slow callbacks block the source"] },
+        { "label": "Publish/subscribe", "cells": ["Fan-out across services", "Only a shared channel name", "Often asynchronous", "Hard to trace who handles what"] },
+        { "label": "Reactive streams", "cells": ["Combining events over time", "Low; operators compose", "Both, behind one API", "Usually needs a stream library"] }
+      ]
+    }
+  ]
+}
