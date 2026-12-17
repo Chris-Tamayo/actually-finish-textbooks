@@ -40,3 +40,14 @@ export function longDate(day: string, locale?: string): string {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })
 }
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'the', 'of', 'for', 'to', 'in', 'on', 'with'])
+
+/** Short name for a cover tile: initials of the title's main words, "DDIA" for Designing Data-Intensive Applications. */
+export function shortName(title: string, max = 4): string {
+  const words = title.split(/[\s-]+/).filter((w) => w && !SMALL_WORDS.has(w.toLowerCase()))
+  return words
+    .map((w) => w[0].toUpperCase())
+    .join('')
+    .slice(0, max)
+}

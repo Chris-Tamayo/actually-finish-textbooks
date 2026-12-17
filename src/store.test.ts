@@ -198,6 +198,16 @@ describe('store', () => {
     expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).not.toContain(card.id)
   })
 
+  it('restoreProgress undoes marking a chapter read', async () => {
+    const before = await store.getProgress(BOOK, '04')
+    await store.markRead(BOOK, '04')
+    await store.restoreProgress(before)
+    const after = await store.getProgress(BOOK, '04')
+    expect(after).toMatchObject({ status: 'not-started', reviewEnabled: false, recallStage: 0 })
+    expect(after.nextRecallDue).toBeUndefined()
+    expect(after.readAt).toBeUndefined()
+  })
+
   it('doneToday counts today\'s reviews and recall attempts, and streak counts activity days', async () => {
     expect(await store.doneToday()).toEqual({ reviews: 0, recall: false })
     expect(await store.streak()).toBe(0)

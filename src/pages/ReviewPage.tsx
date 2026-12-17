@@ -27,6 +27,8 @@ import './ReviewPage.css'
  * Two buttons, like Quizlet's Know / Still learning. They map to FSRS Good and Again: pass/fail grading
  * is fully supported by FSRS, and Hard/Easy only fine-tune intervals (spec 5.4).
  */
+const TYPE_LABEL: Record<string, string> = { basic: 'Basic', cloze: 'Fill in', code: 'Code', compare: 'Compare' }
+
 const GRADES: { g: Grade; label: string; key: string; dir: 'left' | 'right' }[] = [
   { g: Rating.Again, label: 'Still learning', key: '1', dir: 'left' },
   { g: Rating.Good, label: 'Know', key: '2', dir: 'right' },
@@ -87,14 +89,21 @@ export function ReviewPage({ starred = false }: { starred?: boolean }) {
   const card = session[0]
 
   return (
-    <div className="page">
-      <h1>{starred ? 'Starred cards' : 'Review'}</h1>
-      <ModeSwitch starred={starred} />
+    <div className="page focus review-screen">
+      <div className="rv-top">
+        <h1>{starred ? 'Starred cards' : 'Review'}</h1>
+        <ModeSwitch starred={starred} />
+      </div>
       {card ? (
         <>
-          <p className="muted small rv-count">
-            {session.length} left{stats.reviewed > 0 ? ` · ${stats.reviewed} reviewed` : ''}
-          </p>
+          <div className="rv-progress">
+            <div className="bar" aria-hidden="true">
+              <div className="bar-fill accent" style={{ width: `${(stats.reviewed / (stats.reviewed + session.length)) * 100}%` }} />
+            </div>
+            <span className="small muted num rv-count">
+              {stats.reviewed + 1} of {stats.reviewed + session.length}
+            </span>
+          </div>
           <ReviewOne
             key={turn}
             card={card}
@@ -207,22 +216,29 @@ function ReviewOne({
   }, [revealed, rewriting, reveal, grade, toggleStar])
 
   return (
-    <Card className="rv-card">
+    <section className="review-card rv-card" aria-label="Card">
       <div className="rv-meta small muted">
-        <span>{where.book}</span>
-        <span aria-hidden>·</span>
-        <a href={href('book', card.bookId, 'ch', card.chapterId)}>{where.chapter}</a>
-        {!card.state || card.state.fsrs.reps === 0 ? <span className="pill">new</span> : null}
-        {card.source === 'own' && <span className="pill dim">my card</span>}
+        <span className="rv-where">
+          <span>{where.book}</span>
+          <span aria-hidden> · </span>
+          <a href={href('book', card.bookId, 'ch', card.chapterId)}>{where.chapter}</a>
+          <span className="rv-pills">
+            <span className="pill dim">{TYPE_LABEL[card.type] ?? card.type}</span>
+            {!card.state || card.state.fsrs.reps === 0 ? <span className="pill">new</span> : null}
+            {card.source === 'own' && <span className="pill dim">my card</span>}
+          </span>
+        </span>
         <button
           type="button"
-          className={`rv-star ${isStarred ? 'on' : ''}`}
+          className="star-toggle rv-star"
           aria-pressed={isStarred}
           aria-label={isStarred ? 'Unstar this card' : 'Star this card'}
           title={isStarred ? 'Unstar (S)' : 'Star to study again (S)'}
           onClick={() => void toggleStar()}
         >
-          {isStarred ? '★' : '☆'}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill={isStarred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z" />
+          </svg>
         </button>
       </div>
 
@@ -286,11 +302,11 @@ function ReviewOne({
 
       {!rewriting && !revealed && (
         <div className="rv-actions">
-          <button type="button" className="btn primary rv-show" onClick={reveal}>
+          <button type="button" className="btn dark block rv-show" onClick={reveal}>
             Show answer <kbd>Space</kbd>
           </button>
           {!typing && (
-            <button type="button" className="tab rv-type-btn" onClick={() => setTyping(true)}>
+            <button type="button" className="btn ghost small rv-type-btn" onClick={() => setTyping(true)}>
               Type it out instead (optional) <kbd>T</kbd>
             </button>
           )}
@@ -307,9 +323,9 @@ function ReviewOne({
       {!rewriting && revealed && (
         <div className="rv-grades rv-actions" ref={gradeRow} role="group" aria-label="Did you know it?">
           {GRADES.map(({ g, label, key, dir }) => (
-            <button key={g} type="button" data-grade={key} className={`btn rv-grade ${dir}`} onClick={() => void grade(g)}>
+            <button key={g} type="button" data-grade={key} className={`btn rv-grade ${dir} ${dir === 'right' ? 'primary' : 'learning'}`} onClick={() => void grade(g)}>
               <span>{label}</span>
-              <span className="small muted">next in {intervals[g]}</span>
+              <span className="grade-when">in {intervals[g]}</span>
               <kbd>
                 {key} or {dir === 'left' ? '←' : '→'}
               </kbd>
@@ -317,7 +333,7 @@ function ReviewOne({
           ))}
         </div>
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -404,14 +420,14 @@ function LeechBar({
 function ModeSwitch({ starred }: { starred: boolean }) {
   const count = useLive(async () => (await starredCards()).length, [])
   return (
-    <div className="md-editor-tabs rv-modes" role="tablist">
-      <a role="tab" aria-selected={!starred} className={!starred ? 'tab active' : 'tab'} href={href('review')}>
+    <nav className="seg rv-modes" aria-label="Review mode">
+      <a aria-current={!starred ? 'page' : undefined} href={href('review')}>
         Due today
       </a>
-      <a role="tab" aria-selected={starred} className={starred ? 'tab active' : 'tab'} href={href('review', 'starred')}>
-        ★ Starred{count ? ` (${count})` : ''}
+      <a aria-current={starred ? 'page' : undefined} href={href('review', 'starred')}>
+        Starred{count ? ` (${count})` : ''}
       </a>
-    </div>
+    </nav>
   )
 }
 

@@ -8,6 +8,7 @@ import { href } from '../router'
 import { bookProgress, deletePlan, getPlan, makePlan, previewSchedule, pushTarget, remainingChapters, replan } from '../store'
 import { useLive } from '../useLive'
 import { NotFound } from './Placeholder'
+import { BookTabs } from './BookTabs'
 import './PlanPage.css'
 
 /** Monday-first order for the weekday picker; values are JS weekdays (0 = Sunday). */
@@ -32,10 +33,11 @@ export function PlanPage({ bookId }: { bookId: string }) {
 
   return (
     <div className="page plan-page">
-      <p className="muted small">
-        <a href={href('book', bookId)}>← {pack.book.title}</a>
-      </p>
-      <h1>Reading plan</h1>
+      <header>
+        <h1>{pack.book.title}</h1>
+        <p className="muted">{pack.book.authors.join(', ')}</p>
+      </header>
+      <BookTabs bookId={bookId} current="plan" />
       {plan && !editing && <PlanSummary plan={plan} readIds={readIds} chapterLabel={chapterLabel} onEdit={() => setEditing(true)} />}
       {(!plan || editing) &&
         (remaining.length ? (
@@ -68,7 +70,7 @@ function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; read
 
   return (
     <>
-      <Card title="Status" actions={<span className={`pill ${tone}`}>{status.label}</span>}>
+      <Card className="panel plan-status" title="Status" actions={<span className={`pill ${tone}`}>{status.label}</span>}>
         <p className="plan-facts">
           Finish by <strong>{formatDay(plan.targetDate)}</strong>, reading on {dayNames(plan.readingDays)}.
         </p>
@@ -102,7 +104,7 @@ function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; read
               Push target by a week
             </button>
           )}
-          <button className="btn" onClick={onEdit}>
+          <button className="btn ghost" onClick={onEdit}>
             Edit plan
           </button>
           {confirmDelete ? (
@@ -115,7 +117,7 @@ function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; read
               </button>
             </>
           ) : (
-            <button className="btn" onClick={() => setConfirmDelete(true)}>
+            <button className="btn ghost" onClick={() => setConfirmDelete(true)}>
               Delete plan
             </button>
           )}
@@ -207,7 +209,7 @@ function PlanEditor({
           <legend>Reading days</legend>
           <div className="row weekday-picker">
             {PICKER_ORDER.map((d) => (
-              <button key={d} type="button" aria-pressed={days.includes(d)} className={`btn small${days.includes(d) ? ' primary' : ''}`} onClick={() => toggle(d)}>
+              <button key={d} type="button" aria-pressed={days.includes(d)} className="btn small day-toggle" onClick={() => toggle(d)}>
                 {WEEKDAYS[d]}
               </button>
             ))}

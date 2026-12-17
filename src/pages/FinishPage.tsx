@@ -50,7 +50,7 @@ export function FinishPage({ bookId, chapterId }: { bookId: string; chapterId: s
   }
 
   return (
-    <div className="page recall-flow">
+    <div className="page focus recall-flow">
       <p className="muted small">
         <a href={href('book', bookId)}>{pack.book.title}</a> · <a href={href('book', bookId, 'ch', chapterId)}>Ch {ch.number}</a>
       </p>
@@ -143,7 +143,7 @@ export function FinishPage({ bookId, chapterId }: { bookId: string; chapterId: s
                 <p className="muted">Marking it Read adds its cards to your reviews and schedules a recall check for tomorrow.</p>
               )}
               <div className="row step-nav">
-                <button type="button" className="btn" onClick={() => setStep(2)}>
+                <button type="button" className="btn ghost step-back" onClick={() => setStep(2)}>
                   Back
                 </button>
                 <button type="button" className="btn primary" disabled={busy} onClick={finish}>
