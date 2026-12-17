@@ -118,7 +118,7 @@ The core progress mark, used in Today's task list and the chapter path. 20 to 24
 - Done: `--accent` fill with a white check. On Today, a done task uses `--good` instead, and its title is struck through in `--muted`.
 
 ### Chapter path (`.chapter-path`)
-The book page's chapter list. Each chapter is a list row with a check circle; a 2px line runs between the circles, `--accent` through the done chapters and `--border` after. Group headers (parts) are uppercase labels. The trailing status uses words and color: **Solid** (`--accent-deep`), **Recall 2/3** (`--muted`), **Check due** (`--warn`), **Reading** (`--accent-strong`), planned day (`--muted`). Tapping a circle marks the chapter Read (with an undo toast); tapping the row opens the chapter.
+The book page's chapter list. Each chapter is a list row with a check circle; a 2px line runs between the circles, `--accent` through the done chapters and `--border` after. Group headers (parts) are uppercase labels. The trailing status uses words and color: **Solid** (`--accent-deep`), **Recall 2/3** (`--muted`), **Check due** (`--warn`), **Reading** (`--accent-strong`), planned day (`--muted`). Tapping a circle toggles it: an open circle marks the chapter Read, and tapping a done circle unchecks it (no undo toast). Checking a chapter shows a small prompt card above the tab bar: "Recall it now, while it's fresh?" with **Later** (ghost) and **Do recall now** (primary, opens the finish flow). Until its finish flow is done, the chapter shows on Today as a "Recall what you read" task. Tapping the row opens the chapter.
 
 ### Progress
 - `.bar`: 6px track `--sunken`, radius pill, fill `--accent`.
@@ -169,7 +169,7 @@ One muted sentence and, when there's a next step, one button ("No books yet. Bro
 
 Mock references: row C on the canvas.
 
-- **Today** (`#/`): page title and date line, streak chip top right. A reading-session card (progress ring, chapter, day N of M, **Resume** or **Start reading**). "Up next": a list of task rows with check circles (Review N cards, Recall check, Synthesis), each with its time estimate. "Books": one stacked bar per enrolled book with an on-track line. Desktop: session card and tasks in the main column; current book's next chapters and the week strip in the side column.
+- **Today** (`#/`): page title and date line, streak chip top right. A reading-session card (progress ring, chapter, day N of M, **Resume** or **Start reading**). "Up next": a list of task rows with check circles (Review N cards, Recall what you read, Recall check, Synthesis), each with its time estimate. "Books": one stacked bar per enrolled book with an on-track line. Desktop: session card and tasks in the main column; current book's next chapters and the week strip in the side column.
 - **Library** (`#/library`): title plus **Browse books** (primary). Segmented control: Reading, Want to read, Finished. Book cards: cover tile (book short name on a solid color), title, author, stacked bar, plan status, and a "Next" row. Desktop: card grid.
 - **Book** (`#/book/:id`): title, author line, segmented control Chapters / Reading plan. Plan summary panel (`--surface-2`): "4 of 12 read", on-track text, segmented chapter bar, next sessions. Then the chapter path. Desktop: chapter path in the main column; plan card and progress card in the side column.
 - **Review** (`#/review`): focus screen as described under Review card.
