@@ -15,11 +15,12 @@ You are authoring shared study content for one textbook. Every book on the site 
 
 1. **Extract text by chapter:** `npm run extract -- sources/<file> <book-id>`.
    - It writes `sources/<book-id>/NN.txt` per chapter (NN = chapter number, so `01.txt` matches `chapters/01.json`), `other-NN.txt` for front matter, part openers and back matter, and `toc.json` with each section's title, kind, part (`group`), word count and a suggested `relativeLength`.
+   - For chapters, `toc.json` also lists `sections`: the headings inside the chapter (outline or nav levels 1 and 2) with `level`, printed `page` (PDF) and `words`. Each entry's words run to the next heading of any level; a leading "Introduction" holds text before the first heading, and a trailing references list is left out.
    - EPUB: sections come from the nav (EPUB 3) or NCX (EPUB 2), text from the spine. Code blocks are kept as fenced code; figures become `[Figure: alt text]`.
    - PDF: sections come from the outline (bookmarks); monospaced lines become fenced code. If there is no outline, the script lists pages that start with a "Chapter" heading and exits with code 2. Confirm the start pages with Chris, then rerun with `--starts 3,25,61,...` (PDF page indices as a viewer shows them, not printed page numbers) and optionally `--end <last page of the last chapter>` to leave out appendices and the index.
    - Read `toc.json` and spot-check a chapter or two: chapters with near-zero words, or one chapter swallowing the next, mean the TOC pointed somewhere odd. Rerunning replaces the earlier output.
    - The script only writes inside `sources/` and refuses to run if git doesn't ignore it.
-2. **Draft `content/books/<book-id>/book.json`**: title, authors, edition, year, `isbn` (print ISBN-13, digits only, for the cover; never commit a cover image), groups (only if the book has parts), chapters with number and exact title, optional `relativeLength` from word counts.
+2. **Draft `content/books/<book-id>/book.json`**: title, authors, edition, year, `isbn` (print ISBN-13, digits only, for the cover; never commit a cover image), groups (only if the book has parts), chapters with number and exact title, optional `relativeLength` from word counts, and for each chapter `sections` copied from `toc.json` plus `words` as the sum of their words (reading plans split long chapters at these). Once published, keep section order stable: plans refer to sections by index.
    Skip front matter, appendices, index and glossary unless Chris wants them.
    **CHECKPOINT 1:** show Chris the chapter list.
 3. **Author two sample chapters** (chapter 1 and one mid-book chapter) as `chapters/NN.json`, following the content guide.

@@ -1,0 +1,726 @@
+{
+  "chapterId": "12",
+  "weight": "supporting",
+  "preview": "Having seen the building blocks, the book closes by asking how they should fit together. This chapter is the author's argument for a way of building systems that combines many specialized tools around flows of data, with correctness designed in from the start. It ends by asking what responsibilities come with building systems that collect data about people.",
+  "summary": "The closing chapter steps from describing systems to arguing how they should be built, and the author says plainly that much of it is opinion.\n\nNo single tool serves every access pattern, so real applications combine a database, search index, caches, analytics and more. The chapter's answer is to be explicit about dataflow: pick a system of record, put writes into one total order, and derive everything else from it with batch and stream processing. It argues this log-based approach is a better way to integrate systems than distributed transactions, because asynchronous derivation contains faults while XA spreads them, though it gives up read-your-writes by default. Reprocessing old data lets you evolve schemas gradually, running old and new views side by side, and one engine that handles both replay and live events avoids the duplicated logic of the lambda architecture.\n\nSeen this way, an organization's dataflow is one big unbundled database: stream processors play the role of index maintenance and triggers, application code is a derivation function, and caches and indexes just move the line between work done on writes and work done on reads. That line can extend to clients that subscribe to changes.\n\nOn correctness, the end-to-end argument says lower layers can't stop a user's retried request from running twice; an operation ID carried from client to database can. Partitioned logs can enforce uniqueness and multi-partition transfers without atomic commit. The chapter separates timeliness from integrity, argues integrity matters more, and suggests many constraints can be checked late and fixed with an apology. It urges systems that audit themselves rather than trusting components blindly.\n\nFinally it asks engineers to own the consequences of data systems: predictive analytics that exclude people without appeal, biased models, feedback loops, and tracking that amounts to surveillance.",
+  "preReadingQuestions": [
+    "When your data lives in a database, a search index and a cache, which one is the truth, and how do the others stay in line with it?",
+    "If a database guarantees serializable transactions, can a user still be charged twice for one purchase?",
+    "Is it always worse for data to be a few seconds stale than for it to be wrong?",
+    "What do a search index, a cache and a materialized view have in common?",
+    "What responsibilities does an engineer have for how the data their system collects is used?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.12.k1",
+      "text": "Because no tool fits every access pattern, applications combine several, and staying consistent requires a clear system of record whose writes are put in one total order from which every other representation is derived."
+    },
+    {
+      "id": "ddia-1e.12.k2",
+      "text": "The chapter argues that log-based derived data beats distributed transactions for integrating heterogeneous systems, since asynchronous derivation contains faults that XA would spread, at the cost of timing guarantees like read-your-writes."
+    },
+    {
+      "id": "ddia-1e.12.k3",
+      "text": "A total order of events stops scaling once you need multiple partitions, datacenters, services or offline clients, and causal dependencies between events in different systems can then be lost."
+    },
+    {
+      "id": "ddia-1e.12.k4",
+      "text": "Reprocessing historical data lets you restructure a dataset completely, by deriving the new view beside the old one and moving users over gradually, with every step reversible."
+    },
+    {
+      "id": "ddia-1e.12.k5",
+      "text": "The lambda architecture runs a batch and a stream system side by side, which means duplicate logic and hard-to-merge outputs; one engine that can replay history, give exactly-once results and window by event time gets the benefits without the cost."
+    },
+    {
+      "id": "ddia-1e.12.k6",
+      "text": "Batch and stream processors act like an unbundled database's index maintenance and triggers; federation unifies reads across stores, unbundling unifies writes, and log-based composition keeps components and teams loosely coupled."
+    },
+    {
+      "id": "ddia-1e.12.k7",
+      "text": "Unbundling is about breadth, not depth: if one integrated product meets your needs, use it rather than assembling components."
+    },
+    {
+      "id": "ddia-1e.12.k8",
+      "text": "Treating application code as a derivation function that subscribes to state changes, rather than querying other services on demand, turns RPC into a local lookup, but it needs ordered, reliable delivery that typical job queues don't give."
+    },
+    {
+      "id": "ddia-1e.12.k9",
+      "text": "Indexes, caches and materialized views move the boundary between work done eagerly on the write path and lazily on the read path, and pushing changes to clients extends the write path to the user's device."
+    },
+    {
+      "id": "ddia-1e.12.k10",
+      "text": "By the end-to-end argument, TCP, database transactions and stream exactly-once semantics can't stop a user's retried request from taking effect twice; an operation ID passed from the client to the database can."
+    },
+    {
+      "id": "ddia-1e.12.k11",
+      "text": "Partitioned logs can enforce constraints and multi-partition operations without atomic commit: route conflicting writes to one partition processed sequentially, or log one request message and derive deduplicated per-partition effects from it."
+    },
+    {
+      "id": "ddia-1e.12.k12",
+      "text": "Consistency conflates timeliness, whose violations go away by waiting, and integrity, whose violations are permanent; the chapter argues integrity matters far more, and dataflow systems can guarantee it without timeliness."
+    },
+    {
+      "id": "ddia-1e.12.k13",
+      "text": "Many constraints can be checked after the write and fixed with a compensating action, so coordination is only needed where an apology would be too costly, which lets most of a system avoid coordination."
+    },
+    {
+      "id": "ddia-1e.12.k14",
+      "text": "Hardware and software do corrupt data, so systems should continually audit their own integrity end to end, which is easier with immutable events and deterministic derivations."
+    },
+    {
+      "id": "ddia-1e.12.k15",
+      "text": "The chapter argues that engineers are responsible for the consequences of data systems: predictive decisions can exclude people without appeal and amplify bias, and pervasive tracking becomes surveillance that strips users of control over their data."
+    }
+  ],
+  "terms": [
+    {
+      "term": "System of record vs derived data",
+      "definition": "The authoritative copy where data is written first, versus data such as indexes and caches that can be rebuilt from it."
+    },
+    {
+      "term": "Lambda architecture",
+      "definition": "Running a fast, approximate stream pipeline and a slower, exact batch pipeline over the same immutable events and merging their outputs."
+    },
+    {
+      "term": "Federated database (polystore)",
+      "definition": "A single query interface over many different underlying storage engines."
+    },
+    {
+      "term": "Unbundled database",
+      "definition": "Composing specialized storage and processing systems through event logs so that writes reach every derived system, like a database's internal index maintenance spread across tools."
+    },
+    {
+      "term": "Write path vs read path",
+      "definition": "Work done eagerly when data is written (precomputation) versus work done only when someone asks for the data."
+    },
+    {
+      "term": "Offline-first application",
+      "definition": "An app that works against a local database on the device and syncs with servers in the background when it can."
+    },
+    {
+      "term": "End-to-end argument",
+      "definition": "A function like duplicate suppression can only be fully provided by the endpoints of a system; lower layers can at best help."
+    },
+    {
+      "term": "Timeliness vs integrity",
+      "definition": "Timeliness means seeing up-to-date state; integrity means no lost, duplicated, contradictory or false data."
+    },
+    {
+      "term": "Compensating transaction",
+      "definition": "A later action that corrects a mistake, such as refunding or apologizing, instead of preventing it up front."
+    },
+    {
+      "term": "Coordination-avoiding data system",
+      "definition": "A system that keeps strong integrity without synchronous coordination, accepting weak timeliness."
+    },
+    {
+      "term": "Auditing",
+      "definition": "Checking data for corruption or loss rather than assuming the components never fail."
+    },
+    {
+      "term": "Merkle tree",
+      "definition": "A tree of hashes that lets you efficiently prove a record is part of a dataset; used in certificate transparency and ledgers."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.12.c1",
+      "type": "basic",
+      "front": "A colleague says \"99% of teams only need Postgres.\" Why does the chapter distrust claims like this?",
+      "back": "They say more about the speaker's experience than about the tool. The range of things done with data is huge, and integration needs only show up when you look at dataflow across a whole organization.",
+      "keyIdeaId": "ddia-1e.12.k1",
+      "tags": [
+        "data-integration"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c2",
+      "type": "basic",
+      "front": "You keep data in a database, a search index and a cache. What makes it safe to say the index is consistent with the database?",
+      "back": "If the database is the system of record and change data capture is the only path that updates the index, applying changes in commit order, the index is fully derived from it (bugs aside).",
+      "keyIdeaId": "ddia-1e.12.k1",
+      "tags": [
+        "data-integration",
+        "derived-data",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c3",
+      "type": "cloze",
+      "front": "Deriving several representations of data stays simple if all user input passes through one system that {{c1::decides a single order for all writes}}.",
+      "back": "This is state machine replication again. Whether the log comes from CDC or event sourcing matters less than having one order.",
+      "keyIdeaId": "ddia-1e.12.k1",
+      "tags": [
+        "data-integration",
+        "total-order"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c4",
+      "type": "compare",
+      "front": "Distributed transactions vs log-based derived data: how does each order writes and ensure changes apply exactly once?",
+      "back": "Distributed transactions order writes with locks and use atomic commit. Log-based systems order writes with a log and rely on deterministic retries with idempotent consumers.",
+      "keyIdeaId": "ddia-1e.12.k2",
+      "tags": [
+        "data-integration",
+        "distributed-transactions"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c5",
+      "type": "basic",
+      "front": "What do you give up by keeping systems in sync with asynchronous derived data instead of distributed transactions?",
+      "back": "Timing guarantees. Transactions are usually linearizable, so you read your own writes; derived systems update later and don't promise that by default.",
+      "keyIdeaId": "ddia-1e.12.k2",
+      "tags": [
+        "data-integration",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c6",
+      "type": "basic",
+      "front": "Why does the chapter see asynchrony as a strength when maintaining derived data?",
+      "back": "A fault in one consumer stays local: the log buffers while it's down and it catches up later. A distributed transaction aborts if any participant fails, so it spreads one failure across the system.",
+      "keyIdeaId": "ddia-1e.12.k2",
+      "tags": [
+        "data-integration",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c7",
+      "type": "basic",
+      "front": "What forces you to give up a single totally ordered event log as a system grows?",
+      "back": "More events than one leader can handle (so you partition), separate leaders per datacenter, services that each own their state, and clients that update locally or work offline. Each leaves some events with no defined order.",
+      "keyIdeaId": "ddia-1e.12.k3",
+      "tags": [
+        "total-order",
+        "scalability"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c8",
+      "type": "basic",
+      "front": "A user removes a colleague's access to a shared folder, then uploads a confidential file. Permissions and uploads live in different services. How could the colleague still get notified about the file?",
+      "back": "If the notifier processes the upload before the revocation, the causal link between them is lost. Logical timestamps, logging what state the user saw, or conflict resolution can help, but there's no simple fix.",
+      "keyIdeaId": "ddia-1e.12.k3",
+      "tags": [
+        "causality",
+        "total-order"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c9",
+      "type": "cloze",
+      "front": "Without reprocessing, schema changes are limited to small additions like a new optional field; reprocessing existing data lets you {{c1::restructure the dataset into a completely different model}}.",
+      "back": "This holds whether the schema is enforced on write or interpreted on read.",
+      "keyIdeaId": "ddia-1e.12.k4",
+      "tags": [
+        "schema-evolution",
+        "derived-data"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c10",
+      "type": "basic",
+      "front": "How do derived views let you migrate to a new data model without a big-bang switch?",
+      "back": "Derive the new view alongside the old one from the same data, send a small share of users to it, increase the share as it proves out, then drop the old view. You can back out at every step.",
+      "keyIdeaId": "ddia-1e.12.k4",
+      "tags": [
+        "schema-evolution",
+        "migrations"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c11",
+      "type": "cloze",
+      "front": "The {{c1::lambda architecture}} runs a fast stream pipeline for approximate recent results and a batch pipeline that later produces corrected results from the same events.",
+      "back": "It popularized deriving views from immutable events and reprocessing them, but the chapter sees real practical problems with it.",
+      "keyIdeaId": "ddia-1e.12.k5",
+      "tags": [
+        "lambda-architecture",
+        "batch-processing",
+        "stream-processing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c12",
+      "type": "basic",
+      "front": "What are the practical problems the chapter sees with running separate batch and stream pipelines?",
+      "back": "The same logic must be maintained and operated in two frameworks; their outputs must be merged, which is hard beyond simple aggregates; and full reprocessing is costly, so batches become incremental and pick up streaming's timing problems.",
+      "keyIdeaId": "ddia-1e.12.k5",
+      "tags": [
+        "lambda-architecture"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c13",
+      "type": "compare",
+      "front": "Lambda architecture vs one unified engine for batch and stream: what must the unified engine support to replace both?",
+      "back": "Replaying historical events through the same engine (from a log or a filesystem), exactly-once semantics so results match a fault-free run, and windowing by event time, since processing time means nothing when reprocessing.",
+      "keyIdeaId": "ddia-1e.12.k5",
+      "tags": [
+        "lambda-architecture",
+        "stream-processing"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c14",
+      "type": "basic",
+      "front": "How is running CREATE INDEX on a live table like bootstrapping a CDC consumer?",
+      "back": "Both take a consistent snapshot, build the derived structure from it, apply the writes made since the snapshot, and then keep up with new writes. Setting up a new follower works the same way.",
+      "keyIdeaId": "ddia-1e.12.k6",
+      "tags": [
+        "unbundling",
+        "derived-data"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c15",
+      "type": "compare",
+      "front": "Federated database vs unbundled database: which problem does each solve?",
+      "back": "Federation gives one query interface over many stores, unifying reads. Unbundling makes every write reach all the right stores reliably, unifying writes, which the chapter considers the harder problem.",
+      "keyIdeaId": "ddia-1e.12.k6",
+      "tags": [
+        "unbundling",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c16",
+      "type": "basic",
+      "front": "In what two ways does integrating systems through event logs give loose coupling?",
+      "back": "System level: a slow or failed consumer doesn't stop producers or other consumers, and it catches up later. Human level: teams can build and change their components independently behind a well-defined interface.",
+      "keyIdeaId": "ddia-1e.12.k6",
+      "tags": [
+        "unbundling",
+        "loose-coupling"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c17",
+      "type": "cloze",
+      "front": "The chapter argues that what unbundled databases still lack is an equivalent of {{c1::the Unix shell}}: a high-level, declarative way to say \"keep this index in sync with that database.\"",
+      "back": "Today each such pipeline needs custom code. Research such as differential dataflow points toward declaring derived views instead.",
+      "keyIdeaId": "ddia-1e.12.k6",
+      "tags": [
+        "unbundling",
+        "unix-philosophy"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c18",
+      "type": "compare",
+      "front": "One integrated database vs composing several specialized tools: which should you choose when one product covers all your needs, and why?",
+      "back": "The single product. Every extra system adds learning, configuration and operational quirks, and an integrated system often performs more predictably. Composition pays off only when no one product fits.",
+      "keyIdeaId": "ddia-1e.12.k7",
+      "tags": [
+        "unbundling",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c19",
+      "type": "compare",
+      "front": "Running application code inside the database (stored procedures, UDFs) vs on a cluster manager like Kubernetes: which does the chapter prefer, and why?",
+      "back": "The cluster manager. Databases handle dependencies, versioning, rolling upgrades, monitoring and network calls poorly; tools built to run code do it better. Keep durable state and code execution in separate, specialized parts.",
+      "keyIdeaId": "ddia-1e.12.k8",
+      "tags": [
+        "dataflow",
+        "architecture"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c20",
+      "type": "code",
+      "front": "An order service prices each order like this. What would the dataflow approach change, and what do you gain?\n\n```python\ndef handle_order(order):\n    price = http.get(f'{PRICING}/price/{order.sku}').json()\n    total = price * order.qty\n    save(order, total)\n```",
+      "back": "Subscribe to a stream of price changes and keep the current prices in a local store, then look them up locally. It is faster and keeps working when the pricing service is down; the RPC becomes a stream-table join.",
+      "keyIdeaId": "ddia-1e.12.k8",
+      "tags": [
+        "dataflow",
+        "stream-joins"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c21",
+      "type": "basic",
+      "front": "You reprocess last year's orders with a price feed. Why doesn't the dataflow approach remove the need to think about time?",
+      "back": "The join is time-dependent: prices have changed since. To reproduce the original output you need the price at the time of each order, whether you query a service or consume a stream.",
+      "keyIdeaId": "ddia-1e.12.k8",
+      "tags": [
+        "dataflow",
+        "stream-joins",
+        "determinism"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c22",
+      "type": "compare",
+      "front": "Job queue vs derived-data pipeline: why can't a typical job-queue broker maintain a search index?",
+      "back": "Derived data needs a stable order of changes and must never lose one, or the index drifts permanently from its source. Brokers that redeliver out of order, or actors that keep messages only in memory, don't give that.",
+      "keyIdeaId": "ddia-1e.12.k8",
+      "tags": [
+        "dataflow",
+        "message-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c23",
+      "type": "cloze",
+      "front": "The derived dataset is where the {{c1::write path}}, work done eagerly when data arrives, meets the read path, work done only when someone asks.",
+      "back": "The write path resembles eager evaluation and the read path lazy evaluation.",
+      "keyIdeaId": "ddia-1e.12.k9",
+      "tags": [
+        "derived-data",
+        "caching",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c24",
+      "type": "basic",
+      "front": "For full-text search, what happens to read and write cost with no index, with an index, and with precomputed results for every possible query?",
+      "back": "No index: cheap writes, every search scans all documents. Index: both sides do some work. Precomputing all queries: trivial reads but impossible writes, since queries are unbounded. Caching only common queries sits in between.",
+      "keyIdeaId": "ddia-1e.12.k9",
+      "tags": [
+        "derived-data",
+        "search-indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c25",
+      "type": "basic",
+      "front": "How does pushing state changes to browsers or phones fit the write-path/read-path picture?",
+      "back": "It extends the write path to the device: after an initial read, the client keeps its local state current from a stream of changes (via server-sent events or WebSockets). That suits offline-first apps, which work on a local database and sync later; an offline device catches up like a log consumer resuming from its offset.",
+      "keyIdeaId": "ddia-1e.12.k9",
+      "tags": [
+        "derived-data",
+        "offline",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c26",
+      "type": "basic",
+      "front": "What does it mean to treat reads as events, and what can you gain from it?",
+      "back": "Send read requests through the stream processor alongside writes, making each read a stream-table join with the stored state. Logging reads records what a user saw before acting, which helps trace causal dependencies, at extra storage cost.",
+      "keyIdeaId": "ddia-1e.12.k9",
+      "tags": [
+        "dataflow",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c27",
+      "type": "code",
+      "front": "The client times out after sending this and retries. The database supports serializable transactions. What can still go wrong?\n\n```python\ndef pay(conn, src, dst, amt):\n    with conn.transaction():\n        conn.execute('UPDATE acct SET bal = bal - %s WHERE id = %s', amt, src)\n        conn.execute('UPDATE acct SET bal = bal + %s WHERE id = %s', amt, dst)\n```",
+      "back": "The first attempt may have committed before the timeout, so the retry moves the money twice. The retry is a new transaction on a new connection, outside any duplicate suppression TCP or the database provides.",
+      "keyIdeaId": "ddia-1e.12.k10",
+      "tags": [
+        "end-to-end",
+        "idempotence"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c28",
+      "type": "code",
+      "front": "How does this make the payment safe to retry, and where must `op_id` come from?\n\n```python\ndef pay(conn, op_id, src, dst, amt):\n    with conn.transaction():\n        n = conn.execute('INSERT INTO ops (id) VALUES (%s) '\n                         'ON CONFLICT DO NOTHING', op_id)\n        if n == 0:\n            return  # already applied\n        move_money(conn, src, dst, amt)\n```",
+      "back": "A unique constraint on the operation ID lets only one attempt apply. The ID must be generated by the end-user client (say, a hidden form field) and passed all the way through, so a resubmitted form carries the same ID.",
+      "keyIdeaId": "ddia-1e.12.k10",
+      "tags": [
+        "end-to-end",
+        "idempotence"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c29",
+      "type": "cloze",
+      "front": "The {{c1::end-to-end argument}} says a function like duplicate suppression can only be fully implemented by the endpoints, though lower layers can still help.",
+      "back": "The same applies to checksums and encryption: link-level protection doesn't cover bugs or compromises at the ends.",
+      "keyIdeaId": "ddia-1e.12.k10",
+      "tags": [
+        "end-to-end",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c30",
+      "type": "code",
+      "front": "This stream processor reads one partition of username claims, partitioned by hash of username. Why does it enforce uniqueness correctly?\n\n```python\ntaken = local_store()\nfor req in log.partition(p):\n    if req.name in taken:\n        emit('rejected', req.id)\n    else:\n        taken.add(req.name)\n        emit('accepted', req.id)\n```",
+      "back": "Every claim for a given name lands in the same partition and is handled one at a time, so the log's order decides which came first. It scales by adding partitions; clients wait for their result on the output stream.",
+      "keyIdeaId": "ddia-1e.12.k11",
+      "tags": [
+        "constraints",
+        "log-based-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c31",
+      "type": "basic",
+      "front": "How can a transfer between accounts on different partitions be applied exactly once without atomic commit?",
+      "back": "Log the transfer request as one message (a single write is atomic). A processor derives a debit and a credit carrying the request ID to each account's partition, and those consumers deduplicate by that ID, so replays after a crash do no harm.",
+      "keyIdeaId": "ddia-1e.12.k11",
+      "tags": [
+        "constraints",
+        "exactly-once"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c32",
+      "type": "compare",
+      "front": "Single leader per partition vs asynchronous multi-leader replication: which can enforce a uniqueness constraint, and why?",
+      "back": "Single leader per partition. Two asynchronous leaders can each accept a conflicting write before hearing about the other. Rejecting violations immediately requires synchronous coordination, that is consensus.",
+      "keyIdeaId": "ddia-1e.12.k11",
+      "tags": [
+        "constraints",
+        "consensus"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c33",
+      "type": "compare",
+      "front": "Timeliness vs integrity: an order appears on a dashboard ten minutes late, versus a customer is charged but no order is recorded. Which is which, and which does the chapter consider worse?",
+      "back": "The delay is a timeliness problem and resolves itself by waiting. The missing order is an integrity problem: it stays wrong until someone finds and repairs it. The chapter argues integrity matters far more in most applications.",
+      "keyIdeaId": "ddia-1e.12.k12",
+      "tags": [
+        "consistency-models",
+        "integrity",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c34",
+      "type": "basic",
+      "front": "Asynchronous stream processing gives no timeliness guarantee. How can it still guarantee integrity?",
+      "back": "Write each operation as one atomic message, derive other updates deterministically, carry a client request ID for end-to-end deduplication, and keep messages immutable so derived data can be reprocessed after bugs.",
+      "keyIdeaId": "ddia-1e.12.k12",
+      "tags": [
+        "integrity",
+        "stream-processing"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c35",
+      "type": "compare",
+      "front": "Checking a constraint before the write vs writing first and fixing violations later: what decides which you need?",
+      "back": "The cost of the apology. If overselling stock or a double booking can be fixed with a refund or discount, check later; still validate before anything you can't undo. Such fix-ups are compensating transactions.",
+      "keyIdeaId": "ddia-1e.12.k13",
+      "tags": [
+        "constraints",
+        "compensating-transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c36",
+      "type": "basic",
+      "front": "Why do many businesses already need apology workflows even if their database enforced every constraint strictly?",
+      "back": "The real world breaks constraints anyway: stock gets damaged, flights get cancelled. Since a compensation process must exist regardless, a strictly enforced constraint in the database often buys little.",
+      "keyIdeaId": "ddia-1e.12.k13",
+      "tags": [
+        "constraints",
+        "compensating-transactions"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c37",
+      "type": "cloze",
+      "front": "A {{c1::coordination-avoiding}} data system keeps strong integrity without synchronous coordination, so it can run across datacenters with weak timeliness.",
+      "back": "Coordination reduces apologies for inconsistency but can increase apologies for outages; the aim is the best balance, coordinating only where needed.",
+      "keyIdeaId": "ddia-1e.12.k13",
+      "tags": [
+        "coordination",
+        "integrity",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c38",
+      "type": "basic",
+      "front": "Why does ACID consistency not guarantee your data is correct?",
+      "back": "It assumes every transaction is bug-free. Application bugs, unsafe use of weak isolation, and even bugs in mature databases can corrupt data that the database then faithfully keeps.",
+      "keyIdeaId": "ddia-1e.12.k14",
+      "tags": [
+        "integrity",
+        "auditing"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c39",
+      "type": "basic",
+      "front": "What does \"trust, but verify\" mean in practice for storage?",
+      "back": "Actually read data back and compare it with replicas to catch silent corruption, as large object stores do, and test restoring backups regularly. Checking integrity instead of assuming it is called auditing.",
+      "keyIdeaId": "ddia-1e.12.k14",
+      "tags": [
+        "auditing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c40",
+      "type": "basic",
+      "front": "Why are event-sourced systems easier to audit than ones that mutate rows in place?",
+      "back": "Each user input is one immutable event and state is derived deterministically, so you can hash the log to detect tampering or corruption and rerun the derivation to check the result. Row updates rarely show why they happened.",
+      "keyIdeaId": "ddia-1e.12.k14",
+      "tags": [
+        "auditing",
+        "event-sourcing"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c41",
+      "type": "cloze",
+      "front": "Cryptographic auditing often relies on a {{c1::Merkle tree}}, a tree of hashes that efficiently proves a record belongs to a dataset.",
+      "back": "Certificate transparency uses it to check TLS certificates. The chapter finds the integrity-checking ideas in distributed ledgers interesting while being skeptical of proof of work.",
+      "keyIdeaId": "ddia-1e.12.k14",
+      "tags": [
+        "auditing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c42",
+      "type": "basic",
+      "front": "Why does the chapter warn that predictive systems trained on historical data can be unfair even if they never see protected attributes?",
+      "back": "They learn whatever bias is in the data, and other features such as postal code can stand in for protected traits. A model only extrapolates the past, so a discriminatory past gets codified.",
+      "keyIdeaId": "ddia-1e.12.k15",
+      "tags": [
+        "ethics",
+        "predictive-analytics"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c43",
+      "type": "basic",
+      "front": "How can a risk-scoring system create a self-reinforcing feedback loop?",
+      "back": "A bad score blocks someone from jobs or credit, which worsens their situation and so their score. Thinking about the whole system, people included, helps spot such loops.",
+      "keyIdeaId": "ddia-1e.12.k15",
+      "tags": [
+        "ethics",
+        "predictive-analytics"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c44",
+      "type": "cloze",
+      "front": "The chapter argues that privacy is not secrecy but {{c1::the freedom to choose what to disclose, and to whom}}.",
+      "back": "Large-scale tracking transfers that right from the user to the company, which then decides what is disclosed, for example through ad targeting.",
+      "keyIdeaId": "ddia-1e.12.k15",
+      "tags": [
+        "ethics",
+        "privacy"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c45",
+      "type": "basic",
+      "front": "Why does the chapter treat stored personal data as a liability as well as an asset?",
+      "back": "It can be breached, leaked by insiders, sold in a bankruptcy, or demanded by a future government. So collect only what you need and purge it once it's no longer needed.",
+      "keyIdeaId": "ddia-1e.12.k15",
+      "tags": [
+        "ethics",
+        "privacy"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c46",
+      "type": "basic",
+      "front": "What is an offline-first application?",
+      "back": "One that reads and writes a local database on the device and syncs with servers in the background whenever a connection is available.",
+      "tags": [
+        "offline",
+        "data-flow",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.12.c47",
+      "type": "basic",
+      "front": "What is a compensating transaction?",
+      "back": "A later action that corrects a mistake after the fact, such as a refund or an apology, instead of preventing the mistake up front.",
+      "tags": [
+        "integrity",
+        "constraints",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.12.q1",
+      "type": "short",
+      "question": "Why does the chapter favor log-based derived data over distributed transactions for keeping heterogeneous systems in sync, and what does it concede?",
+      "answer": "Logs give a single order and idempotent, deterministic consumers, which are simpler to implement across different technologies than a transaction protocol. Asynchrony contains faults, whereas XA-style transactions abort when any participant fails and spread failures. The concession is timeliness: derived systems don't give read-your-writes or linearizability by default.",
+      "explanation": "The author presents this as his view, and later sketches ways to get stronger guarantees on top of asynchronous systems."
+    },
+    {
+      "id": "ddia-1e.12.q2",
+      "type": "mcq",
+      "question": "A user double-submits a payment form after a timeout. Which mechanism prevents a double charge?",
+      "options": [
+        "TCP duplicate packet suppression",
+        "Serializable isolation in the database",
+        "Exactly-once semantics in the stream processor",
+        "A client-generated operation ID checked by a unique constraint"
+      ],
+      "answer": "A client-generated operation ID checked by a unique constraint",
+      "explanation": "The retry is a new request, connection and transaction, so the lower layers see nothing to deduplicate. Only an ID carried end to end from the client identifies it as the same operation."
+    },
+    {
+      "id": "ddia-1e.12.q3",
+      "type": "mcq",
+      "question": "Which is an integrity violation rather than a timeliness violation?",
+      "options": [
+        "A follower returns a value that is two seconds old",
+        "A new comment takes a minute to show up in search",
+        "A derived index is permanently missing some records",
+        "A user doesn't see their own update until they refresh"
+      ],
+      "answer": "A derived index is permanently missing some records",
+      "explanation": "Staleness resolves by waiting. Missing or corrupted data stays wrong until it is detected and repaired, which is why the chapter treats integrity as more important."
+    },
+    {
+      "id": "ddia-1e.12.q4",
+      "type": "short",
+      "question": "Explain how indexes, caches and materialized views relate to the write path and the read path.",
+      "answer": "They all shift the boundary between work done eagerly when data is written and work done when it is read. More precomputation on writes (like caching common query results) makes reads cheaper; less (like scanning without an index) makes writes cheaper and reads expensive.",
+      "explanation": "The home timeline fan-out from chapter 1 is the same trade-off."
+    },
+    {
+      "id": "ddia-1e.12.q5",
+      "type": "short",
+      "question": "How can a stream system enforce that each username is taken only once, without a global lock?",
+      "answer": "Partition claim requests by the username's hash so all claims for a name go to one partition, and have a single-threaded processor read it in order, accepting the first claim and rejecting later ones. Clients wait for their result on an output stream.",
+      "explanation": "The log's order provides the consensus a uniqueness constraint needs, and partitioning scales it."
+    },
+    {
+      "id": "ddia-1e.12.q6",
+      "type": "mcq",
+      "question": "When is it reasonable to write first and check a constraint afterward?",
+      "options": [
+        "Never; constraints must always be checked before writing",
+        "When violating it can be fixed cheaply with a compensating action",
+        "Only when the database lacks transactions",
+        "Whenever the system spans multiple datacenters"
+      ],
+      "answer": "When violating it can be fixed cheaply with a compensating action",
+      "explanation": "Deciding whether a fix-up after the fact is good enough is a business call. Integrity must still be kept, and validation should still come before actions that can't be undone."
+    },
+    {
+      "id": "ddia-1e.12.q7",
+      "type": "short",
+      "question": "What are the main drawbacks of the lambda architecture, and what lets a single system replace it?",
+      "answer": "The same logic must be written and run in two frameworks, the two outputs must be merged, and full reprocessing is costly enough that batches become incremental with streaming-style timing problems. A single engine that can replay historical events, provide exactly-once results and window by event time can do both jobs.",
+      "explanation": "The chapter credits lambda with popularizing immutable events and reprocessing, while arguing its dual pipelines aren't needed."
+    }
+  ],
+  "applyPrompts": [
+    "Draw the dataflow for one important entity in a system you've worked on. Which store is the system of record, which are derived, and is any derived store also written to directly?",
+    "Find an operation in your system that a user could trigger twice after a timeout, such as a payment or an order. Is there an ID carried end to end that would make the retry harmless?",
+    "Pick a constraint your system enforces synchronously. What would it cost to check it after the fact and apologize instead, and would that remove a coordination bottleneck?"
+  ],
+  "compareTables": []
+}

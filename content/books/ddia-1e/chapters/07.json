@@ -1,0 +1,1326 @@
+{
+  "chapterId": "07",
+  "weight": "core",
+  "preview": "Many things can go wrong when several clients read and write the same data at once, or when a write is cut off halfway. Transactions are the database's promise to handle that for you, but the promise comes in weaker and stronger forms. This chapter unpacks what those guarantees really mean, which bugs each one still allows, and how databases implement the strongest one.",
+  "summary": "A transaction groups several reads and writes into one unit that either commits or aborts, so the application never has to untangle a half-finished change. Transactions are a design choice with costs, not a law of nature, and neither \"they don't scale\" nor \"serious data needs them\" holds up.\n\nACID's letters mean less than they promise. Atomicity is really abortability: on a fault, every write in the transaction is discarded, so a retry is safe. Consistency means the application's invariants hold, which only the application can ensure. Isolation means concurrent transactions don't interfere, ideally as if they ran one at a time. Durability means committed data survives crashes, though no single technique (disk, replication, backups) is absolute.\n\nBecause true serializability is costly, most databases default to weaker isolation, and each level lets some race conditions through. Read committed stops dirty reads and dirty writes but allows read skew. Snapshot isolation, built on multi-version concurrency control, gives each transaction a consistent snapshot and lets readers and writers proceed without blocking each other, which suits backups and analytics. Neither stops every lost update from concurrent read-modify-write cycles; atomic operations, explicit locks, automatic detection or compare-and-set do. Write skew, where two transactions act on a premise that each other's writes make false, and the phantoms that cause it, need serializable isolation or careful locking.\n\nSerializability has three main implementations. Serial execution on one thread works when transactions are short stored procedures over in-memory data, but caps throughput at one core per partition. Two-phase locking makes readers and writers block each other, preventing every race but hurting throughput and tail latency. Serializable snapshot isolation runs optimistically on a snapshot and aborts, at commit, any transaction whose premise went stale; it works well when contention is low.",
+  "preReadingQuestions": [
+    "Your database calls itself ACID. Which race conditions can still corrupt your data?",
+    "Why can two transactions that each check a rule and then write different rows break the rule together, even with no lock conflicts?",
+    "How can a database let a long backup read a consistent view of the data while writes keep flowing?",
+    "If running transactions one at a time is perfectly safe, why did databases avoid it for decades, and what changed?",
+    "Is it better to block when a conflict might happen, or to let transactions run and abort them later?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.07.k1",
+      "text": "A transaction groups reads and writes into one unit that commits or aborts as a whole, freeing the application from handling partial failure, and it is a trade-off to choose deliberately rather than something every system needs or no scalable system can have."
+    },
+    {
+      "id": "ddia-1e.07.k2",
+      "text": "ACID atomicity is about faults, not concurrency: if a transaction can't finish, all its writes are discarded, which is what makes retrying safe."
+    },
+    {
+      "id": "ddia-1e.07.k3",
+      "text": "ACID consistency means the application's invariants hold, which the application must ensure through correct transactions, so unlike atomicity, isolation and durability it is not a property the database provides."
+    },
+    {
+      "id": "ddia-1e.07.k4",
+      "text": "Durability promises committed data won't be forgotten, via disk writes with a log or replication to other nodes, but no technique is absolute, so disk, replication and backups should be combined."
+    },
+    {
+      "id": "ddia-1e.07.k5",
+      "text": "Multi-object transactions keep related data in step, such as foreign keys, denormalized copies and secondary indexes, whereas single-object atomic operations like compare-and-set are useful but are not transactions."
+    },
+    {
+      "id": "ddia-1e.07.k6",
+      "text": "Aborts exist so that transactions can be retried, but retries can duplicate work whose commit acknowledgement was lost, worsen overload, repeat outside side effects, and are pointless for permanent errors."
+    },
+    {
+      "id": "ddia-1e.07.k7",
+      "text": "Read committed prevents dirty reads and dirty writes, typically with row write locks plus serving readers the last committed value instead of making them take read locks."
+    },
+    {
+      "id": "ddia-1e.07.k8",
+      "text": "Read committed still allows read skew, seeing different parts of the database at different moments, which snapshot isolation fixes by having each transaction read from one consistent snapshot, essential for backups and long analytic queries."
+    },
+    {
+      "id": "ddia-1e.07.k9",
+      "text": "Multi-version concurrency control keeps several committed versions of each object tagged with transaction ids, so readers never block writers and writers never block readers."
+    },
+    {
+      "id": "ddia-1e.07.k10",
+      "text": "Isolation level names are unreliable: the SQL standard predates snapshot isolation, so \"repeatable read\" and even \"serializable\" mean different guarantees in different databases."
+    },
+    {
+      "id": "ddia-1e.07.k11",
+      "text": "Concurrent read-modify-write cycles cause lost updates, which can be prevented by atomic write operations, explicit row locks, automatic detection under snapshot isolation, or compare-and-set."
+    },
+    {
+      "id": "ddia-1e.07.k12",
+      "text": "With multi-leader or leaderless replication there is no single up-to-date copy, so locks and compare-and-set don't prevent lost updates; commutative atomic operations or keeping and merging siblings do, while last write wins loses them."
+    },
+    {
+      "id": "ddia-1e.07.k13",
+      "text": "Write skew happens when two transactions read the same data, each decide based on it, and update different objects, making the premise false; it is prevented automatically only by serializable isolation."
+    },
+    {
+      "id": "ddia-1e.07.k14",
+      "text": "A phantom is a write that changes the result of another transaction's search query, and when a check looks for the absence of rows there is nothing to lock, so materializing conflicts is a last-resort workaround."
+    },
+    {
+      "id": "ddia-1e.07.k15",
+      "text": "Executing transactions one at a time on a single thread is serializable by definition and practical when data fits in memory and each transaction is a short stored procedure, but throughput is capped at one core per partition and cross-partition transactions are slow."
+    },
+    {
+      "id": "ddia-1e.07.k16",
+      "text": "Two-phase locking makes writers block readers and readers block writers, holding locks until the transaction ends, which prevents every race condition but reduces concurrency, causes deadlocks, and makes high-percentile latency unstable."
+    },
+    {
+      "id": "ddia-1e.07.k17",
+      "text": "Serializable two-phase locking prevents phantoms with predicate locks on search conditions, usually approximated by cheaper index-range locks that lock a larger set than strictly needed."
+    },
+    {
+      "id": "ddia-1e.07.k18",
+      "text": "Serializable snapshot isolation is optimistic: transactions run without blocking on a snapshot, and at commit the database aborts any whose reads were made stale by another's committed writes, which works well when contention is low."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Transaction",
+      "definition": "A group of reads and writes that the database treats as one unit: it either commits as a whole or aborts and leaves no effect."
+    },
+    {
+      "term": "ACID",
+      "definition": "Atomicity, consistency, isolation and durability: the safety guarantees transactions are meant to give, though implementations differ widely."
+    },
+    {
+      "term": "BASE",
+      "definition": "Basically available, soft state, eventual consistency; a vague label for systems that don't meet ACID."
+    },
+    {
+      "term": "Atomicity (ACID)",
+      "definition": "If a transaction can't complete, the database discards all of its writes; better thought of as abortability."
+    },
+    {
+      "term": "Consistency (ACID)",
+      "definition": "The application's invariants about its data remain true, which depends on the application writing correct transactions."
+    },
+    {
+      "term": "Isolation",
+      "definition": "Concurrent transactions don't interfere with one another."
+    },
+    {
+      "term": "Serializability",
+      "definition": "The strongest isolation: the result is the same as if transactions had run one at a time, in some order."
+    },
+    {
+      "term": "Durability",
+      "definition": "Once a transaction commits, its data isn't lost even if hardware fails or the database crashes."
+    },
+    {
+      "term": "Race condition",
+      "definition": "A bug whose outcome depends on the timing of concurrent operations on the same data."
+    },
+    {
+      "term": "Compare-and-set",
+      "definition": "A single-object operation that writes only if the value still matches what was read earlier."
+    },
+    {
+      "term": "Dirty read",
+      "definition": "Reading data another transaction has written but not yet committed."
+    },
+    {
+      "term": "Dirty write",
+      "definition": "Overwriting data another transaction has written but not yet committed."
+    },
+    {
+      "term": "Read committed",
+      "definition": "An isolation level that prevents dirty reads and dirty writes."
+    },
+    {
+      "term": "Read skew (nonrepeatable read)",
+      "definition": "A transaction seeing different parts of the database as of different points in time."
+    },
+    {
+      "term": "Snapshot isolation",
+      "definition": "An isolation level where every transaction sees the database as it was committed at the moment the transaction began."
+    },
+    {
+      "term": "Multi-version concurrency control (MVCC)",
+      "definition": "Keeping several committed versions of each object so different transactions can see the database at different points in time."
+    },
+    {
+      "term": "Repeatable read",
+      "definition": "An isolation level name from the SQL standard that different databases implement with different guarantees, often as snapshot isolation."
+    },
+    {
+      "term": "Lost update",
+      "definition": "Two concurrent read-modify-write cycles where one write overwrites the other without including its change."
+    },
+    {
+      "term": "Atomic write operation",
+      "definition": "A database operation, like an in-place increment, that reads and modifies a value without exposing the gap to other transactions."
+    },
+    {
+      "term": "Explicit locking (SELECT ... FOR UPDATE)",
+      "definition": "The application asking the database to lock the rows a query returns until the transaction ends."
+    },
+    {
+      "term": "Write skew",
+      "definition": "Two transactions read the same data, then update different objects based on it, together breaking a rule each checked."
+    },
+    {
+      "term": "Phantom",
+      "definition": "When a write in one transaction alters which rows match another transaction's search."
+    },
+    {
+      "term": "Materializing conflicts",
+      "definition": "Creating rows that exist only to be locked, so a phantom becomes an ordinary lock conflict."
+    },
+    {
+      "term": "Stored procedure",
+      "definition": "Transaction code submitted to the database ahead of time and executed there in one go, with no round trips to the application."
+    },
+    {
+      "term": "Two-phase locking (2PL)",
+      "definition": "Serializable locking where transactions acquire shared or exclusive locks as they go and release them all only at commit or abort; unrelated to two-phase commit."
+    },
+    {
+      "term": "Shared / exclusive lock",
+      "definition": "Lock modes: many readers can hold a shared lock at once, but an exclusive lock for writing excludes everyone else."
+    },
+    {
+      "term": "Deadlock",
+      "definition": "Two or more transactions each waiting for a lock the other holds; the database detects it and aborts one."
+    },
+    {
+      "term": "Predicate lock",
+      "definition": "A lock on all objects matching a search condition, including ones that don't exist yet."
+    },
+    {
+      "term": "Index-range lock (next-key lock)",
+      "definition": "A lock on a range of index entries that approximates a predicate lock by covering a larger set of objects."
+    },
+    {
+      "term": "Pessimistic vs optimistic concurrency control",
+      "definition": "Pessimistic waits whenever a conflict is possible; optimistic proceeds and checks for conflicts at commit, aborting if one occurred."
+    },
+    {
+      "term": "Serializable snapshot isolation (SSI)",
+      "definition": "An optimistic serializable algorithm that runs transactions on a snapshot and aborts those that acted on data changed by a concurrently committed transaction."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.07.c1",
+      "type": "basic",
+      "front": "What problem does a transaction take off the application's hands?",
+      "back": "Partial failure: some writes succeeding while others don't. The whole group commits or aborts, and after an abort the app can simply retry.",
+      "keyIdeaId": "ddia-1e.07.k1",
+      "tags": [
+        "transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c2",
+      "type": "basic",
+      "front": "One camp says large systems must drop transactions to scale; another says any serious app needs them. What's the better position?",
+      "back": "Both are exaggerations. Transactions have specific benefits and costs, and some apps gain performance or availability by weakening or skipping them. Decide from the guarantees you actually need.",
+      "keyIdeaId": "ddia-1e.07.k1",
+      "tags": [
+        "transactions"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c3",
+      "type": "basic",
+      "front": "Why does a vendor saying its database is \"ACID compliant\" tell you little?",
+      "back": "Implementations differ, especially in what isolation means, so the label has become mostly marketing. You need to know which anomalies each isolation level actually prevents.",
+      "keyIdeaId": "ddia-1e.07.k1",
+      "tags": [
+        "transactions",
+        "acid",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c4",
+      "type": "basic",
+      "front": "What does BASE mean, and how precise is it?",
+      "back": "Basically available, soft state, eventual consistency. It's even vaguer than ACID; in practice it just means \"not ACID\".",
+      "keyIdeaId": "ddia-1e.07.k1",
+      "tags": [
+        "transactions",
+        "acid",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c5",
+      "type": "basic",
+      "front": "In multithreaded code, \"atomic\" means no other thread sees a half-done operation. What does atomicity mean in ACID instead?",
+      "back": "What happens on a fault partway through several writes: the transaction aborts and the database discards every write it made. Concurrency belongs to isolation, not atomicity.",
+      "keyIdeaId": "ddia-1e.07.k2",
+      "tags": [
+        "transactions",
+        "acid",
+        "atomicity",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c6",
+      "type": "cloze",
+      "front": "The defining feature of ACID atomicity would be better described as {{c1::abortability}}.",
+      "back": "On error, all of the transaction's writes are thrown away, so the app knows nothing changed and can retry without creating duplicates.",
+      "keyIdeaId": "ddia-1e.07.k2",
+      "tags": [
+        "transactions",
+        "atomicity"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c7",
+      "type": "basic",
+      "front": "Without atomicity, a request fails halfway through five writes. Why is retrying risky?",
+      "back": "You don't know which writes took effect, so a retry may apply some of them twice and leave duplicate or wrong data.",
+      "keyIdeaId": "ddia-1e.07.k2",
+      "tags": [
+        "transactions",
+        "atomicity"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c8",
+      "type": "basic",
+      "front": "Your ledger requires credits and debits to balance. Why can't the database guarantee that for you?",
+      "back": "The rule is an invariant of your application. The database only stores what you write; if a transaction writes unbalanced entries, it can't tell. Only some invariants, like foreign keys or uniqueness, can be declared as constraints.",
+      "keyIdeaId": "ddia-1e.07.k3",
+      "tags": [
+        "transactions",
+        "acid",
+        "consistency",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c9",
+      "type": "cloze",
+      "front": "In ACID, atomicity, isolation and durability are things the database provides, but consistency depends on {{c1::the application}}.",
+      "back": "The app relies on atomicity and isolation to preserve its own invariants; the database can't know what \"consistent\" means for your data.",
+      "keyIdeaId": "ddia-1e.07.k3",
+      "tags": [
+        "transactions",
+        "acid",
+        "consistency"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c10",
+      "type": "compare",
+      "front": "ACID consistency vs eventual consistency in replication: what does the word refer to in each?",
+      "back": "In ACID, the application's invariants hold after each transaction. In replication, replicas converge on the same data. The word also shows up in consistent hashing and in CAP (meaning linearizability), all unrelated ideas.",
+      "keyIdeaId": "ddia-1e.07.k3",
+      "tags": [
+        "consistency"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c11",
+      "type": "basic",
+      "front": "What must a database wait for before it can report a transaction as durably committed?",
+      "back": "On one node, the data reaching nonvolatile storage, usually with a write-ahead log for recovery. In a replicated database, the data reaching some number of other nodes.",
+      "keyIdeaId": "ddia-1e.07.k4",
+      "tags": [
+        "transactions",
+        "durability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c12",
+      "type": "compare",
+      "front": "Writing to local disk vs replicating to other nodes: which protects committed data better?",
+      "back": "Neither alone. Disk survives a power cut but data is unreachable while the machine is down; replication stays available but a correlated fault can wipe every in-memory copy. Use disk, replication and backups together.",
+      "keyIdeaId": "ddia-1e.07.k4",
+      "tags": [
+        "durability",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c13",
+      "type": "basic",
+      "front": "Why shouldn't you treat fsync to an SSD as an absolute durability guarantee?",
+      "back": "Drives and their firmware have bugs, SSDs have been shown to break their guarantees on sudden power loss, and data can silently corrupt over time. Treat durability as risk reduction, not certainty.",
+      "keyIdeaId": "ddia-1e.07.k4",
+      "tags": [
+        "durability",
+        "hardware-faults"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c14",
+      "type": "code",
+      "front": "A forum keeps a denormalized count per thread. Without a transaction, what can a reader observe, and what can a crash leave behind?\n\n```sql\nINSERT INTO posts (thread_id, body) VALUES (9, 'hi');\nUPDATE threads SET post_count = post_count + 1\n  WHERE id = 9;\n```",
+      "back": "A reader can see the new post with the old count (missing isolation). A crash between the statements leaves the count permanently wrong (missing atomicity). A transaction makes both writes visible together or not at all.",
+      "keyIdeaId": "ddia-1e.07.k5",
+      "tags": [
+        "transactions",
+        "multi-object",
+        "denormalization"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c15",
+      "type": "basic",
+      "front": "Name situations where single-object writes aren't enough and you want multi-object transactions.",
+      "back": "Keeping foreign key references valid across rows, updating denormalized copies in several documents together, and keeping secondary indexes in step with the records they index.",
+      "keyIdeaId": "ddia-1e.07.k5",
+      "tags": [
+        "transactions",
+        "multi-object"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c16",
+      "type": "basic",
+      "front": "Why do storage engines give atomicity and isolation even for a single-object write, like one large JSON document?",
+      "back": "Otherwise a dropped connection could store a fragment, a crash could splice old and new values, and a reader could see a half-written value. A crash-recovery log handles atomicity and a per-object lock handles isolation.",
+      "keyIdeaId": "ddia-1e.07.k5",
+      "tags": [
+        "transactions",
+        "atomicity"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c17",
+      "type": "cloze",
+      "front": "An operation that writes a value only if it hasn't changed since you read it is called {{c1::compare-and-set}}.",
+      "back": "It prevents lost updates on one object. Vendors sometimes call such operations \"lightweight transactions\", but a transaction normally groups operations across several objects.",
+      "keyIdeaId": "ddia-1e.07.k5",
+      "tags": [
+        "transactions",
+        "lost-updates",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c18",
+      "type": "basic",
+      "front": "A key-value store offers a multi-put that updates several keys in one call. Does that make it transactional?",
+      "back": "Not necessarily. Without transaction semantics, some keys may be written and others fail, leaving a partial update.",
+      "keyIdeaId": "ddia-1e.07.k5",
+      "tags": [
+        "transactions",
+        "multi-object"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c19",
+      "type": "basic",
+      "front": "A transaction commits, but the network drops before the client hears back. The client retries. What happens?",
+      "back": "The work runs twice, unless the application has its own deduplication, such as a unique id per request.",
+      "keyIdeaId": "ddia-1e.07.k6",
+      "tags": [
+        "transactions",
+        "retries"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c20",
+      "type": "code",
+      "front": "What's wrong with this retry loop?\n\n```python\nwhile True:\n    try:\n        with db.transaction():\n            place_order(cart)\n            email.send(receipt)\n        break\n    except DbError:\n        continue\n```",
+      "back": "It retries forever with no backoff, which deepens overload. It retries permanent errors like constraint violations, which will never succeed. And the email is an outside side effect, so it may be sent again on every attempt.",
+      "keyIdeaId": "ddia-1e.07.k6",
+      "tags": [
+        "transactions",
+        "retries"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c21",
+      "type": "basic",
+      "front": "Why is it a shame that many ORMs turn an aborted transaction into an error shown to the user?",
+      "back": "The whole point of an abort is that the work can be safely retried. Throwing away the user's input throws away that benefit.",
+      "keyIdeaId": "ddia-1e.07.k6",
+      "tags": [
+        "transactions",
+        "retries"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c22",
+      "type": "compare",
+      "front": "ACID database vs leaderless datastore: when an error hits partway through a group of writes, what happens to the writes that already succeeded?",
+      "back": "The ACID database abandons the transaction and undoes them. The leaderless store works best-effort and leaves them in place, so recovering is the application's job.",
+      "keyIdeaId": "ddia-1e.07.k6",
+      "tags": [
+        "transactions",
+        "leaderless"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c23",
+      "type": "basic",
+      "front": "Why are concurrency bugs so hard to catch with tests?",
+      "back": "They only appear with unlucky timing, so they're rare and hard to reproduce, and in a big codebase you may not know what else touches the same data.",
+      "keyIdeaId": "ddia-1e.07.k1",
+      "tags": [
+        "isolation",
+        "race-conditions"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c24",
+      "type": "cloze",
+      "front": "Isolation formalized as {{c1::serializability}} means the outcome is as if transactions ran one after another, even though they ran concurrently.",
+      "back": "It's rarely the default because it costs performance, which is why weaker isolation levels are so common.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "isolation",
+        "serializability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c25",
+      "type": "basic",
+      "front": "What are the two guarantees of read committed?",
+      "back": "No dirty reads: you only see committed data. No dirty writes: you only overwrite committed data.",
+      "keyIdeaId": "ddia-1e.07.k7",
+      "tags": [
+        "isolation",
+        "read-committed",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c26",
+      "type": "basic",
+      "front": "Why is it harmful to let a transaction see another transaction's uncommitted writes?",
+      "back": "It might see only some of a multi-object update, and act on that partial state. Worse, the writer may abort, so the reader acted on data that never officially existed.",
+      "keyIdeaId": "ddia-1e.07.k7",
+      "tags": [
+        "isolation",
+        "read-committed",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c27",
+      "type": "basic",
+      "front": "Two buyers purchase the last concert ticket at once. Each transaction updates the ticket's owner and then writes the receipt. With dirty writes allowed, what can go wrong?",
+      "back": "Their writes interleave: one buyer ends up owning the ticket while the receipt goes to the other. Read committed blocks the second writer until the first commits or aborts.",
+      "keyIdeaId": "ddia-1e.07.k7",
+      "tags": [
+        "isolation",
+        "read-committed",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c28",
+      "type": "compare",
+      "front": "Preventing dirty reads with read locks vs by returning the last committed value: which do most databases choose, and why?",
+      "back": "Returning the old committed value. With read locks, one long write transaction would stall every reader of those rows, and slowness in one part of the app would spill into unrelated parts.",
+      "keyIdeaId": "ddia-1e.07.k7",
+      "tags": [
+        "isolation",
+        "read-committed",
+        "locking"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c29",
+      "type": "basic",
+      "front": "Does read committed stop two clients' concurrent counter increments from losing one of them?",
+      "back": "No. The second write happens after the first commits, so it isn't a dirty write; it simply overwrites the first increment. That's a lost update, which needs other protection.",
+      "keyIdeaId": "ddia-1e.07.k7",
+      "tags": [
+        "isolation",
+        "read-committed",
+        "lost-updates"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c30",
+      "type": "basic",
+      "front": "Stock moves between two warehouses in one transaction. A report reading under read committed shows total inventory dropped. How?",
+      "back": "It read the source warehouse after the transfer committed and the destination before it did. Each value was committed when read, so read committed allows it. This is read skew.",
+      "keyIdeaId": "ddia-1e.07.k8",
+      "tags": [
+        "isolation",
+        "read-skew",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c31",
+      "type": "basic",
+      "front": "Read skew in a user-facing page usually vanishes on refresh. When is it a lasting problem?",
+      "back": "Backups, which copy for hours while writes continue, so a restore makes the inconsistency permanent. And analytic queries or integrity checks, which give nonsense if they see the data at different moments.",
+      "keyIdeaId": "ddia-1e.07.k8",
+      "tags": [
+        "isolation",
+        "read-skew",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c32",
+      "type": "cloze",
+      "front": "Under {{c1::snapshot isolation}}, a transaction sees all data committed as of its start, no matter what commits afterward.",
+      "back": "It's the usual fix for read skew and a boon for long read-only work like backups and analytics.",
+      "keyIdeaId": "ddia-1e.07.k8",
+      "tags": [
+        "isolation",
+        "snapshot-isolation",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c33",
+      "type": "basic",
+      "front": "What is the performance principle at the heart of snapshot isolation?",
+      "back": "Readers never block writers, and writers never block readers. Writers still lock against each other to prevent dirty writes, but reads take no locks.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "mvcc"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c34",
+      "type": "cloze",
+      "front": "Keeping several committed versions of each object side by side, so transactions can see different points in time, is called {{c1::multi-version concurrency control}}.",
+      "back": "Read committed only needs two versions (committed and in-progress); snapshot isolation may need many, one per point in time an open transaction can see.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "mvcc",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c35",
+      "type": "code",
+      "front": "In an MVCC store, each row version records the transaction that created it and the one that deleted it. Which versions should a reader see?\n\n```python\ndef visible(row, me):\n    return (committed_before(row.created_by, me.start)\n            and not (row.deleted_by and\n                     committed_before(row.deleted_by, me.start)))\n```",
+      "back": "Versions whose creator had committed when the reader started, and that weren't deleted by a transaction that had committed by then. Writes from transactions still running at that moment, aborted, or started later are ignored.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "mvcc"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c36",
+      "type": "cloze",
+      "front": "An MVCC database turns an UPDATE into {{c1::marking the old version deleted and creating a new version}}.",
+      "back": "Old versions stay readable by older snapshots; garbage collection removes them once no transaction can still see them.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "mvcc"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c37",
+      "type": "compare",
+      "front": "Read committed vs snapshot isolation on the same MVCC engine: what's the difference in when snapshots are taken?",
+      "back": "Read committed typically takes a fresh snapshot for each query; snapshot isolation uses one snapshot for the whole transaction.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "read-committed",
+        "mvcc"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c38",
+      "type": "basic",
+      "front": "How does an append-only (copy-on-write) B-tree provide snapshots without filtering by transaction id?",
+      "back": "A write copies the changed pages and their parents up to a new root, never touching existing pages. Each root is an immutable snapshot of the database; background compaction reclaims old pages.",
+      "keyIdeaId": "ddia-1e.07.k9",
+      "tags": [
+        "snapshot-isolation",
+        "b-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c39",
+      "type": "basic",
+      "front": "Two databases both offer \"repeatable read\". Why can't you assume they protect against the same anomalies?",
+      "back": "The SQL standard was written before snapshot isolation existed and its definitions are ambiguous. Some engines map it to snapshot isolation, some add lost-update detection and some don't, and one uses the name for serializability.",
+      "keyIdeaId": "ddia-1e.07.k10",
+      "tags": [
+        "isolation",
+        "snapshot-isolation",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c40",
+      "type": "basic",
+      "front": "Can you trust an isolation level called \"serializable\" to be serializable?",
+      "back": "Not without checking. Oracle's \"serializable\" level, for example, is really snapshot isolation, which still allows write skew.",
+      "keyIdeaId": "ddia-1e.07.k10",
+      "tags": [
+        "isolation",
+        "serializability"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c41",
+      "type": "code",
+      "front": "Two requests run this concurrently for the same page. What can happen?\n\n```python\nrow = db.query_one(\"SELECT views FROM pages WHERE id = %s\", pid)\ndb.execute(\"UPDATE pages SET views = %s WHERE id = %s\",\n           row.views + 1, pid)\n```",
+      "back": "Both read the same value and both write value + 1, so one increment is lost. Use an atomic update instead: SET views = views + 1.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "race-conditions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c42",
+      "type": "cloze",
+      "front": "The lost update problem arises from concurrent {{c1::read-modify-write cycles}}, where the second write doesn't include the first one's change.",
+      "back": "Examples: incrementing a balance, appending to a list inside a JSON document, or two people each saving a full copy of the same shared document.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c43",
+      "type": "basic",
+      "front": "When atomic write operations fit, why are they usually the best fix for lost updates?",
+      "back": "The database does the read and write together, under an exclusive lock or on a single thread, so app code can't introduce a race. The catch: ORMs make it easy to write a read-modify-write in code by accident.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c44",
+      "type": "code",
+      "front": "Why is the FOR UPDATE here, and what's the risk of this approach in general?\n\n```sql\nBEGIN;\nSELECT seats_left FROM flights WHERE id = 77 FOR UPDATE;\n-- app checks fare rules, then:\nUPDATE flights SET seats_left = seats_left - 2 WHERE id = 77;\nCOMMIT;\n```",
+      "back": "It locks the row so no other transaction can read-modify-write it until commit, which matters when the check involves app logic an atomic update can't express. The risk is forgetting the lock somewhere and reintroducing the race.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "locking",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c45",
+      "type": "compare",
+      "front": "Explicit locks vs automatic lost-update detection: which is less error-prone, and why?",
+      "back": "Automatic detection. The database spots the lost update under snapshot isolation and aborts one transaction, so it works even when a developer forgets a lock. Not every engine offers it (MySQL/InnoDB's repeatable read doesn't).",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c46",
+      "type": "code",
+      "front": "This tries to save an edit only if nobody else changed the page. When might it fail to prevent a lost update?\n\n```sql\nUPDATE docs SET body = :new\n  WHERE id = 5 AND body = :what_i_read;\n```",
+      "back": "If the database evaluates the WHERE clause against an old snapshot, the condition can still match while another write is happening. Check that your database's compare-and-set is safe, and check that the update actually took effect before assuming success.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "lost-updates",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c47",
+      "type": "basic",
+      "front": "In a multi-leader or leaderless database, why don't locks or compare-and-set prevent lost updates?",
+      "back": "They assume one up-to-date copy of the data. Here several replicas accept writes concurrently and sync asynchronously, so no single node can make the check for everyone.",
+      "keyIdeaId": "ddia-1e.07.k12",
+      "tags": [
+        "lost-updates",
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c48",
+      "type": "cloze",
+      "front": "Atomic operations work well across replicas when they are {{c1::commutative}}, so replicas can apply them in different orders and still agree.",
+      "back": "Incrementing a counter or adding to a set are examples; Riak's datatypes merge concurrent updates this way so none are lost. Last write wins, by contrast, drops updates.",
+      "keyIdeaId": "ddia-1e.07.k12",
+      "tags": [
+        "lost-updates",
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c49",
+      "type": "basic",
+      "front": "A support team must always have at least one engineer on pager. Two engineers, both on duty, take themselves off at the same moment under snapshot isolation. What happens?",
+      "back": "Each transaction sees two engineers on duty, so each updates its own row. Both commit and nobody is left on pager. It's not a dirty write or a lost update, since the two wrote different rows.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "write-skew",
+        "snapshot-isolation",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c50",
+      "type": "basic",
+      "front": "How is write skew a generalization of the lost update?",
+      "back": "In both, two transactions read the same data and then write based on what they read. Writing the same object gives a lost update; writing different objects gives write skew.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "write-skew",
+        "lost-updates"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c51",
+      "type": "basic",
+      "front": "Why don't single-object atomic operations or automatic lost-update detection prevent write skew?",
+      "back": "Write skew spans several objects, and no single object is overwritten. Common snapshot isolation implementations don't detect it; only true serializable isolation does automatically.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "write-skew",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c52",
+      "type": "code",
+      "front": "You can't use serializable isolation. How does this make the pager example safe?\n\n```sql\nBEGIN;\nSELECT * FROM pager_duty\n  WHERE week = 12 AND on_duty FOR UPDATE;\n-- if count >= 2:\nUPDATE pager_duty SET on_duty = false\n  WHERE week = 12 AND engineer = 'kim';\nCOMMIT;\n```",
+      "back": "FOR UPDATE locks every row the check depends on, so the second engineer's transaction waits until the first commits and then sees only one on duty. It works because the rows being checked already exist.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "write-skew",
+        "locking"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c53",
+      "type": "basic",
+      "front": "What three-step pattern do write-skew bugs share?",
+      "back": "A query checks a condition, the app decides based on the result, and then it writes, and that write changes the result the check would now give. Concurrent transactions each act on a premise the other made false.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "write-skew",
+        "race-conditions"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c54",
+      "type": "code",
+      "front": "This books a tennis court. Why does SELECT ... FOR UPDATE not make it safe under snapshot isolation?\n\n```sql\nBEGIN;\nSELECT count(*) FROM court_bookings\n  WHERE court = 3 AND starts < :end AND ends > :start;\n-- if 0:\nINSERT INTO court_bookings (court, starts, ends)\n  VALUES (3, :start, :end);\nCOMMIT;\n```",
+      "back": "The check looks for rows that don't exist yet, so there's nothing to lock. Two concurrent bookings each see zero and both insert. This is a phantom causing write skew.",
+      "keyIdeaId": "ddia-1e.07.k14",
+      "tags": [
+        "write-skew",
+        "phantoms"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c55",
+      "type": "cloze",
+      "front": "When a write in one transaction changes which rows match another transaction's search condition, that write is called a {{c1::phantom}}.",
+      "back": "For read-only queries, snapshot isolation already hides phantoms. In transactions that read and then write, they lead to hard-to-spot write skew.",
+      "keyIdeaId": "ddia-1e.07.k14",
+      "tags": [
+        "phantoms",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c56",
+      "type": "basic",
+      "front": "Two people sign up with the same username at once. Which write-skew case is this, and what's the simple fix?",
+      "back": "A check for the absence of a row followed by an insert. A unique constraint fixes it: the second insert violates the constraint and aborts.",
+      "keyIdeaId": "ddia-1e.07.k14",
+      "tags": [
+        "write-skew",
+        "phantoms",
+        "constraints"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c57",
+      "type": "basic",
+      "front": "How would you materialize conflicts for court bookings, and why is it a last resort?",
+      "back": "Pre-create a row per court per time slot purely to be locked, and lock the relevant slots before checking and inserting. It's hard to get right and leaks concurrency control into the data model; serializable isolation is usually better.",
+      "keyIdeaId": "ddia-1e.07.k14",
+      "tags": [
+        "phantoms",
+        "locking",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c58",
+      "type": "basic",
+      "front": "Running transactions one at a time on one thread was dismissed for decades. What two changes made it practical?",
+      "back": "RAM got cheap enough to keep the active dataset in memory, so transactions don't wait on disk. And OLTP transactions turned out to be short, while long analytic reads can run on a snapshot outside the serial loop.",
+      "keyIdeaId": "ddia-1e.07.k15",
+      "tags": [
+        "serializability",
+        "serial-execution"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c59",
+      "type": "compare",
+      "front": "Interactive transactions vs stored procedures: which does a single-threaded serial database require, and why?",
+      "back": "Stored procedures. With interactive transactions the one thread would sit idle during every network round trip to the app. Submitting the whole transaction up front lets it run straight through in memory.",
+      "keyIdeaId": "ddia-1e.07.k15",
+      "tags": [
+        "serial-execution",
+        "stored-procedures",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c60",
+      "type": "basic",
+      "front": "Why did stored procedures get a bad reputation, and what has changed?",
+      "back": "Vendor-specific, dated languages; code that's hard to debug, version, test and monitor; and a bad procedure can hurt a database shared by many app servers. Newer systems write them in general-purpose languages.",
+      "keyIdeaId": "ddia-1e.07.k15",
+      "tags": [
+        "stored-procedures"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c61",
+      "type": "basic",
+      "front": "How can a serial-execution database scale past one CPU core, and where does that stop working?",
+      "back": "Partition the data so each transaction touches one partition, and give each partition its own thread. Transactions spanning partitions need lock-step coordination and are orders of magnitude slower.",
+      "keyIdeaId": "ddia-1e.07.k15",
+      "tags": [
+        "serial-execution",
+        "partitioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c62",
+      "type": "cloze",
+      "front": "In a serial-execution database, a single {{c1::slow transaction}} stalls all transaction processing.",
+      "back": "So every transaction must be short and touch only in-memory data; reaching for data on disk has the same stalling effect.",
+      "keyIdeaId": "ddia-1e.07.k15",
+      "tags": [
+        "serial-execution"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c63",
+      "type": "basic",
+      "front": "In two-phase locking, what are the two phases?",
+      "back": "While the transaction runs, it acquires locks (and may upgrade shared to exclusive). At commit or abort, it releases them all. No lock is released early.",
+      "keyIdeaId": "ddia-1e.07.k16",
+      "tags": [
+        "serializability",
+        "two-phase-locking",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c64",
+      "type": "compare",
+      "front": "Snapshot isolation vs two-phase locking: which blocks a reader of a row another transaction is writing?",
+      "back": "Two-phase locking: readers and writers block each other both ways. Snapshot isolation lets the reader see the old committed version without waiting. 2PL pays this cost to prevent every race, including write skew.",
+      "keyIdeaId": "ddia-1e.07.k16",
+      "tags": [
+        "two-phase-locking",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c65",
+      "type": "cloze",
+      "front": "Under 2PL, reading an object requires a {{c1::shared}} lock, which many readers can hold at once, while writing needs an exclusive lock that no one else may hold.",
+      "back": "Locks are held until the transaction ends, so a writer waits for all readers to finish and vice versa.",
+      "keyIdeaId": "ddia-1e.07.k16",
+      "tags": [
+        "two-phase-locking",
+        "locking",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c66",
+      "type": "basic",
+      "front": "Why does two-phase locking give unstable, high tail latency?",
+      "back": "Conflicting transactions wait for each other with no limit on how long, queues form behind hot objects, and one slow or lock-heavy transaction can stall the rest. Deadlocks, more frequent than under weaker levels, force aborted work to be redone.",
+      "keyIdeaId": "ddia-1e.07.k16",
+      "tags": [
+        "two-phase-locking",
+        "tail-latency"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c67",
+      "type": "cloze",
+      "front": "When two transactions each wait for a lock the other holds, it's a {{c1::deadlock}}, which the database resolves by aborting one of them.",
+      "back": "The aborted transaction has to be retried by the application. Deadlocks are much more common under 2PL than under lock-based read committed.",
+      "keyIdeaId": "ddia-1e.07.k16",
+      "tags": [
+        "two-phase-locking",
+        "locking",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c68",
+      "type": "basic",
+      "front": "How does a predicate lock stop phantoms that a row lock can't?",
+      "back": "It locks a search condition, not specific rows, so it covers rows that don't exist yet. Any insert, update or delete whose old or new value matches the condition must wait.",
+      "keyIdeaId": "ddia-1e.07.k17",
+      "tags": [
+        "two-phase-locking",
+        "phantoms",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c69",
+      "type": "compare",
+      "front": "Predicate locks vs index-range locks: which do real 2PL databases use, and why is the substitute safe?",
+      "back": "Index-range (next-key) locks, because checking many predicate locks is slow. Locking a range in an index covers a superset of the condition, such as all bookings for court 3, so any conflicting write still hits the lock.",
+      "keyIdeaId": "ddia-1e.07.k17",
+      "tags": [
+        "two-phase-locking",
+        "phantoms",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c70",
+      "type": "basic",
+      "front": "With index-range locking, what does the database do if no suitable index exists for the query's condition?",
+      "back": "It falls back to a shared lock on the whole table. That's safe but blocks every other writer to the table.",
+      "keyIdeaId": "ddia-1e.07.k17",
+      "tags": [
+        "two-phase-locking",
+        "phantoms"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c71",
+      "type": "compare",
+      "front": "Pessimistic vs optimistic concurrency control: which suits a system with spare capacity and little contention, and which a hot, overloaded one?",
+      "back": "Optimistic tends to win with low contention and spare capacity. Under high contention many transactions abort and retry, and near peak throughput those retries make things worse, which favours pessimistic waiting.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "serializability",
+        "concurrency-control",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c72",
+      "type": "cloze",
+      "front": "Serial execution is the extreme of {{c1::pessimistic}} concurrency control: effectively an exclusive lock on the whole database or partition for each transaction.",
+      "back": "It makes up for it by keeping every transaction very fast, so the \"lock\" is held only briefly.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "concurrency-control",
+        "serial-execution"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c73",
+      "type": "basic",
+      "front": "In serializable snapshot isolation, what does the database assume about a query's result, and why?",
+      "back": "That any later change to it may invalidate the transaction's writes. The database can't see how app logic uses the result, so it treats the result as the premise for every write that follows.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "serializability",
+        "ssi"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c74",
+      "type": "basic",
+      "front": "What two situations does SSI watch for to detect a stale premise?",
+      "back": "Reading a snapshot that ignored another transaction's uncommitted write, which then commits. And a write by another transaction to data this one already read.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "ssi",
+        "mvcc"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c75",
+      "type": "basic",
+      "front": "SSI notices that a transaction read a value another transaction is changing. Why does it wait until commit to decide on an abort?",
+      "back": "The reader might be read-only, which can't cause write skew, and the writer might still abort. Waiting avoids needless aborts and keeps long read-only snapshot queries working.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "ssi"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c76",
+      "type": "cloze",
+      "front": "SSI records which transactions read an index range, but unlike a 2PL lock, a later write to that range {{c1::only flags those readers as possibly stale}} instead of blocking.",
+      "back": "Of two conflicting transactions, the first to commit succeeds; the other is aborted when it tries to commit.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "ssi"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c77",
+      "type": "compare",
+      "front": "SSI vs two-phase locking for a read-heavy workload: which and why?",
+      "back": "SSI. Readers take no locks and never wait for writers, so latency is far more predictable. It needs read-write transactions to stay short, since long ones are likely to abort.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "ssi",
+        "two-phase-locking"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c78",
+      "type": "basic",
+      "front": "What's the trade-off in how finely SSI tracks each transaction's reads and writes?",
+      "back": "Fine-grained tracking aborts only the transactions that truly conflict but costs more bookkeeping. Coarse tracking is cheaper but aborts more transactions than necessary.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "ssi"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c79",
+      "type": "basic",
+      "front": "What is a race condition?",
+      "back": "A bug whose outcome depends on the timing of concurrent operations on the same data, like two increments where one is lost.",
+      "keyIdeaId": "ddia-1e.07.k11",
+      "tags": [
+        "race-conditions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c80",
+      "type": "basic",
+      "front": "What is isolation, in the ACID sense?",
+      "back": "Concurrently running transactions don't interfere with each other; for example, another transaction sees all of a transaction's writes or none of them.",
+      "keyIdeaId": "ddia-1e.07.k13",
+      "tags": [
+        "isolation",
+        "acid",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.07.c81",
+      "type": "basic",
+      "front": "What is serializable snapshot isolation (SSI)?",
+      "back": "An optimistic serializable algorithm: transactions read from a snapshot without blocking, and at commit the database aborts any transaction that acted on data a concurrently committed transaction changed.",
+      "keyIdeaId": "ddia-1e.07.k18",
+      "tags": [
+        "serializability",
+        "ssi",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.07.q1",
+      "type": "mcq",
+      "question": "A transaction fails halfway through after writing three of five rows. What does ACID atomicity guarantee?",
+      "options": [
+        "Other transactions never saw the three rows",
+        "The three rows are discarded, so the transaction can be retried safely",
+        "The remaining two rows will be written once the fault clears",
+        "The application's invariants still hold"
+      ],
+      "answer": "The three rows are discarded, so the transaction can be retried safely",
+      "explanation": "Atomicity is about faults: the database undoes a failed transaction's writes. What others saw is isolation; invariants are the application's job (consistency)."
+    },
+    {
+      "id": "ddia-1e.07.q2",
+      "type": "short",
+      "question": "Why is it a mistake to assume that using a well-known \"ACID\" relational database protects your money-handling code from concurrency bugs?",
+      "answer": "Many such databases default to weak isolation, like read committed or snapshot isolation, which still allows anomalies such as lost updates and write skew. Unless you use serializable isolation or add explicit safeguards, those races can still corrupt data.",
+      "explanation": "The label says little; what matters is which anomalies the isolation level you actually run prevents."
+    },
+    {
+      "id": "ddia-1e.07.q3",
+      "type": "mcq",
+      "question": "A nightly backup runs for hours while writes continue. Which isolation level keeps the backup internally consistent while letting writes proceed?",
+      "options": [
+        "Read uncommitted",
+        "Read committed",
+        "Snapshot isolation",
+        "None: the database must be locked"
+      ],
+      "answer": "Snapshot isolation",
+      "explanation": "Read committed allows read skew, so parts of the backup would reflect different moments. Snapshot isolation reads everything as of one point in time, and with MVCC it doesn't block writers."
+    },
+    {
+      "id": "ddia-1e.07.q4",
+      "type": "mcq",
+      "question": "Two users concurrently add a tag to the same JSON document by reading it, appending in app code, and writing it back. Which anomaly is this, and which fix fits best?",
+      "options": [
+        "Dirty read; switch to read committed",
+        "Lost update; use the database's atomic in-document update",
+        "Write skew; add a unique constraint",
+        "Phantom; use an index-range lock"
+      ],
+      "answer": "Lost update; use the database's atomic in-document update",
+      "explanation": "Concurrent read-modify-write on one object loses one change. An atomic operation does the modification inside the database, so there's no window for the race."
+    },
+    {
+      "id": "ddia-1e.07.q5",
+      "type": "short",
+      "question": "Explain why write skew isn't prevented by snapshot isolation, using any example where two transactions each check a rule and then write.",
+      "answer": "Each transaction reads from its own snapshot, sees that the rule is satisfied, and writes a different row, so there's no write-write conflict to detect. Once both commit, the rule is broken; for example, two on-duty engineers both leave the rotation and nobody is left.",
+      "explanation": "The writes don't overlap, only the premises do. Only serializable isolation, or locking the rows the check depends on, prevents it."
+    },
+    {
+      "id": "ddia-1e.07.q6",
+      "type": "mcq",
+      "question": "Why doesn't SELECT ... FOR UPDATE prevent double-booking when the check is \"no existing booking overlaps this time\"?",
+      "options": [
+        "FOR UPDATE only works under serializable isolation",
+        "The check returns no rows, so there is nothing to lock",
+        "FOR UPDATE locks the whole table, causing deadlock",
+        "Bookings are stored in different partitions"
+      ],
+      "answer": "The check returns no rows, so there is nothing to lock",
+      "explanation": "This is a phantom: the conflicting row doesn't exist until the other transaction inserts it. Predicate or index-range locks, materialized conflicts or serializable isolation are needed."
+    },
+    {
+      "id": "ddia-1e.07.q7",
+      "type": "short",
+      "question": "What conditions must hold for executing transactions serially on a single thread to perform well?",
+      "answer": "Transactions must be short and fast, usually as stored procedures with no network round trips; the active data must fit in memory; and write throughput must fit on one core, or the data must partition so transactions rarely cross partitions.",
+      "explanation": "Any slow transaction stalls everything, and cross-partition transactions need costly coordination."
+    },
+    {
+      "id": "ddia-1e.07.q8",
+      "type": "mcq",
+      "question": "What is the main reason two-phase locking is not the default isolation in most databases?",
+      "options": [
+        "It doesn't prevent write skew",
+        "It only works on a single CPU core",
+        "Readers and writers block each other, hurting throughput and tail latency",
+        "It requires all data to fit in memory"
+      ],
+      "answer": "Readers and writers block each other, hurting throughput and tail latency",
+      "explanation": "2PL is fully serializable, but blocking, lock queues and deadlocks make it slow and its latency unpredictable under contention."
+    },
+    {
+      "id": "ddia-1e.07.q9",
+      "type": "short",
+      "question": "How does serializable snapshot isolation differ from two-phase locking in how it handles a potential conflict, and when does that choice backfire?",
+      "answer": "2PL blocks a transaction as soon as a conflict is possible (pessimistic). SSI lets transactions run on a snapshot and checks at commit whether a premise went stale, aborting if so (optimistic). It backfires under high contention, where many aborts and retries waste capacity.",
+      "explanation": "With spare capacity and low contention, optimistic control usually performs better and gives more predictable latency."
+    },
+    {
+      "id": "ddia-1e.07.q10",
+      "type": "mcq",
+      "question": "Which approach prevents lost updates in a leaderless database where several replicas accept writes concurrently?",
+      "options": [
+        "SELECT ... FOR UPDATE on the key",
+        "A compare-and-set on the key",
+        "Commutative operations or merging siblings",
+        "Last write wins"
+      ],
+      "answer": "Commutative operations or merging siblings",
+      "explanation": "Locks and compare-and-set assume a single up-to-date copy, which doesn't exist here. Last write wins discards concurrent updates."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, find a check-then-write sequence (a balance check, a uniqueness check, a capacity check). Under your database's default isolation level, can two concurrent requests both pass the check? How would you fix it?",
+    "What isolation level does your main database actually run at, and what does its documentation say that level prevents? Which anomalies from this chapter would still get through?",
+    "Look at a place where your code retries a failed database operation. What happens if the first attempt actually committed, if the error is permanent, or if the operation sends an email or calls another service?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.07.t1",
+      "title": "What each isolation level prevents",
+      "columns": [
+        "Dirty reads and writes",
+        "Read skew",
+        "Lost updates",
+        "Write skew and phantoms"
+      ],
+      "rows": [
+        {
+          "label": "Read committed",
+          "cells": [
+            "Prevented",
+            "Allowed",
+            "Allowed",
+            "Allowed"
+          ]
+        },
+        {
+          "label": "Snapshot isolation",
+          "cells": [
+            "Prevented",
+            "Prevented",
+            "Detected by some engines, else lock manually",
+            "Allowed in read-write transactions"
+          ]
+        },
+        {
+          "label": "Serializable",
+          "cells": [
+            "Prevented",
+            "Prevented",
+            "Prevented",
+            "Prevented"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddia-1e.07.t2",
+      "title": "Ways to implement serializability",
+      "columns": [
+        "How conflicts are handled",
+        "Main limit",
+        "Fits best when"
+      ],
+      "rows": [
+        {
+          "label": "Serial execution",
+          "cells": [
+            "No concurrency at all",
+            "One core per partition",
+            "Short stored procedures over in-memory data"
+          ]
+        },
+        {
+          "label": "Two-phase locking",
+          "cells": [
+            "Block until safe (pessimistic)",
+            "Throughput, deadlocks, unstable latency",
+            "Correctness matters more than speed"
+          ]
+        },
+        {
+          "label": "Serializable snapshot isolation",
+          "cells": [
+            "Run, then abort at commit if stale (optimistic)",
+            "Abort rate under contention",
+            "Low contention, read-heavy, short writes"
+          ]
+        }
+      ]
+    }
+  ]
+}

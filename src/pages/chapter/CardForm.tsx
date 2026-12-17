@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Markdown } from '../../components/Markdown'
-import { clozeBack, clozeFront } from '../../lib/cloze'
+import { CARD_TYPE_LABEL, clozeBack, clozeFront } from '../../lib/cloze'
 import type { CardType } from '../../db'
 
 export interface CardDraft {
@@ -9,12 +9,7 @@ export interface CardDraft {
   back: string
 }
 
-const TYPES: { value: CardType; label: string }[] = [
-  { value: 'basic', label: 'Basic' },
-  { value: 'cloze', label: 'Cloze' },
-  { value: 'code', label: 'Code' },
-  { value: 'compare', label: 'Compare' },
-]
+const TYPES = (['basic', 'cloze', 'code', 'compare'] as const satisfies readonly CardType[]).map((value) => ({ value, label: CARD_TYPE_LABEL[value] }))
 
 /** Small card editor used by "Make card" on a Q&A pair and by the Cards tab. Saves only on submit. */
 export function CardForm({
@@ -56,7 +51,7 @@ export function CardForm({
         </select>
       </label>
       <label className="field">
-        <span className="small muted">Front{c.type === 'cloze' ? ' (wrap the hidden part like {{c1::this}})' : ''}</span>
+        <span className="small muted">Front{c.type === 'cloze' ? ' (wrap the part to hide like {{c1::this}}; it shows as a blank)' : ''}</span>
         <textarea rows={2} value={c.front} autoFocus onChange={(e) => setC({ ...c, front: e.target.value })} />
       </label>
       <label className="field">

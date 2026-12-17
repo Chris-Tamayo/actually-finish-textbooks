@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppDB, db, useDb } from './db'
 import { addDays, toDay } from './lib/dates'
 import { Rating } from './lib/srs'
 import * as store from './store'
+
+// Store tests use their own cards only, so they don't change as book content packs grow.
+vi.mock('./content', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./content')>()),
+  deckCards: () => [],
+  chapterContent: () => undefined,
+}))
 
 let n = 0
 beforeEach(() => {

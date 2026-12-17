@@ -1,0 +1,1141 @@
+{
+  "chapterId": "08",
+  "weight": "core",
+  "preview": "Code on one computer either works or fails, but a system spread over a network can be half-broken in ways that are hard to even detect. This chapter is a tour of what can go wrong between machines: networks, clocks and paused processes. Its goal is a realistic mental model of a distributed system, so you know which assumptions are safe before trying to build anything reliable on top.",
+  "summary": "Earlier chapters were still too optimistic about faults; this one assumes anything that can go wrong will. On a single computer, healthy software either works or crashes outright. Across a network, some parts break while others keep running, and the breakage is nondeterministic. These partial failures are what make distributed systems hard. A supercomputer can stop a whole job and restart it from a checkpoint, but an online service has to keep serving through faults, so fault tolerance must live in the software.\n\nNetworks: in an asynchronous packet network a request or its reply can be lost or delayed without limit, and silence tells you nothing about which happened. Timeouts are the only practical detector, and every setting trades slow detection against wrongly declaring a slow node dead, which can repeat work or cascade under load. Most delay variance comes from queueing, the price of sharing bandwidth dynamically instead of reserving circuits.\n\nClocks: time-of-day clocks drift, get reset, and can jump backward; monotonic clocks suit durations on one machine but mean nothing across machines. A bad clock rarely crashes anything; it silently loses data, for example when last write wins orders writes by timestamp. A reading is really an interval, which Spanner exposes and deliberately waits out.\n\nPauses: a process can stop for a long time at any point (GC, VM suspension, swapping) and resume without noticing, so a node that checked its lease may act after losing it.\n\nSo no node can trust its own view. Decisions go to a majority quorum, resources guard themselves with fencing tokens, and algorithms are reasoned about in a system model, usually partially synchronous with crash-recovery, where safety properties must always hold and liveness properties may wait.",
+  "preReadingQuestions": [
+    "You send a request to another server and hear nothing back. What can you actually conclude?",
+    "Why can't a datacenter network promise a maximum delay the way the old telephone network could?",
+    "If two servers each stamp a write with their current time, how can the later write end up losing?",
+    "A node checks that it still holds a lock, then writes. What could make that unsafe?",
+    "How can a group of machines make a decision when none of them can be sure what is really going on?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.08.k1",
+      "text": "Distributed systems suffer partial failures: some components break in unpredictable ways while others keep working, and the same operation may succeed or fail nondeterministically."
+    },
+    {
+      "id": "ddia-1e.08.k2",
+      "text": "Online services can't handle faults the way supercomputers do (stop everything and restart from a checkpoint), so they must tolerate partial failure in software, building a reliable whole from unreliable parts."
+    },
+    {
+      "id": "ddia-1e.08.k3",
+      "text": "In an asynchronous network a missing response can't tell you whether the request was lost, the node failed, or the reply was lost, and even after a timeout you don't know whether the request was processed."
+    },
+    {
+      "id": "ddia-1e.08.k4",
+      "text": "Network faults happen even inside well-run datacenters, so you must know and test how your software reacts to them, though handling them can be as simple as showing an error."
+    },
+    {
+      "id": "ddia-1e.08.k5",
+      "text": "Timeouts are the only dependable failure detector, and their length trades slow detection against falsely declaring slow nodes dead, which can repeat actions and cascade under load."
+    },
+    {
+      "id": "ddia-1e.08.k6",
+      "text": "Network delay varies mostly because of queueing, so timeouts should be chosen from measured round-trip distributions or adapt automatically to observed jitter."
+    },
+    {
+      "id": "ddia-1e.08.k7",
+      "text": "Packet-switched networks have unbounded delay because they share bandwidth dynamically to suit bursty traffic; bounded delay is possible but costs utilization, so variable delay is a cost/benefit choice."
+    },
+    {
+      "id": "ddia-1e.08.k8",
+      "text": "Time-of-day clocks can jump backward and are unfit for measuring durations, while monotonic clocks measure elapsed time on one machine but can't be compared across machines."
+    },
+    {
+      "id": "ddia-1e.08.k9",
+      "text": "Clock synchronization is imprecise and its failures go unnoticed, causing silent data loss rather than crashes, so systems that rely on synchronized clocks must monitor clock offsets."
+    },
+    {
+      "id": "ddia-1e.08.k10",
+      "text": "Ordering writes across nodes by time-of-day timestamps, as last write wins does, can silently discard causally later writes; logical clocks are the safer way to order events."
+    },
+    {
+      "id": "ddia-1e.08.k11",
+      "text": "A clock reading is really a confidence interval; Spanner exposes that interval and waits it out before committing so that transaction timestamps respect causality."
+    },
+    {
+      "id": "ddia-1e.08.k12",
+      "text": "A process can be paused for an arbitrary time at any point (GC, VM suspension, swapping, I/O) and resume without noticing, so checking a lease and then acting on it is unsafe."
+    },
+    {
+      "id": "ddia-1e.08.k13",
+      "text": "Hard real-time guarantees are achievable but expensive and lower throughput, so server systems instead accept pauses and reduce the impact of GC."
+    },
+    {
+      "id": "ddia-1e.08.k14",
+      "text": "A node can't trust its own judgment of its status, so distributed systems make decisions such as declaring a node dead by majority quorum, of which there can only be one."
+    },
+    {
+      "id": "ddia-1e.08.k15",
+      "text": "A node that believes it holds a lock or lease may be wrong, so the protected resource should check monotonically increasing fencing tokens and reject writes from stale holders."
+    },
+    {
+      "id": "ddia-1e.08.k16",
+      "text": "Byzantine fault tolerance (surviving nodes that lie) matters for aerospace and mutually untrusting parties, but inside one organization's datacenter nodes are assumed honest, with cheap checks against accidental corruption."
+    },
+    {
+      "id": "ddia-1e.08.k17",
+      "text": "System models make timing assumptions (synchronous, partially synchronous, asynchronous) and failure assumptions (crash-stop, crash-recovery, Byzantine); partially synchronous with crash-recovery best fits real systems."
+    },
+    {
+      "id": "ddia-1e.08.k18",
+      "text": "Algorithm correctness is stated as safety properties, which must always hold and whose violations are permanent, and liveness properties, which may be conditional on things like a majority being up."
+    },
+    {
+      "id": "ddia-1e.08.k19",
+      "text": "A system model is a simplification: real implementations must still cope with things it assumes impossible, so proofs and testing are both needed."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Partial failure",
+      "definition": "Some parts of a distributed system are broken while others work, in ways that are nondeterministic."
+    },
+    {
+      "term": "Asynchronous packet network",
+      "definition": "A network, like Ethernet or the internet, that gives no guarantee about when or whether a packet will arrive."
+    },
+    {
+      "term": "Network partition (netsplit)",
+      "definition": "Part of the network cut off from the rest by a fault; often just called a network fault, to avoid confusion with data partitions."
+    },
+    {
+      "term": "Cascading failure",
+      "definition": "Load moved off a node wrongly declared dead overloads the others, so more nodes get declared dead in turn."
+    },
+    {
+      "term": "Network congestion",
+      "definition": "Packets queueing at a busy link or switch; if the queue fills, packets are dropped and must be resent."
+    },
+    {
+      "term": "Noisy neighbor",
+      "definition": "Another tenant on shared cloud hardware whose heavy usage makes your delays unpredictable."
+    },
+    {
+      "term": "Phi Accrual failure detector",
+      "definition": "A failure detector that adjusts its suspicion of a node from the observed distribution of response times instead of a fixed timeout."
+    },
+    {
+      "term": "Circuit switching vs packet switching",
+      "definition": "Reserving fixed bandwidth along a route for a connection, vs sending packets that opportunistically share whatever bandwidth is free."
+    },
+    {
+      "term": "Bounded delay",
+      "definition": "A guaranteed maximum end-to-end latency, possible when nothing queues because capacity is reserved."
+    },
+    {
+      "term": "Time-of-day clock vs monotonic clock",
+      "definition": "A clock giving the calendar date and time, which can jump, vs a clock that only moves forward and is meant for measuring durations."
+    },
+    {
+      "term": "Clock drift",
+      "definition": "A quartz clock running faster or slower than it should, varying with temperature."
+    },
+    {
+      "term": "Logical clock vs physical clock",
+      "definition": "A counter that captures only the order of events, vs a clock that measures real elapsed time (time-of-day or monotonic)."
+    },
+    {
+      "term": "Confidence interval (clock)",
+      "definition": "The range of times the true current time could be in, given drift and synchronization error."
+    },
+    {
+      "term": "Lease",
+      "definition": "A lock with a timeout: its holder may act until it expires and must renew it to keep it."
+    },
+    {
+      "term": "Stop-the-world GC pause",
+      "definition": "A garbage collector halting every application thread while it runs."
+    },
+    {
+      "term": "Hard real-time system",
+      "definition": "A system designed and tested to meet specified response deadlines in all circumstances."
+    },
+    {
+      "term": "Quorum",
+      "definition": "A minimum number of votes from several nodes needed for a decision, most often an absolute majority."
+    },
+    {
+      "term": "Fencing token",
+      "definition": "A number that increases with each lock or lease grant, sent with every write so the resource can reject older holders."
+    },
+    {
+      "term": "Byzantine fault",
+      "definition": "A node behaving arbitrarily, including sending false or deliberately misleading messages."
+    },
+    {
+      "term": "System model",
+      "definition": "An abstraction stating what an algorithm may assume about timing and faults."
+    },
+    {
+      "term": "Partially synchronous model",
+      "definition": "Timing usually stays within bounds but occasionally delays, pauses and clock error grow arbitrarily large."
+    },
+    {
+      "term": "Asynchronous model",
+      "definition": "A system model where an algorithm may make no timing assumptions at all and has no clock."
+    },
+    {
+      "term": "Crash-stop vs crash-recovery",
+      "definition": "A crashed node is gone forever, vs a crashed node may return with its disk intact but its memory lost."
+    },
+    {
+      "term": "Safety vs liveness",
+      "definition": "A property that nothing bad ever happens (violations are permanent and pinpointable), vs a property that something good eventually happens."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.08.c1",
+      "type": "basic",
+      "front": "Why does a single computer with healthy hardware tend to either work or crash completely, rather than half-work?",
+      "back": "By design: the hardware is deterministic, and an internal fault is made to crash the machine rather than produce a wrong answer, since wrong answers are much harder to deal with than a clean crash.",
+      "keyIdeaId": "ddia-1e.08.k1",
+      "tags": [
+        "partial-failure",
+        "distributed-systems"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c2",
+      "type": "cloze",
+      "front": "When some parts of a distributed system break in unpredictable ways while the rest keeps working, that is a {{c1::partial failure}}.",
+      "back": "It is nondeterministic: an operation spanning several nodes may sometimes work and sometimes fail, and you may not even learn which.",
+      "keyIdeaId": "ddia-1e.08.k1",
+      "tags": [
+        "partial-failure",
+        "distributed-systems",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c3",
+      "type": "compare",
+      "front": "Supercomputer vs online internet service: when one node fails, why can the supercomputer stop the whole job while the service can't?",
+      "back": "A batch computation can checkpoint and restart from the last checkpoint cheaply, so it lets a partial failure become a total one. An online service has to keep answering users at low latency, so stopping the cluster for repair isn't acceptable.",
+      "keyIdeaId": "ddia-1e.08.k2",
+      "tags": [
+        "partial-failure",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c4",
+      "type": "basic",
+      "front": "Why can't a system with thousands of nodes simply stop and recover whenever something breaks?",
+      "back": "At that size something is always broken. If the response to any fault is to give up and restart, the system spends much of its time recovering instead of doing useful work.",
+      "keyIdeaId": "ddia-1e.08.k2",
+      "tags": [
+        "fault-tolerance",
+        "scalability"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c5",
+      "type": "cloze",
+      "front": "A system can be more reliable than its parts: TCP gives ordered, deduplicated delivery on top of {{c1::IP, which may drop, delay, duplicate or reorder packets}}.",
+      "back": "There's always a limit: TCP hides loss and reordering but can't remove network delay. The remaining faults are still easier to reason about.",
+      "keyIdeaId": "ddia-1e.08.k2",
+      "tags": [
+        "fault-tolerance",
+        "networks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c6",
+      "type": "basic",
+      "front": "If distributed systems are this hard, when is it worth distributing at all?",
+      "back": "When you need fault tolerance, or low latency for users spread across the world, which no single node can give. If one machine can do the job, keeping it on one machine is usually worth it.",
+      "keyIdeaId": "ddia-1e.08.k2",
+      "tags": [
+        "distributed-systems",
+        "architecture"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c7",
+      "type": "basic",
+      "front": "Node A asks node B to do something and hears nothing back. What can A conclude about why?",
+      "back": "Nothing. The request may be lost or stuck in a queue, the node may have crashed or paused, or it may have processed the request and the reply was lost or delayed. All you know is that no reply has arrived yet.",
+      "keyIdeaId": "ddia-1e.08.k3",
+      "tags": [
+        "networks",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c8",
+      "type": "code",
+      "front": "What can go wrong when the first call times out?\n\n```python\ndef welcome(user):\n    try:\n        mailer.post(\"/send\", user.email, timeout=2)\n    except Timeout:\n        mailer.post(\"/send\", user.email, timeout=2)\n```",
+      "back": "A timeout doesn't mean the request failed. The mail service may have processed it and only the reply was lost or slow, so the retry can send the email twice.",
+      "keyIdeaId": "ddia-1e.08.k3",
+      "tags": [
+        "networks",
+        "timeouts"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c9",
+      "type": "basic",
+      "front": "Why isn't a TCP acknowledgement proof that a remote request succeeded?",
+      "back": "TCP only confirms the bytes reached B's machine; the process could crash before acting on them. Only a reply from the application itself tells you the request was handled.",
+      "keyIdeaId": "ddia-1e.08.k3",
+      "tags": [
+        "networks",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c10",
+      "type": "basic",
+      "front": "What is an asynchronous packet network?",
+      "back": "A network, like Ethernet or the internet, that lets a node send a packet with no promise of when, or even if, it gets delivered.",
+      "keyIdeaId": "ddia-1e.08.k3",
+      "tags": [
+        "networks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c11",
+      "type": "basic",
+      "front": "Your datacenter is run by one company and has redundant switches. Why should your software still plan for network faults?",
+      "back": "Faults still happen regularly, and redundant gear doesn't protect against the human errors, like misconfigured switches, behind many of them. A link can even work in one direction and not the other.",
+      "keyIdeaId": "ddia-1e.08.k4",
+      "tags": [
+        "networks",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c12",
+      "type": "basic",
+      "front": "Does handling network faults mean your system has to keep working through them?",
+      "back": "No. If the network is normally reliable, showing users an error during an outage can be fine. What you must do is know how the software reacts, make sure it recovers, and ideally trigger network faults deliberately in testing.",
+      "keyIdeaId": "ddia-1e.08.k4",
+      "tags": [
+        "networks",
+        "fault-tolerance",
+        "testing"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c13",
+      "type": "basic",
+      "front": "What's the danger of network-fault handling that was never defined or tested?",
+      "back": "Software in a situation nobody anticipated can do anything: clusters have deadlocked for good even after the network came back, or deleted data.",
+      "keyIdeaId": "ddia-1e.08.k4",
+      "tags": [
+        "networks",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c14",
+      "type": "cloze",
+      "front": "When a network fault cuts one part of the network off from the rest, that is called a {{c1::network partition}} or netsplit.",
+      "back": "Often just called a network fault, so it isn't confused with partitions (shards) of a dataset.",
+      "keyIdeaId": "ddia-1e.08.k4",
+      "tags": [
+        "networks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c15",
+      "type": "compare",
+      "front": "Short vs long failure-detection timeout: which does more harm when the cluster is already overloaded, and why?",
+      "back": "Short. A node that is merely slow from load gets declared dead, its work moves to other nodes and adds to their load, and this can spread until nodes declare each other dead.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "timeouts",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c16",
+      "type": "basic",
+      "front": "Even if no data is lost, why is declaring a node dead too early a problem?",
+      "back": "If the node is alive and in the middle of an action, the node that takes over may perform that action again, such as sending an email a second time.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "timeouts",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c17",
+      "type": "cloze",
+      "front": "When load shifted off a node wrongly declared dead overloads the others, which then get declared dead too, the result is a {{c1::cascading failure}}.",
+      "back": "In the extreme, every node declares every other node dead and nothing works.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "timeouts",
+        "failure-detection",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c18",
+      "type": "basic",
+      "front": "Name one way a node can be reported down quickly, without waiting for a timeout.",
+      "back": "If the machine is reachable but nothing listens on the port, the OS refuses the TCP connection; or a script on the machine can announce that the process crashed. You can't rely on either, and a crash mid-request still leaves you unsure how much got done.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c19",
+      "type": "basic",
+      "front": "Why can a \"limping\" node be harder to deal with than one that has cleanly crashed?",
+      "back": "It isn't dead, just badly degraded (say, a network interface that drops to a tiny fraction of its throughput after a driver bug), so it isn't cleanly removed the way a crashed node is, yet it is too slow to be useful.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "failure-detection",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c20",
+      "type": "basic",
+      "front": "Suppose packets always arrive within time d or are lost, and a healthy node always answers within time r. What timeout would be safe, and why doesn't this help in practice?",
+      "back": "2d + r: no reply by then means something really failed. Real networks and servers guarantee neither bound, so a tight timeout gets tripped by any brief spike in round-trip time.",
+      "keyIdeaId": "ddia-1e.08.k5",
+      "tags": [
+        "timeouts",
+        "networks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c21",
+      "type": "basic",
+      "front": "What is the main reason packet delays vary so much on a network that is working fine?",
+      "back": "Queueing: at a congested switch port, in the OS while all cores are busy, in the hypervisor while a VM is paused, and at the sender under TCP flow control. Queues grow fastest when a system is near capacity.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "networks",
+        "queueing"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c22",
+      "type": "cloze",
+      "front": "When several senders target the same link and the switch has to queue their packets, that is {{c1::network congestion}}.",
+      "back": "If the queue fills, packets are dropped and must be resent, even though nothing is broken. TCP hides the loss but not the delay.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "networks",
+        "queueing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c23",
+      "type": "compare",
+      "front": "TCP vs UDP for a live voice call: which, and why?",
+      "back": "UDP. A retransmitted audio packet would arrive too late to play, so it's better to leave a brief gap and move on. UDP skips flow control and retransmission, two sources of variable delay.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "networks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c24",
+      "type": "basic",
+      "front": "In a public cloud, why do you have to choose timeouts experimentally?",
+      "back": "You share links, switches and even CPUs with other customers whose load you can't see. So you measure round-trip times over a long period and many machines, then pick a trade-off between detection delay and false alarms for your application.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "timeouts",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c25",
+      "type": "basic",
+      "front": "What is a noisy neighbor?",
+      "back": "Another tenant on shared cloud resources whose heavy use of network, disk or CPU makes your delays highly variable, with no warning or visibility for you.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "networks",
+        "operations",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c26",
+      "type": "compare",
+      "front": "Fixed timeout vs Phi Accrual failure detector: which suits a network whose jitter changes over time, and why?",
+      "back": "Phi Accrual. It keeps measuring response times and their variability and adjusts how suspicious it is of a node, instead of relying on a constant picked once. Cassandra and Akka use one; TCP retransmission timeouts work similarly.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "timeouts",
+        "failure-detection",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c27",
+      "type": "code",
+      "front": "This detector runs in a busy multi-tenant cloud. What will you see?\n\n```python\nTIMEOUT_S = 0.5  # tuned on a quiet test network\n\ndef is_dead(node):\n    return monotonic() - node.last_heartbeat > TIMEOUT_S\n```",
+      "back": "False alarms. Under load or noisy neighbors, queueing pushes delays past a constant chosen on a quiet network, so healthy nodes get declared dead. Base it on delays measured in production, or adapt it to observed jitter.",
+      "keyIdeaId": "ddia-1e.08.k6",
+      "tags": [
+        "timeouts",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c28",
+      "type": "compare",
+      "front": "Circuit switching vs packet switching: which gives bounded delay, and why don't datacenter networks use it?",
+      "back": "Circuits reserve fixed bandwidth along the whole route, so nothing queues and delay is bounded. Datacenter traffic is bursty: a fixed reservation either wastes capacity or slows transfers, while packet switching adapts to whatever bandwidth is free.",
+      "keyIdeaId": "ddia-1e.08.k7",
+      "tags": [
+        "networks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c29",
+      "type": "cloze",
+      "front": "Variable network delay is not a law of nature but a {{c1::cost/benefit trade-off}}: sharing resources dynamically gives better utilization at the price of queueing.",
+      "back": "Statically partitioned resources (dedicated hardware, reserved bandwidth) can give latency guarantees, but they cost more. The same applies to CPUs shared between threads or VMs.",
+      "keyIdeaId": "ddia-1e.08.k7",
+      "tags": [
+        "networks",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c30",
+      "type": "cloze",
+      "front": "A network where capacity is reserved at every hop has a guaranteed maximum latency, called {{c1::bounded delay}}.",
+      "back": "Ethernet and IP have no such reservation, so their delays are unbounded. Quality of service and admission control can emulate it, but they aren't enabled in public clouds or across the internet.",
+      "keyIdeaId": "ddia-1e.08.k7",
+      "tags": [
+        "networks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c31",
+      "type": "compare",
+      "front": "Time-of-day clock vs monotonic clock: which should you use to measure how long a request took, and why?",
+      "back": "Monotonic. It only moves forward. A time-of-day clock can be reset by NTP and jump backward, and it may ignore leap seconds, so the difference between two readings can be wrong.",
+      "keyIdeaId": "ddia-1e.08.k8",
+      "tags": [
+        "clocks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c32",
+      "type": "code",
+      "front": "What's wrong with how this measures latency?\n\n```python\nstart = time.time()\nhandle(request)\nelapsed_ms = (time.time() - start) * 1000\nmetrics.record(elapsed_ms)\n```",
+      "back": "`time.time()` reads the time-of-day clock. If NTP steps the clock during the request, the result can be wildly off or even negative. Use `time.monotonic()` for durations.",
+      "keyIdeaId": "ddia-1e.08.k8",
+      "tags": [
+        "clocks",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c33",
+      "type": "basic",
+      "front": "Two servers each send you their current monotonic clock reading. Why is comparing them pointless?",
+      "back": "A monotonic clock's absolute value is arbitrary, for example the time since the machine booted. Only the difference between two readings on the same machine means anything.",
+      "keyIdeaId": "ddia-1e.08.k8",
+      "tags": [
+        "clocks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c34",
+      "type": "basic",
+      "front": "Name two ways a server's time-of-day clock can end up badly wrong even with NTP configured.",
+      "back": "Any two: quartz drift, a forced reset when it's too far from the server, a firewall silently blocking NTP, network delay limiting sync accuracy, an NTP server reporting the wrong time, leap seconds, or VM pauses that make the clock jump.",
+      "keyIdeaId": "ddia-1e.08.k9",
+      "tags": [
+        "clocks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c35",
+      "type": "compare",
+      "front": "A defective clock vs a defective network card: which is more dangerous to data, and why?",
+      "back": "The clock. A broken network card is noticed and fixed fast because things stop working. A drifting clock leaves everything looking fine, so software that depends on it tends to lose data silently instead of crashing.",
+      "keyIdeaId": "ddia-1e.08.k9",
+      "tags": [
+        "clocks",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c36",
+      "type": "basic",
+      "front": "If your software depends on synchronized clocks, what do you also have to do?",
+      "back": "Watch the clock offsets across every machine, and if a node's clock wanders too far from the others, declare it dead and remove it before it does damage.",
+      "keyIdeaId": "ddia-1e.08.k9",
+      "tags": [
+        "clocks",
+        "monitoring",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c37",
+      "type": "cloze",
+      "front": "A quartz clock that runs faster or slower than it should, by an amount that varies with temperature, is showing {{c1::clock drift}}.",
+      "back": "Drift sets a floor on accuracy even when everything else works; Google assumes 200 ppm for its servers, around 17 seconds a day if never resynced.",
+      "keyIdeaId": "ddia-1e.08.k9",
+      "tags": [
+        "clocks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c38",
+      "type": "basic",
+      "front": "A user saves their address on server 1, then a second later fixes a typo through server 2. Server 2's clock runs slightly behind server 1's. With last write wins on wall-clock timestamps, what can a third replica end up with?",
+      "back": "The typo. The correction can carry an earlier timestamp than the original even though it happened later, so the replica keeps the first write and silently drops the fix.",
+      "keyIdeaId": "ddia-1e.08.k10",
+      "tags": [
+        "clocks",
+        "lww",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c39",
+      "type": "code",
+      "front": "Writes are stamped with each server's wall clock. One server's clock runs 5 seconds fast and writes a key. What happens to other servers' writes to that key over the next few seconds?\n\n```python\ndef merge(local, incoming):\n    return incoming if incoming.ts > local.ts else local\n```",
+      "back": "They lose: their timestamps look older, so they are discarded with no error reported. A node with a slow clock can't overwrite a fast-clock node's value until the skew has passed.",
+      "keyIdeaId": "ddia-1e.08.k10",
+      "tags": [
+        "clocks",
+        "lww"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c40",
+      "type": "basic",
+      "front": "Why can't tighter NTP synchronization make timestamp ordering of writes across nodes safe?",
+      "back": "NTP's accuracy is itself limited by network round-trip time (plus drift). To order events correctly the clock would need to be much more accurate than the network delays you're trying to order.",
+      "keyIdeaId": "ddia-1e.08.k10",
+      "tags": [
+        "clocks",
+        "lww"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c41",
+      "type": "compare",
+      "front": "Logical clock vs physical clock: which should you use to order events across nodes, and why?",
+      "back": "Logical. It's a counter that records only whether one event came before another, so it doesn't depend on quartz accuracy or synchronization. Physical clocks measure real elapsed time, which is the wrong tool for ordering.",
+      "keyIdeaId": "ddia-1e.08.k10",
+      "tags": [
+        "clocks",
+        "causality",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c42",
+      "type": "cloze",
+      "front": "A clock reading is better thought of as a range of times within a {{c1::confidence interval}} than as a single point.",
+      "back": "Most clock APIs don't report this uncertainty, so you can't tell whether a reading is off by milliseconds or by years.",
+      "keyIdeaId": "ddia-1e.08.k11",
+      "tags": [
+        "clocks",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c43",
+      "type": "basic",
+      "front": "Your clock API reports time to the microsecond. Why might most of those digits be meaningless?",
+      "back": "Resolution isn't accuracy. Drift and network-based sync may leave the reading good only to milliseconds or worse, so the extra digits are noise.",
+      "keyIdeaId": "ddia-1e.08.k11",
+      "tags": [
+        "clocks"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c44",
+      "type": "basic",
+      "front": "Why is a single, globally increasing transaction ID hard to provide in a database spread over many machines, and what could replace it?",
+      "back": "Producing one across all partitions needs coordination, which becomes a bottleneck with many small transactions. Synchronized clock timestamps could serve as IDs, if their uncertainty is known and handled.",
+      "keyIdeaId": "ddia-1e.08.k11",
+      "tags": [
+        "clocks",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c45",
+      "type": "code",
+      "front": "This commit waits before applying. Why, and what would make the wait shorter?\n\n```python\ndef commit(txn):\n    earliest, latest = clock.now_interval()\n    txn.ts = latest\n    while clock.now_interval()[0] <= txn.ts:\n        sleep(0.001)\n    txn.apply()\n```",
+      "back": "It waits until the true time is certainly past the transaction's timestamp, so any transaction that could see it gets a strictly later, non-overlapping interval and timestamps follow causality. Tighter clock sync (GPS or atomic clocks, as Spanner uses) shrinks the interval and the wait.",
+      "keyIdeaId": "ddia-1e.08.k11",
+      "tags": [
+        "clocks",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c46",
+      "type": "code",
+      "front": "This node only writes while it holds a lease. What can still go wrong?\n\n```python\ndef handle(req):\n    if not lease.held_by_me():\n        raise NotLeader()\n    storage.write(req.key, req.value)\n```",
+      "back": "Checking the lease and writing aren't atomic. If the process pauses between the two lines long enough for the lease to expire, another node can take over, and this one still writes without noticing.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "process-pauses",
+        "leases"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c47",
+      "type": "basic",
+      "front": "Why must a node assume its execution can be paused for a long time at any point, even mid-function?",
+      "back": "Ordinary things do it: stop-the-world GC, VM suspension or live migration, swapping, slow disk or network-disk I/O, or CPU contention. The thread resumes without knowing time passed, and meanwhile others may have declared it dead.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "process-pauses"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c48",
+      "type": "basic",
+      "front": "Why don't mutexes and atomic counters solve timing problems in a distributed system the way they do in multithreaded code?",
+      "back": "They depend on shared memory. Distributed nodes share nothing; they can only exchange messages over an unreliable network.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "process-pauses",
+        "distributed-systems"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c49",
+      "type": "cloze",
+      "front": "A {{c1::lease}} is like a lock with a timeout: the holder may act until it expires and must keep renewing it to stay in charge.",
+      "back": "If the holder fails, it stops renewing and another node can take over once the lease runs out. If its expiry is compared against a clock from another machine, clock skew breaks it too.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "leases",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c50",
+      "type": "basic",
+      "front": "What is a stop-the-world GC pause, and why does it matter to a distributed system?",
+      "back": "The garbage collector halts every application thread while it works. These pauses have lasted minutes, long enough for other nodes to declare the paused node dead. Even \"concurrent\" collectors need them occasionally.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "process-pauses",
+        "garbage-collection",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c51",
+      "type": "cloze",
+      "front": "Server operators often disable {{c1::swapping to disk}}, preferring to kill a process to free memory rather than risk thrashing.",
+      "back": "With swapping on, a plain memory access can pause a thread for a disk read, and under memory pressure the OS can spend most of its time moving pages in and out.",
+      "keyIdeaId": "ddia-1e.08.k12",
+      "tags": [
+        "process-pauses",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c52",
+      "type": "compare",
+      "front": "Hard real-time guarantees vs an ordinary server runtime: why don't most data systems pay for real-time?",
+      "back": "Real-time needs a real-time OS, documented worst-case timings, restricted memory allocation and huge testing effort; it limits languages and tools and often lowers throughput. For server-side data processing that isn't economical.",
+      "keyIdeaId": "ddia-1e.08.k13",
+      "tags": [
+        "real-time",
+        "process-pauses"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c53",
+      "type": "basic",
+      "front": "How can a service hide GC pauses from clients without real-time scheduling?",
+      "back": "Treat a GC as a short planned outage: when the runtime warns a collection is due, stop routing new requests to that node, let it finish what's in flight, collect, then resume. This trims high-percentile response times.",
+      "keyIdeaId": "ddia-1e.08.k13",
+      "tags": [
+        "garbage-collection",
+        "tail-latency"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c54",
+      "type": "cloze",
+      "front": "In embedded systems, \"real-time\" means {{c1::meeting specified timing deadlines in all circumstances}}, not simply being fast.",
+      "back": "Real-time systems may even have lower throughput, since timely responses come first. On the web, \"real-time\" loosely means pushing updates to clients.",
+      "keyIdeaId": "ddia-1e.08.k13",
+      "tags": [
+        "real-time",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c55",
+      "type": "basic",
+      "front": "A node is healthy and receives every message, but everything it sends is dropped. The others declare it dead. What can it do about that?",
+      "back": "Nothing that changes the outcome. Even if it notices its messages go unacknowledged, it has to accept the group's verdict. A node can't rely on its own view of whether it's alive.",
+      "keyIdeaId": "ddia-1e.08.k14",
+      "tags": [
+        "quorums",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c56",
+      "type": "basic",
+      "front": "Why decide things like \"this node is dead\" by majority vote instead of letting one node decide?",
+      "back": "Any single node may be wrong, paused or cut off. A majority can still act when a few nodes have failed, and since only one majority can exist at a time, two conflicting decisions can't both win.",
+      "keyIdeaId": "ddia-1e.08.k14",
+      "tags": [
+        "quorums",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c57",
+      "type": "cloze",
+      "front": "If a {{c1::quorum}} of nodes declares a node dead, that node must step down, even if it feels perfectly healthy.",
+      "back": "A quorum is a minimum number of votes from several nodes, most often an absolute majority (more than half).",
+      "keyIdeaId": "ddia-1e.08.k14",
+      "tags": [
+        "quorums",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c58",
+      "type": "basic",
+      "front": "A client holds a lease on a file, pauses for a long GC, and resumes. Meanwhile another client got the lease and wrote. What goes wrong?",
+      "back": "The first client still believes it holds the lease and writes too, so the two clients' writes clash and corrupt the file. HBase once had exactly this bug.",
+      "keyIdeaId": "ddia-1e.08.k15",
+      "tags": [
+        "leases",
+        "fencing",
+        "process-pauses"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c59",
+      "type": "code",
+      "front": "What does the token check in this storage service protect against?\n\n```python\ndef write(self, key, value, token):\n    if token < self.highest_token[key]:\n        raise StaleToken()\n    self.highest_token[key] = token\n    self.data[key] = value\n```",
+      "back": "A client that still thinks it holds a lock that has expired. Every grant comes with a higher token, so once a newer holder has written, writes carrying older tokens are rejected by the storage itself.",
+      "keyIdeaId": "ddia-1e.08.k15",
+      "tags": [
+        "fencing",
+        "leases"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c60",
+      "type": "basic",
+      "front": "Why should the protected resource check fencing tokens, rather than trusting clients to check their own lock status?",
+      "back": "The client's belief is exactly what may be wrong: it was paused and doesn't know. And a service shouldn't assume its clients are well behaved in the first place.",
+      "keyIdeaId": "ddia-1e.08.k15",
+      "tags": [
+        "fencing"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c61",
+      "type": "basic",
+      "front": "What is a fencing token?",
+      "back": "A counter that goes up each time a lock or lease is handed out. Clients send it with every write, and the storage rejects any write carrying an older number than one it has already seen. ZooKeeper's transaction ID can serve as one.",
+      "keyIdeaId": "ddia-1e.08.k15",
+      "tags": [
+        "fencing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c62",
+      "type": "basic",
+      "front": "What is a Byzantine fault?",
+      "back": "A node behaving arbitrarily, including sending false messages, such as claiming it received something it didn't. Reaching agreement despite such nodes is the Byzantine Generals Problem.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c63",
+      "type": "basic",
+      "front": "When is Byzantine fault tolerance worth its cost?",
+      "back": "When nodes really might lie: flight control systems, where radiation can corrupt memory, or systems spanning mutually untrusting parties, such as peer-to-peer networks and blockchains.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c64",
+      "type": "basic",
+      "front": "Why won't a Byzantine fault-tolerant protocol save you from a bug in your own software?",
+      "back": "Every node runs the same code, so the bug hits all of them. BFT needs more than two-thirds of nodes behaving correctly, so you'd need several independent implementations of the software.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults",
+        "software-faults"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c65",
+      "type": "basic",
+      "front": "Why don't data systems rely on Byzantine fault tolerance to defend against attackers?",
+      "back": "An attacker who can compromise one node can probably compromise them all, since they run the same software. Authentication, access control, encryption and firewalls remain the main defense.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults",
+        "security"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c66",
+      "type": "compare",
+      "front": "Web app vs peer-to-peer network: why doesn't the web app need a Byzantine fault-tolerant protocol even though browsers may send malicious input?",
+      "back": "The server is a central authority on what client behavior is allowed, and it validates and sanitizes input. A peer-to-peer network has no such authority, so BFT is relevant there.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults",
+        "security"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c67",
+      "type": "cloze",
+      "front": "Application-level checksums, input sanity checks and querying several NTP servers protect against {{c1::weak forms of lying}}, such as corrupted packets or a misconfigured server.",
+      "back": "They wouldn't stop a determined adversary, but they're cheap and pragmatic reliability wins.",
+      "keyIdeaId": "ddia-1e.08.k16",
+      "tags": [
+        "byzantine-faults",
+        "reliability"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c68",
+      "type": "basic",
+      "front": "What is a system model?",
+      "back": "An abstraction stating what an algorithm may assume about timing and faults, so that it can be proved correct within those assumptions without depending on specific hardware.",
+      "keyIdeaId": "ddia-1e.08.k17",
+      "tags": [
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c69",
+      "type": "compare",
+      "front": "Synchronous vs partially synchronous system model: which fits most real systems, and why?",
+      "back": "Partially synchronous. Networks, processes and clocks behave well most of the time, but occasionally delays, pauses and clock error get arbitrarily large. The synchronous model assumes fixed upper bounds real systems don't honor.",
+      "keyIdeaId": "ddia-1e.08.k17",
+      "tags": [
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c70",
+      "type": "cloze",
+      "front": "In the {{c1::asynchronous}} system model, an algorithm may make no timing assumptions at all; it doesn't even have a clock, so it can't use timeouts.",
+      "back": "A few algorithms work under it, but the model is extremely limiting.",
+      "keyIdeaId": "ddia-1e.08.k17",
+      "tags": [
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c71",
+      "type": "compare",
+      "front": "Crash-stop vs crash-recovery: what's the difference in what an algorithm may assume, and which is more realistic?",
+      "back": "Crash-stop: a crashed node is gone forever. Crash-recovery: it may come back after an unknown time, with stable storage intact but in-memory state lost. Crash-recovery is the more useful model for real systems.",
+      "keyIdeaId": "ddia-1e.08.k17",
+      "tags": [
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c72",
+      "type": "compare",
+      "front": "Safety vs liveness property: how do you tell which kind a property is?",
+      "back": "Safety (nothing bad happens): if it's violated you can point to the moment, and the damage can't be undone. Liveness (something good eventually happens): it may not hold now but could still be satisfied later; definitions often say \"eventually\".",
+      "keyIdeaId": "ddia-1e.08.k18",
+      "tags": [
+        "safety-liveness",
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c73",
+      "type": "basic",
+      "front": "Why do distributed algorithms allow caveats on liveness properties but not on safety properties?",
+      "back": "Safety has to hold in every situation the model allows, even if every node crashes, so the algorithm never gives a wrong result. Liveness can reasonably depend on, say, a majority being up and the network eventually recovering.",
+      "keyIdeaId": "ddia-1e.08.k18",
+      "tags": [
+        "safety-liveness"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c74",
+      "type": "cloze",
+      "front": "Eventual consistency is a {{c1::liveness}} property.",
+      "back": "It promises replicas will converge at some point but never says when, and it isn't violated at any particular moment.",
+      "keyIdeaId": "ddia-1e.08.k18",
+      "tags": [
+        "safety-liveness",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c75",
+      "type": "basic",
+      "front": "For a fencing-token generator, which of these are safety properties: tokens are unique, tokens increase in request order, a requester that doesn't crash eventually gets a token?",
+      "back": "Uniqueness and increasing order are safety: a violation happens at a specific moment. Eventually getting a token is liveness (availability).",
+      "keyIdeaId": "ddia-1e.08.k18",
+      "tags": [
+        "safety-liveness",
+        "fencing"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c76",
+      "type": "basic",
+      "front": "A quorum algorithm assumes nodes remember what they stored. What breaks if a node loses its disk contents and rejoins?",
+      "back": "It can count toward a quorum while having forgotten data it acknowledged, so the quorum condition, and with it the algorithm's correctness, no longer holds.",
+      "keyIdeaId": "ddia-1e.08.k19",
+      "tags": [
+        "system-models",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.08.c77",
+      "type": "basic",
+      "front": "If an algorithm is proved correct in a system model, why do you still need to test the implementation and handle \"impossible\" cases?",
+      "back": "The model simplifies reality, which sometimes does what the model rules out, so code still needs some handling, even if it's just alerting a human. Proofs find design flaws that could hide for years; testing finds what the model left out.",
+      "keyIdeaId": "ddia-1e.08.k19",
+      "tags": [
+        "system-models",
+        "testing"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.08.q1",
+      "type": "mcq",
+      "question": "A client's request to a remote service times out. Which conclusion is justified?",
+      "options": [
+        "The remote node has crashed",
+        "The request was never delivered",
+        "The request may or may not have been processed",
+        "The network is partitioned"
+      ],
+      "answer": "The request may or may not have been processed",
+      "explanation": "A timeout only says no reply arrived in time. The request may be lost or queued, the node may be down or paused, or it may have done the work and the reply got lost. So retrying can repeat the action."
+    },
+    {
+      "id": "ddia-1e.08.q2",
+      "type": "short",
+      "question": "Why can shortening a failure-detection timeout make an overloaded cluster less available rather than more?",
+      "answer": "Under load, healthy but slow nodes miss the shorter timeout and are declared dead. Their work is moved onto other nodes, which are already busy, so those slow down and get declared dead too: a cascading failure.",
+      "explanation": "Timeout length trades detection speed against false positives, and false positives cost the most exactly when the system is struggling."
+    },
+    {
+      "id": "ddia-1e.08.q3",
+      "type": "mcq",
+      "question": "A service must decide whether a request has exceeded its 2-second deadline. Which clock reading should it use?",
+      "options": [
+        "The NTP-synchronized time-of-day clock",
+        "The local monotonic clock",
+        "A timestamp sent by the remote server",
+        "A logical clock counter"
+      ],
+      "answer": "The local monotonic clock",
+      "explanation": "Measuring a duration on one machine needs a clock that never jumps. The time-of-day clock can be stepped backward or forward by NTP, a remote timestamp suffers skew, and a logical clock doesn't measure time at all."
+    },
+    {
+      "id": "ddia-1e.08.q4",
+      "type": "short",
+      "question": "Two replicas resolve conflicts with last write wins using each server's wall clock. Explain how a write that clearly happened later can be lost, and what would order the writes safely.",
+      "answer": "If the later write comes from a node whose clock is behind, it gets an earlier timestamp and is discarded without any error. Logical clocks or version vectors capture which write knew about which, rather than relying on synchronized physical time.",
+      "explanation": "Clock skew is normal even with NTP, and NTP accuracy is limited by network delay, so wall-clock order can't reliably match causal order."
+    },
+    {
+      "id": "ddia-1e.08.q5",
+      "type": "mcq",
+      "question": "A storage service checks fencing tokens. A client that was paused wakes up and writes with token 12, after another client has already written with token 13. What should happen?",
+      "options": [
+        "The storage accepts both writes in arrival order",
+        "The storage rejects the write with token 12",
+        "The lock service revokes token 13",
+        "The paused client's write wins because it acquired its lock first"
+      ],
+      "answer": "The storage rejects the write with token 12",
+      "explanation": "Tokens grow with each grant, so a lower token means a holder whose lease has expired. The resource itself must enforce this, because the stale client believes it still holds the lock."
+    },
+    {
+      "id": "ddia-1e.08.q6",
+      "type": "short",
+      "question": "Bounded-delay networks are technically possible. Why are datacenter networks and the internet built with unbounded delays anyway?",
+      "answer": "Bounded delay means reserving capacity statically, like a phone circuit, which wastes bandwidth for bursty traffic such as web requests and file transfers. Packet switching shares bandwidth dynamically, which uses the hardware better and is cheaper, at the cost of queueing and variable delay.",
+      "explanation": "Variable delay is a cost/benefit choice, not a law of nature; the same trade-off applies to sharing CPUs between threads or VMs."
+    },
+    {
+      "id": "ddia-1e.08.q7",
+      "type": "mcq",
+      "question": "A lock service must guarantee these properties. Which one is a liveness property?",
+      "options": [
+        "No two clients ever receive the same token",
+        "Tokens increase in the order requests complete",
+        "A client that doesn't crash eventually receives a token",
+        "No write with a stale token is ever accepted"
+      ],
+      "answer": "A client that doesn't crash eventually receives a token",
+      "explanation": "Liveness promises something good eventually happens and may be pending at any moment. The others are safety properties: a violation happens at a specific point and can't be undone."
+    },
+    {
+      "id": "ddia-1e.08.q8",
+      "type": "short",
+      "question": "All your services run in one company's datacenter. Why is it usually reasonable to skip Byzantine fault-tolerant protocols, and what cheap protections are still worth having?",
+      "answer": "Your organization controls every node, so nodes are assumed honest, and BFT is complex and costly; it wouldn't help against a bug or compromise shared by all nodes anyway. Still worth having: application-level checksums, sanity checks on inputs, and several NTP servers so one bad source is outvoted.",
+      "explanation": "Those guard against accidental \"weak lying\" such as corrupted packets or misconfigured servers, without the cost of full BFT."
+    },
+    {
+      "id": "ddia-1e.08.q9",
+      "type": "mcq",
+      "question": "Which system model is generally most useful for reasoning about real distributed databases?",
+      "options": [
+        "Synchronous timing with crash-stop nodes",
+        "Partially synchronous timing with crash-recovery nodes",
+        "Asynchronous timing with Byzantine nodes",
+        "Synchronous timing with Byzantine nodes"
+      ],
+      "answer": "Partially synchronous timing with crash-recovery nodes",
+      "explanation": "Real systems mostly behave but occasionally blow through any timing bound, and crashed nodes often come back with their disks intact. Synchronous is unrealistic; asynchronous and Byzantine are stricter than most datacenter systems need."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, what happens when a call to a downstream service times out? Is the operation safe to retry, or could it run twice?",
+    "Where does your code use wall-clock time to order events, pick a winner between writes, or expire something? What would break if one server's clock jumped ten seconds forward or back?",
+    "Think of a lock, lease or leader election in a system you know. If the holder froze for a minute and then carried on, would anything stop it from acting on a stale belief?"
+  ]
+}

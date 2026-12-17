@@ -1,0 +1,1257 @@
+{
+  "chapterId": "09",
+  "weight": "core",
+  "preview": "Given everything that can go wrong in a distributed system, can nodes still agree on anything? This chapter examines the strongest consistency guarantees a replicated system can offer, what they cost, and how they relate to ordering events. It builds up to consensus, the problem of getting several nodes to agree, and the coordination tools that make it usable in practice.",
+  "summary": "Fault-tolerant systems are best built on general abstractions with strong guarantees, implemented once. This chapter looks at the strongest ones and their cost.\n\nMost replicated databases only promise eventual consistency, which says nothing about when replicas agree. Linearizability goes to the other extreme: the system behaves as if there were one copy of the data, so once any client sees a new value, every later read does too. Locks, leader election, hard uniqueness constraints and races between two channels need it. Single-leader replication and consensus can provide it; multi-leader and Dynamo-style quorums generally don't. The price is that replicas cut off by a network fault must stop answering (the real content of CAP), and that every operation is slow in proportion to network delay uncertainty, which is the more common reason systems skip it.\n\nCausality orders only operations that depend on each other, a partial order. Causal consistency is the strongest model that stays fast and available during network faults. Lamport timestamps give a total order consistent with causality, but you can't tell when that order is final, so they can't decide on the spot who gets a username. Total order broadcast can: it delivers the same messages to every node in a fixed order, which is a replicated log.\n\nConsensus means getting nodes to agree on a decision irrevocably. Linearizable compare-and-set, total order broadcast, atomic commit, locks, membership and uniqueness constraints all turn out to be equivalent to it. Two-phase commit achieves atomic commit but blocks, holding locks, if the coordinator dies. Raft, Zab and Paxos tolerate failures with leaders unique per epoch and overlapping majority quorums, at the cost of majority-only progress and sensitivity to timeouts. Tools like ZooKeeper let applications outsource this work rather than reinvent it.",
+  "preReadingQuestions": [
+    "If a database has several replicas, what would it take for every client to see it as one copy?",
+    "Why do so many distributed databases give up on strong consistency, even when the network is healthy?",
+    "Can you enforce unique usernames across nodes using only timestamps? What goes wrong?",
+    "What happens to a distributed transaction if the coordinator crashes after everyone has voted yes?",
+    "If a single-leader database already orders every write, why does it still need a consensus algorithm?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.09.k1",
+      "text": "Eventual consistency gives no bound on when replicas converge, so its edge cases surface only under faults or high concurrency; stronger models are easier to use correctly but cost performance or fault tolerance."
+    },
+    {
+      "id": "ddia-1e.09.k2",
+      "text": "Linearizability makes a replicated system behave as if there were a single copy with atomic operations: once any read returns a new value, every later read must return it too."
+    },
+    {
+      "id": "ddia-1e.09.k3",
+      "text": "Linearizability is a recency guarantee on individual objects, while serializability is an isolation guarantee for multi-object transactions; a database can offer either, both (strict serializability) or neither."
+    },
+    {
+      "id": "ddia-1e.09.k4",
+      "text": "Locks and leader election, hard uniqueness constraints, and races between two communication channels all need linearizability to be correct."
+    },
+    {
+      "id": "ddia-1e.09.k5",
+      "text": "Single-leader replication can be linearizable and consensus protocols are, but multi-leader replication isn't, and Dynamo-style quorums usually aren't even with w + r > n."
+    },
+    {
+      "id": "ddia-1e.09.k6",
+      "text": "If a network fault disconnects replicas, a linearizable system must make some of them unavailable while a non-linearizable one can keep serving; that is the useful core of CAP, which is otherwise too narrow to guide design."
+    },
+    {
+      "id": "ddia-1e.09.k7",
+      "text": "Systems mostly drop linearizability for performance rather than fault tolerance, because the response time of linearizable operations grows with the uncertainty of network delay."
+    },
+    {
+      "id": "ddia-1e.09.k8",
+      "text": "Causality is a partial order in which concurrent operations are incomparable, while linearizability is a total order that implies causality; causal consistency is the strongest model that doesn't slow down or become unavailable under network problems."
+    },
+    {
+      "id": "ddia-1e.09.k9",
+      "text": "Sequence numbers from per-node counters, physical clocks or preallocated blocks aren't consistent with causality; Lamport timestamps are, because every node carries the highest counter it has seen, though unlike version vectors they can't tell concurrent operations from causally related ones."
+    },
+    {
+      "id": "ddia-1e.09.k10",
+      "text": "A total order of timestamps isn't enough to decide something like a unique username on the spot, because a node can't know whether another node is about to claim it with a lower timestamp."
+    },
+    {
+      "id": "ddia-1e.09.k11",
+      "text": "Total order broadcast delivers every message to all nodes in the same order, fixed at delivery time; it is a replicated log, the basis of state machine replication, serializable transactions and fencing tokens."
+    },
+    {
+      "id": "ddia-1e.09.k12",
+      "text": "Linearizable compare-and-set can be built on total order broadcast and vice versa, and both are equivalent to consensus."
+    },
+    {
+      "id": "ddia-1e.09.k13",
+      "text": "Atomic commit across nodes can't just send commit to each one; two-phase commit works because a participant's yes vote gives up its right to abort and the coordinator's logged decision is irrevocable."
+    },
+    {
+      "id": "ddia-1e.09.k14",
+      "text": "If the 2PC coordinator fails after participants vote yes, they are stuck in doubt, holding locks, until it recovers; nonblocking alternatives like three-phase commit need a perfect failure detector that real networks lack."
+    },
+    {
+      "id": "ddia-1e.09.k15",
+      "text": "Database-internal distributed transactions can work well, but heterogeneous XA transactions make the coordinator a stateful single point of failure, settle for lowest-common-denominator features and amplify failures."
+    },
+    {
+      "id": "ddia-1e.09.k16",
+      "text": "Consensus must satisfy agreement, integrity and validity (safety) plus termination (liveness), which requires a majority of nodes to be working; the FLP impossibility only applies to an asynchronous model without timeouts."
+    },
+    {
+      "id": "ddia-1e.09.k17",
+      "text": "Fault-tolerant consensus algorithms keep a leader that is unique only within an epoch, and every decision needs a quorum vote that overlaps the quorum of the latest leader election."
+    },
+    {
+      "id": "ddia-1e.09.k18",
+      "text": "Consensus costs synchronous-replication latency, a strict majority to make progress, usually a fixed set of voters, and frequent leader elections when network delays vary."
+    },
+    {
+      "id": "ddia-1e.09.k19",
+      "text": "Coordination services like ZooKeeper and etcd let applications outsource consensus, linearizable locks, fencing, failure detection and change notifications for small, slowly changing data such as who leads which partition."
+    },
+    {
+      "id": "ddia-1e.09.k20",
+      "text": "A single-leader database still needs consensus to choose and change its leader; you either wait for a failed leader, fail over by hand, or use a proven consensus algorithm, while leaderless and multi-leader systems avoid consensus by accepting conflicts."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Linearizability",
+      "definition": "Behaving as if there were a single copy of the data with atomic operations, so every read sees the most recent completed write; also called atomic or strong consistency."
+    },
+    {
+      "term": "Register",
+      "definition": "A single object, such as one key, row or document, that operations read and write; the unit linearizability is defined on."
+    },
+    {
+      "term": "Strict serializability",
+      "definition": "A database that provides both serializable transactions and linearizable reads and writes."
+    },
+    {
+      "term": "CAP theorem",
+      "definition": "The observation that during a network partition a system must choose between linearizability and total availability."
+    },
+    {
+      "term": "Causal consistency",
+      "definition": "A consistency model where anyone who sees an operation also sees every operation that causally preceded it."
+    },
+    {
+      "term": "Total order vs partial order",
+      "definition": "An order where any two elements can be compared, vs one where some pairs are incomparable (like concurrent operations)."
+    },
+    {
+      "term": "Lamport timestamp",
+      "definition": "A (counter, node ID) pair where every node adopts the largest counter it sees, giving a total order consistent with causality."
+    },
+    {
+      "term": "Total order broadcast (atomic broadcast)",
+      "definition": "A protocol that delivers every message to all nodes, with no loss, in the same order."
+    },
+    {
+      "term": "State machine replication",
+      "definition": "Keeping replicas consistent by having each apply the same deterministic writes in the same order."
+    },
+    {
+      "term": "Consensus",
+      "definition": "Getting several nodes to agree on one of the proposed values, with the decision irrevocable."
+    },
+    {
+      "term": "Atomic commit",
+      "definition": "Making all nodes in a distributed transaction either commit or abort together."
+    },
+    {
+      "term": "Two-phase commit (2PC)",
+      "definition": "An atomic commit protocol where a coordinator asks every participant to prepare, then tells all of them to commit or abort."
+    },
+    {
+      "term": "Commit point",
+      "definition": "The moment the 2PC coordinator writes its decision to its log, after which the decision can't change."
+    },
+    {
+      "term": "In-doubt (uncertain) transaction",
+      "definition": "A transaction a participant has voted yes on but whose outcome it hasn't yet heard from the coordinator."
+    },
+    {
+      "term": "Blocking atomic commit",
+      "definition": "A commit protocol, like 2PC, that can get stuck waiting for a failed node to recover; nonblocking alternatives such as three-phase commit need a perfect failure detector."
+    },
+    {
+      "term": "Heuristic decision",
+      "definition": "A participant unilaterally committing or aborting an in-doubt transaction, which likely breaks atomicity; an emergency escape hatch."
+    },
+    {
+      "term": "Heterogeneous distributed transaction",
+      "definition": "A distributed transaction whose participants are different technologies, such as databases from two vendors plus a message broker."
+    },
+    {
+      "term": "XA transactions",
+      "definition": "A standard C API for running two-phase commit across different technologies, such as two databases and a message broker."
+    },
+    {
+      "term": "Exactly-once message processing",
+      "definition": "Committing a message's acknowledgement and its side effects atomically, so retries leave the effect as if it were processed once."
+    },
+    {
+      "term": "FLP result",
+      "definition": "The proof that no deterministic algorithm can always reach consensus in the asynchronous model if a node may crash."
+    },
+    {
+      "term": "Epoch number",
+      "definition": "A monotonically increasing number for each leader election (ballot, view or term number); within an epoch the leader is unique."
+    },
+    {
+      "term": "Ephemeral node",
+      "definition": "A ZooKeeper entry tied to a client session that is removed automatically when the session times out."
+    },
+    {
+      "term": "Service discovery",
+      "definition": "Finding which network address to connect to for a given service, often through a registry the services update on startup."
+    },
+    {
+      "term": "Membership service",
+      "definition": "A service that decides, by combining failure detection with consensus, which nodes count as live members of a cluster."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.09.c1",
+      "type": "basic",
+      "front": "Why are bugs caused by eventual consistency so hard to catch in testing?",
+      "back": "The application works fine most of the time. The anomalies only show up during faults, such as a network interruption, or at high concurrency, which ordinary tests rarely produce.",
+      "keyIdeaId": "ddia-1e.09.k1",
+      "tags": [
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c2",
+      "type": "compare",
+      "front": "Distributed consistency models vs transaction isolation levels: are they the same concern?",
+      "back": "Mostly not. Isolation is about race conditions between concurrently running transactions. Distributed consistency is about keeping replicas in agreement despite delays and faults, though the two overlap a little.",
+      "keyIdeaId": "ddia-1e.09.k1",
+      "tags": [
+        "consistency-models",
+        "isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c3",
+      "type": "basic",
+      "front": "What is linearizability?",
+      "back": "Making a replicated system look as if it had a single copy of the data with atomic operations. Once a write completes, or once any read returns the new value, every later read must see it. Also called atomic or strong consistency.",
+      "keyIdeaId": "ddia-1e.09.k2",
+      "tags": [
+        "linearizability",
+        "consistency-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c4",
+      "type": "basic",
+      "front": "Two people check a ticket site from the same room. One sees \"sold out\" and says so; the other reloads afterward and still sees seats available. Why is that a linearizability violation and not just lag?",
+      "back": "The second read started after the first one returned the new value, so a linearizable system must return at least that value. Two reads at the same moment could reasonably differ; a read that starts later can't go back in time.",
+      "keyIdeaId": "ddia-1e.09.k2",
+      "tags": [
+        "linearizability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c5",
+      "type": "basic",
+      "front": "While a write is in progress, reads that overlap it may return the old or the new value. What extra rule makes this linearizable?",
+      "back": "The value must appear to flip at a single point: as soon as any read returns the new value, every read that starts afterward, from any client, must return it too, even if the write hasn't finished.",
+      "keyIdeaId": "ddia-1e.09.k2",
+      "tags": [
+        "linearizability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c6",
+      "type": "cloze",
+      "front": "In distributed systems theory, a single object that clients read and write, such as one key or one row, is called a {{c1::register}}.",
+      "back": "Linearizability is defined per register; partitioning a single-leader database doesn't affect it because it's a single-object guarantee.",
+      "keyIdeaId": "ddia-1e.09.k2",
+      "tags": [
+        "linearizability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c7",
+      "type": "compare",
+      "front": "Linearizability vs serializability: which one prevents write skew between transactions, and why?",
+      "back": "Serializability. It's an isolation property of multi-object transactions: they behave as if run one at a time. Linearizability is a recency guarantee on single objects and doesn't group operations, so it doesn't stop write skew on its own.",
+      "keyIdeaId": "ddia-1e.09.k3",
+      "tags": [
+        "linearizability",
+        "serializability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c8",
+      "type": "cloze",
+      "front": "A database that offers both serializable transactions and linearizable reads and writes provides {{c1::strict serializability}}.",
+      "back": "Two-phase locking and actual serial execution are typically linearizable as well as serializable.",
+      "keyIdeaId": "ddia-1e.09.k3",
+      "tags": [
+        "linearizability",
+        "serializability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c9",
+      "type": "basic",
+      "front": "Why is serializable snapshot isolation (SSI) not linearizable?",
+      "back": "By design it reads from a consistent snapshot to avoid contention between readers and writers, and the whole point of a snapshot is that it excludes writes newer than the snapshot.",
+      "keyIdeaId": "ddia-1e.09.k3",
+      "tags": [
+        "linearizability",
+        "serializability",
+        "snapshot-isolation"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c10",
+      "type": "basic",
+      "front": "Why must the lock used for leader election be linearizable?",
+      "back": "Every node must agree on who holds the lock. If some nodes could read a stale owner, two nodes could each believe they lead, which is split brain.",
+      "keyIdeaId": "ddia-1e.09.k4",
+      "tags": [
+        "linearizability",
+        "leader-election"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c11",
+      "type": "code",
+      "front": "Two people try to register the same username at nearly the same time. What can go wrong?\n\n```python\ndef register(username, user_id):\n    if follower.get(username) is None:  # async replica\n        leader.put(username, user_id)\n        return \"ok\"\n    return \"taken\"\n```",
+      "back": "Both checks can see no owner, either because they race or because the follower lags, so both succeed and one overwrites the other. A hard uniqueness constraint needs a linearizable compare-and-set, like \"set only if currently empty\".",
+      "keyIdeaId": "ddia-1e.09.k4",
+      "tags": [
+        "linearizability",
+        "uniqueness-constraints"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c12",
+      "type": "basic",
+      "front": "Which business rules need linearizability, and which can often be enforced loosely instead?",
+      "back": "Hard rules with one up-to-date value everyone must agree on, like unique usernames or not double-booking a seat, need it. Rules you can fix after the fact, like overbooking a flight and compensating passengers, can be loose. Foreign key constraints don't need it.",
+      "keyIdeaId": "ddia-1e.09.k4",
+      "tags": [
+        "linearizability",
+        "uniqueness-constraints"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c13",
+      "type": "basic",
+      "front": "A web server writes a report file to replicated storage, then puts a \"report ready\" message on a queue. A worker reads the message and fetches the file. Without linearizable storage, what can go wrong?",
+      "back": "The message can arrive faster than storage replication, so the worker reads an old version of the file or nothing. There are two channels, the queue and the storage, and only linearizability keeps them in step automatically.",
+      "keyIdeaId": "ddia-1e.09.k4",
+      "tags": [
+        "linearizability",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c14",
+      "type": "cloze",
+      "front": "A race between two communication paths, such as a message queue and a file store, is a {{c1::cross-channel timing dependency}}.",
+      "back": "Linearizability prevents it automatically. If you control the second channel, read-your-writes-style techniques can work too, at the cost of extra complexity.",
+      "keyIdeaId": "ddia-1e.09.k4",
+      "tags": [
+        "linearizability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c15",
+      "type": "basic",
+      "front": "When can single-leader replication be linearizable, and what can break it?",
+      "back": "When reads go to the leader or to synchronously updated followers. It breaks if a node wrongly believes it's still the leader and keeps serving, or if asynchronous failover loses committed writes.",
+      "keyIdeaId": "ddia-1e.09.k5",
+      "tags": [
+        "linearizability",
+        "single-leader",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c16",
+      "type": "basic",
+      "front": "Why is multi-leader replication generally not linearizable?",
+      "back": "Several nodes accept writes concurrently and replicate them asynchronously, so conflicting writes exist that have to be resolved later. Conflicts are a symptom of not having a single copy.",
+      "keyIdeaId": "ddia-1e.09.k5",
+      "tags": [
+        "linearizability",
+        "multi-leader",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c17",
+      "type": "basic",
+      "front": "With n = 3, every write goes to all three replicas and each read waits for two. Reader A sees the new value; reader B starts after A finishes and sees the old value. How is that possible?",
+      "back": "Network delays: the write may have reached A's quorum but not yet B's, which is a different pair of nodes. w + r > n holds, yet the recency guarantee is broken.",
+      "keyIdeaId": "ddia-1e.09.k5",
+      "tags": [
+        "linearizability",
+        "quorums",
+        "leaderless"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c18",
+      "type": "compare",
+      "front": "Single-leader vs multi-leader across two datacenters: when the link between them fails, which keeps both sides writable, and what does it give up?",
+      "back": "Multi-leader: each datacenter keeps accepting writes and exchanges them once the link returns, but it isn't linearizable. With single-leader, clients that can only reach the follower datacenter can't write or do linearizable reads until the link is fixed.",
+      "keyIdeaId": "ddia-1e.09.k6",
+      "tags": [
+        "linearizability",
+        "availability",
+        "multi-datacenter"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c19",
+      "type": "basic",
+      "front": "Why is \"consistency, availability, partition tolerance: pick two\" a misleading way to state CAP?",
+      "back": "Network partitions are faults that happen whether you choose them or not. The real choice is only made during a partition: stay linearizable or stay available. When the network works you can have both.",
+      "keyIdeaId": "ddia-1e.09.k6",
+      "tags": [
+        "cap",
+        "availability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c20",
+      "type": "basic",
+      "front": "Why is CAP of little use when designing a real system?",
+      "back": "It covers only one consistency model (linearizability) and one fault (network partitions), says nothing about delays or dead nodes, and uses a definition of availability that many highly available systems don't meet.",
+      "keyIdeaId": "ddia-1e.09.k6",
+      "tags": [
+        "cap",
+        "availability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c21",
+      "type": "basic",
+      "front": "RAM on a multi-core CPU isn't linearizable without memory barriers. Why do CPUs make that trade, and what does it teach about distributed databases?",
+      "back": "Each core has its own cache and store buffer, updated asynchronously, for speed. Fault tolerance has nothing to do with it. Many databases drop linearizability for the same reason: performance.",
+      "keyIdeaId": "ddia-1e.09.k7",
+      "tags": [
+        "linearizability",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c22",
+      "type": "cloze",
+      "front": "Linearizable reads and writes can be no faster than the {{c1::uncertainty of network delays}} allows, so on a network with variable delay they are inherently slow.",
+      "back": "This cost applies all the time, not just during faults. Weaker consistency models can be much faster, which matters for latency-sensitive systems.",
+      "keyIdeaId": "ddia-1e.09.k7",
+      "tags": [
+        "linearizability",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c23",
+      "type": "compare",
+      "front": "Total order vs partial order: which does causality define, and why?",
+      "back": "A partial order. Causally related operations are ordered, but concurrent ones are incomparable, like branches in a version history. A linearizable system has a total order: one timeline with no concurrency.",
+      "keyIdeaId": "ddia-1e.09.k8",
+      "tags": [
+        "causality",
+        "ordering",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c24",
+      "type": "compare",
+      "front": "Linearizability vs causal consistency for a geo-distributed app: which, if you need cause-and-effect ordering but can't afford slow cross-region writes?",
+      "back": "Causal consistency. It preserves cause-before-effect without coordinating every operation, and it stays fast and available under network problems. Linearizability implies causality but pays for it with latency and availability.",
+      "keyIdeaId": "ddia-1e.09.k8",
+      "tags": [
+        "causality",
+        "consistency-models",
+        "linearizability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c25",
+      "type": "basic",
+      "front": "What is causal consistency?",
+      "back": "A guarantee that if you see some data, you can also see everything that causally preceded it. Snapshot isolation provides it: a snapshot that contains an answer also contains the question.",
+      "keyIdeaId": "ddia-1e.09.k8",
+      "tags": [
+        "causality",
+        "consistency-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c26",
+      "type": "basic",
+      "front": "To maintain causal consistency, what must a replica do before applying an operation, and what does it need to know?",
+      "back": "Make sure every operation that happened before it has already been applied, waiting if one is missing. So it has to know what data the client had seen when it issued the operation, for example via version vectors generalized across the database.",
+      "keyIdeaId": "ddia-1e.09.k8",
+      "tags": [
+        "causality",
+        "version-vectors"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c27",
+      "type": "code",
+      "front": "Two nodes generate IDs this way. Why can't you use the IDs to tell which of two operations happened first?\n\n```python\n# node 0 starts at 0, node 1 starts at 1\ndef next_id(node):\n    node.seq += 2\n    return node.seq\n```",
+      "back": "The nodes run at different rates, so one counter can be far ahead of the other, and a causally later operation on the slow node can get a smaller ID. Physical timestamps and preallocated ID blocks have the same flaw: unique and scalable, but not causal.",
+      "keyIdeaId": "ddia-1e.09.k9",
+      "tags": [
+        "ordering",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c28",
+      "type": "code",
+      "front": "What single rule makes these timestamps consistent with causality?\n\n```python\nclass Node:\n    def __init__(self, node_id):\n        self.counter, self.id = 0, node_id\n\n    def stamp(self):\n        self.counter += 1\n        return (self.counter, self.id)\n\n    def on_receive(self, seen_counter):\n        self.counter = max(self.counter, seen_counter)\n```",
+      "back": "`on_receive`: every node and client passes along the largest counter it has seen, and a node that sees a bigger one jumps its own counter up to it. So anything that depends on an operation gets a larger timestamp. This is a Lamport timestamp; the node ID breaks ties.",
+      "keyIdeaId": "ddia-1e.09.k9",
+      "tags": [
+        "lamport-timestamps",
+        "ordering"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c29",
+      "type": "compare",
+      "front": "Lamport timestamps vs version vectors: which can tell whether two operations were concurrent, and what does the other offer instead?",
+      "back": "Version vectors can distinguish concurrent from causally dependent. Lamport timestamps always impose a total order, so you can't tell the difference, but they're more compact.",
+      "keyIdeaId": "ddia-1e.09.k9",
+      "tags": [
+        "lamport-timestamps",
+        "version-vectors"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c30",
+      "type": "cloze",
+      "front": "A {{c1::Lamport timestamp}} is a (counter, node ID) pair in which every node adopts the largest counter it has seen, giving a total order consistent with causality.",
+      "back": "It has nothing to do with time-of-day clocks. Larger counter wins; on a tie, larger node ID wins.",
+      "keyIdeaId": "ddia-1e.09.k9",
+      "tags": [
+        "lamport-timestamps",
+        "ordering",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c31",
+      "type": "basic",
+      "front": "Why can't a node use Lamport timestamps to decide right now whether a new username registration succeeds?",
+      "back": "The lowest timestamp should win, but the node can't know whether another node is concurrently claiming the same name with a lower timestamp. It would have to ask every other node, and any one being down would halt the system.",
+      "keyIdeaId": "ddia-1e.09.k10",
+      "tags": [
+        "lamport-timestamps",
+        "uniqueness-constraints"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c32",
+      "type": "cloze",
+      "front": "To enforce a uniqueness constraint, a total order of operations isn't enough: you also need to know when the order is {{c1::finalized}}.",
+      "back": "Once you're sure no other node can insert a conflicting claim ahead of yours, you can safely declare success. That idea is what total order broadcast captures.",
+      "keyIdeaId": "ddia-1e.09.k10",
+      "tags": [
+        "ordering",
+        "total-order-broadcast"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c33",
+      "type": "basic",
+      "front": "What two properties must total order broadcast always guarantee?",
+      "back": "Reliable delivery: a message delivered to one node is delivered to all. Totally ordered delivery: every node gets the messages in the same order. Both must hold even with faulty nodes or networks.",
+      "keyIdeaId": "ddia-1e.09.k11",
+      "tags": [
+        "total-order-broadcast",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c34",
+      "type": "compare",
+      "front": "Total order broadcast vs timestamp ordering: why is total order broadcast stronger?",
+      "back": "Its order is fixed at delivery: once later messages have been delivered, nothing can be slipped in ahead of them. With timestamps, an operation you haven't heard of yet might still belong earlier in the order.",
+      "keyIdeaId": "ddia-1e.09.k11",
+      "tags": [
+        "total-order-broadcast",
+        "ordering"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c35",
+      "type": "cloze",
+      "front": "When every replica applies the same deterministic writes in the same order, they stay consistent; this is called {{c1::state machine replication}}.",
+      "back": "Total order broadcast provides exactly this. With deterministic stored procedures as messages, it can also give serializable transactions across partitions.",
+      "keyIdeaId": "ddia-1e.09.k11",
+      "tags": [
+        "total-order-broadcast",
+        "replication",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c36",
+      "type": "basic",
+      "front": "How does total order broadcast give you fencing tokens for a lock service?",
+      "back": "Append each lock request to the log. Its position in the log is a monotonically increasing number, so it can serve as the fencing token. ZooKeeper's zxid works this way.",
+      "keyIdeaId": "ddia-1e.09.k11",
+      "tags": [
+        "total-order-broadcast",
+        "fencing"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c37",
+      "type": "cloze",
+      "front": "Total order broadcast is a way of building a replicated {{c1::log}}: delivering a message is like appending an entry to it.",
+      "back": "Like a replication log or write-ahead log, every node reads the same entries in the same order.",
+      "keyIdeaId": "ddia-1e.09.k11",
+      "tags": [
+        "total-order-broadcast"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c38",
+      "type": "code",
+      "front": "Each node runs this over a total order broadcast log. Why do all nodes agree on who owns the name?\n\n```python\ndef claim(username, me):\n    pos = log.append((\"claim\", username, me))\n    log.wait_until_delivered(pos)\n    first = log.first_claim_for(username)\n    return first.owner == me\n```",
+      "back": "Every node sees the claims in the same order, so they all agree which claim came first, and that one wins. This gives linearizable writes, but reads from a store updated asynchronously from the log can still be stale.",
+      "keyIdeaId": "ddia-1e.09.k12",
+      "tags": [
+        "total-order-broadcast",
+        "linearizability",
+        "uniqueness-constraints"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c39",
+      "type": "basic",
+      "front": "If you build total order broadcast from a linearizable increment-and-get counter, a receiver that has delivered message 4 gets message 6. What should it do, and why can't it do this with Lamport timestamps?",
+      "back": "Wait for message 5 before delivering 6. The counter produces a gapless sequence, so a gap means a message is missing. Lamport timestamps have gaps by design, so a gap tells you nothing.",
+      "keyIdeaId": "ddia-1e.09.k12",
+      "tags": [
+        "total-order-broadcast",
+        "lamport-timestamps"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c40",
+      "type": "basic",
+      "front": "If you try hard to build a fault-tolerant linearizable sequence-number generator, what do you end up with?",
+      "back": "A consensus algorithm. Keeping one counter on one node is easy until that node fails or is cut off; handling that is the consensus problem. Linearizable compare-and-set, total order broadcast and consensus are provably equivalent.",
+      "keyIdeaId": "ddia-1e.09.k12",
+      "tags": [
+        "consensus",
+        "total-order-broadcast",
+        "linearizability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c41",
+      "type": "code",
+      "front": "A transaction wrote to three database nodes. What can go wrong with committing it like this?\n\n```python\ndef commit_everywhere(txn, nodes):\n    for node in nodes:\n        node.commit(txn.id)\n```",
+      "back": "Some nodes can commit while others abort: one hits a constraint violation, a request is lost and times out, or a node crashes before writing its commit record. A committed transaction can't be retracted, so the nodes are left inconsistent.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "distributed-transactions",
+        "two-phase-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c42",
+      "type": "basic",
+      "front": "Why can't a database retract a transaction after committing it?",
+      "back": "Once committed, its data is visible and other transactions may have acted on it; undoing it would leave them built on data that supposedly never existed. A later compensating transaction is possible, but it's a separate transaction.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "distributed-transactions",
+        "atomicity"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c43",
+      "type": "basic",
+      "front": "What is two-phase commit (2PC)?",
+      "back": "An atomic commit protocol: a coordinator first asks every participant to prepare, then, only if all say yes, tells all of them to commit; otherwise it tells all of them to abort.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "two-phase-commit",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c44",
+      "type": "code",
+      "front": "This participant answers a 2PC prepare request. After it returns \"yes\", what has it given up, and why must it write to disk first?\n\n```python\ndef on_prepare(txn):\n    if txn.has_conflicts():\n        return \"no\"\n    disk.write_and_fsync(txn.writes)\n    return \"yes\"\n```",
+      "back": "Its right to abort. A yes is a promise to commit whenever told to, even after a crash or power failure, so the writes must already be durable and conflicts already checked.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "two-phase-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c45",
+      "type": "code",
+      "front": "What's the bug in this 2PC coordinator?\n\n```python\ndef decide(txn, votes):\n    outcome = \"commit\" if all(v == \"yes\" for v in votes) else \"abort\"\n    send_to_all(txn.participants, outcome)\n    coordinator_log.write(txn.id, outcome)\n```",
+      "back": "It sends the decision before writing it to its log. If it crashes in between, it can't recover what it told participants. The decision must be durably logged first; that write is the commit point.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "two-phase-commit",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c46",
+      "type": "compare",
+      "front": "Two-phase commit vs two-phase locking: what does each provide?",
+      "back": "2PC gives atomic commit across nodes in a distributed transaction. 2PL gives serializable isolation within a database. Despite the names, they're unrelated.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "two-phase-commit",
+        "serializability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c47",
+      "type": "cloze",
+      "front": "Once the 2PC coordinator has logged a commit decision, it must {{c1::keep retrying the commit request until every participant has it}}, however long that takes.",
+      "back": "The decision is irrevocable. A participant that crashed commits when it recovers, since its yes vote means it can't refuse.",
+      "keyIdeaId": "ddia-1e.09.k13",
+      "tags": [
+        "two-phase-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c48",
+      "type": "code",
+      "front": "A participant voted yes and has heard nothing from the coordinator for a long time. Why is this handler wrong?\n\n```python\ndef on_decision_timeout(txn):\n    txn.abort()\n```",
+      "back": "The coordinator may already have told other participants to commit, so aborting here breaks atomicity; committing could be equally wrong. The transaction is in doubt and the participant can only wait for the coordinator.",
+      "keyIdeaId": "ddia-1e.09.k14",
+      "tags": [
+        "two-phase-commit",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c49",
+      "type": "basic",
+      "front": "Why do in-doubt transactions hurt the rest of the application, not just the transaction itself?",
+      "back": "The participant must keep holding the row locks it took until the outcome is known, even across restarts. Other transactions touching those rows block, so large parts of the app can stall until the coordinator recovers.",
+      "keyIdeaId": "ddia-1e.09.k14",
+      "tags": [
+        "two-phase-commit",
+        "availability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c50",
+      "type": "cloze",
+      "front": "Because 2PC can get stuck waiting for a crashed coordinator, it is called a {{c1::blocking}} atomic commit protocol.",
+      "back": "Three-phase commit tries to be nonblocking, but it assumes bounded delays and response times, so it can't guarantee atomicity on real networks.",
+      "keyIdeaId": "ddia-1e.09.k14",
+      "tags": [
+        "two-phase-commit",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c51",
+      "type": "basic",
+      "front": "Why does nonblocking atomic commit stay out of reach in practice?",
+      "back": "It needs a perfect failure detector, and with unbounded network delay a timeout can't tell a crashed node from a slow network. That's why 2PC is still used despite its coordinator problem.",
+      "keyIdeaId": "ddia-1e.09.k14",
+      "tags": [
+        "two-phase-commit",
+        "failure-detection"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c52",
+      "type": "basic",
+      "front": "The coordinator's log is lost and some transactions are stuck in doubt forever. How do you get out?",
+      "back": "An administrator inspects each in-doubt transaction's participants, finds whether any already committed or aborted, and applies the same outcome to the rest. XA's \"heuristic decisions\" let a participant decide alone, but that likely breaks atomicity, so it's for emergencies only.",
+      "keyIdeaId": "ddia-1e.09.k14",
+      "tags": [
+        "two-phase-commit",
+        "operations",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c53",
+      "type": "compare",
+      "front": "Database-internal distributed transactions vs heterogeneous (XA) transactions: which tends to work better, and why?",
+      "back": "Database-internal. Every participant runs the same software, so it can use its own optimized protocol, even distributed SSI. Heterogeneous transactions must work across different technologies through a lowest-common-denominator standard.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c54",
+      "type": "basic",
+      "front": "How can a distributed transaction give exactly-once processing of messages from a queue?",
+      "back": "Commit the message acknowledgement and the database writes from processing it in one atomic transaction. If either fails, both abort, and the broker can safely redeliver.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "messaging",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c55",
+      "type": "basic",
+      "front": "Processing a queue message sends an email, and the mail server doesn't support 2PC. What happens when processing fails and retries?",
+      "back": "The email can go out more than once. Exactly-once only works if every side effect takes part in the same atomic commit, so it can be rolled back on abort.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "messaging"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c56",
+      "type": "basic",
+      "front": "Your 2PC coordinator runs as a library inside your application servers. How does that change how you operate them?",
+      "back": "The servers are no longer stateless: the coordinator's log is now critical durable state, needed to resolve in-doubt transactions after a crash. And if it isn't replicated, it's a single point of failure for everything blocked on its locks.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c57",
+      "type": "cloze",
+      "front": "Because 2PC can only commit when every participant responds, distributed transactions tend to {{c1::amplify failures}}.",
+      "back": "Any broken part of the system makes the whole transaction fail, which works against building fault-tolerant systems.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c58",
+      "type": "cloze",
+      "front": "XA is not a network protocol but a {{c1::C API for talking to a transaction coordinator}}, implemented by database and message broker drivers.",
+      "back": "Because it must fit many systems, it can't detect deadlocks across them or support SSI across them.",
+      "keyIdeaId": "ddia-1e.09.k15",
+      "tags": [
+        "distributed-transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c59",
+      "type": "basic",
+      "front": "What is consensus, informally?",
+      "back": "Getting several nodes to agree on one of the values proposed, such as which customer gets the last seat, such that everyone decides the same and nobody changes their mind.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c60",
+      "type": "cloze",
+      "front": "Of the consensus properties, uniform agreement, integrity and validity are safety properties, while {{c1::termination}} is a liveness property.",
+      "back": "Termination says every node that doesn't crash eventually decides. It's what rules out a \"dictator\" node that leaves everyone stuck when it fails.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "safety-liveness"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c61",
+      "type": "basic",
+      "front": "Why doesn't two-phase commit count as a solution to consensus?",
+      "back": "It doesn't satisfy termination: if the coordinator fails, participants wait for it to come back. In the consensus model a crashed node may never return.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "two-phase-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c62",
+      "type": "basic",
+      "front": "What can a consensus algorithm guarantee when most of its nodes are down?",
+      "back": "It can't make progress, since termination needs a majority working. But safety still holds: it won't make invalid or conflicting decisions, so an outage stops it without corrupting it.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "quorums",
+        "safety-liveness"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c63",
+      "type": "basic",
+      "front": "The FLP result proves consensus is impossible if a node may crash. Why do real systems reach consensus anyway?",
+      "back": "FLP assumes the asynchronous model: a deterministic algorithm with no clocks or timeouts. Allowing timeouts to suspect crashed nodes, even if sometimes wrongly, or using randomness makes consensus solvable.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "system-models",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c64",
+      "type": "basic",
+      "front": "What is the atomic commit problem?",
+      "back": "Getting every node involved in a distributed transaction to reach the same outcome: all commit if nothing went wrong, or all abort if anything did. It's an instance of consensus.",
+      "keyIdeaId": "ddia-1e.09.k16",
+      "tags": [
+        "consensus",
+        "distributed-transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c65",
+      "type": "cloze",
+      "front": "Consensus protocols don't guarantee a unique leader overall, only a unique leader per {{c1::epoch}}, numbered so that the higher one always prevails.",
+      "back": "Paxos calls it a ballot number, Viewstamped Replication a view number, Raft a term number.",
+      "keyIdeaId": "ddia-1e.09.k17",
+      "tags": [
+        "consensus",
+        "leader-election",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c66",
+      "type": "code",
+      "front": "Followers use this rule when a leader proposes a value. Why must the leader collect a quorum of accepts before deciding?\n\n```python\ndef on_proposal(self, p):\n    if p.epoch < self.highest_epoch_seen:\n        return \"reject\"\n    self.highest_epoch_seen = p.epoch\n    return \"accept\"\n```",
+      "back": "A leader can't trust its own belief that it still leads. Because the proposal quorum overlaps the quorum of the most recent election, a higher epoch would be revealed by at least one rejection; if none appears, it is still the leader and can decide.",
+      "keyIdeaId": "ddia-1e.09.k17",
+      "tags": [
+        "consensus",
+        "quorums",
+        "leader-election"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c67",
+      "type": "compare",
+      "front": "Two-phase commit vs fault-tolerant consensus: what are the deciding differences?",
+      "back": "In 2PC the coordinator isn't elected and every participant must vote yes. Consensus elects its leader, needs only a majority, and has a recovery process that brings nodes back to a consistent state after a new leader takes over.",
+      "keyIdeaId": "ddia-1e.09.k17",
+      "tags": [
+        "consensus",
+        "two-phase-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c68",
+      "type": "basic",
+      "front": "Why do Raft, Zab and Viewstamped Replication implement total order broadcast directly rather than running one-value consensus repeatedly?",
+      "back": "Ordering a stream of messages is the same problem as reaching consensus once per message, and doing it directly saves work. Paxos's equivalent optimization is called Multi-Paxos.",
+      "keyIdeaId": "ddia-1e.09.k17",
+      "tags": [
+        "consensus",
+        "total-order-broadcast"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c69",
+      "type": "basic",
+      "front": "A consensus cluster has five voting nodes. Why does it tolerate two failures but not three, and what happens to a minority cut off by the network?",
+      "back": "It needs a strict majority (three of five) to decide. With three nodes gone or cut off, no majority exists; a minority partition can't make progress at all.",
+      "keyIdeaId": "ddia-1e.09.k18",
+      "tags": [
+        "consensus",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c70",
+      "type": "compare",
+      "front": "Asynchronous replication vs consensus-based replication: why do many databases still choose async?",
+      "back": "Consensus votes on every proposal, which is effectively synchronous replication and slower. Many teams accept the risk of losing some committed data on failover in exchange for better performance.",
+      "keyIdeaId": "ddia-1e.09.k18",
+      "tags": [
+        "consensus",
+        "replication",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c71",
+      "type": "basic",
+      "front": "Why can frequent leader elections cripple a consensus system even though they never break safety?",
+      "back": "With highly variable network delays, nodes falsely conclude the leader is dead and trigger elections, and the system can spend more time electing leaders than doing work. A single persistently flaky link can even make leadership bounce in Raft.",
+      "keyIdeaId": "ddia-1e.09.k18",
+      "tags": [
+        "consensus",
+        "timeouts",
+        "leader-election"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c72",
+      "type": "basic",
+      "front": "If ZooKeeper and etcd look like key-value stores, why do they bother with a consensus algorithm?",
+      "back": "Their job is coordination: linearizable locks, leader election and fencing that must stay correct through faults. They hold small, in-memory data replicated by fault-tolerant total order broadcast.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "consensus"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c73",
+      "type": "cloze",
+      "front": "A ZooKeeper entry that disappears automatically when its client's session times out is an {{c1::ephemeral node}}.",
+      "back": "Sessions are kept alive by heartbeats, so a lock held as an ephemeral node is released when the client dies, and watchers are notified.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "failure-detection",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c74",
+      "type": "basic",
+      "front": "Why would you run a 3-node ZooKeeper ensemble for an application with thousands of nodes, rather than have all of them vote?",
+      "back": "Majority votes over thousands of nodes would be hopelessly slow. A small fixed ensemble does the voting while serving many clients, so the application outsources consensus, ordering and failure detection.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "scalability"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c75",
+      "type": "basic",
+      "front": "What kind of data belongs in ZooKeeper, and what doesn't?",
+      "back": "Slowly changing coordination facts, like which node leads which partition, that change over minutes or hours. Not application runtime state that changes thousands of times a second.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c76",
+      "type": "compare",
+      "front": "DNS vs a consensus-based registry for service discovery: does finding a service's address need consensus?",
+      "back": "Usually not. DNS reads are heavily cached and not linearizable, and slightly stale answers are fine; what matters is that lookups stay available. Leader election does need consensus, so read-only replicas of a consensus log can help clients find the leader.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c77",
+      "type": "basic",
+      "front": "What does a membership service add on top of plain timeouts?",
+      "back": "Agreement. Timeouts alone can't reliably detect failure, but combined with consensus all nodes agree on who the current members are. A node may still be wrongly declared dead, but everyone acts on the same list.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "failure-detection",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c78",
+      "type": "basic",
+      "front": "Why should you use something like ZooKeeper rather than implement your own leader election or work allocation?",
+      "back": "Implementing consensus correctly is hard and has a poor track record. Its atomic operations, ephemeral nodes and notifications let you build failover and rebalancing, which is still tricky but far less risky.",
+      "keyIdeaId": "ddia-1e.09.k19",
+      "tags": [
+        "coordination-services",
+        "leader-election"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c79",
+      "type": "cloze",
+      "front": "A single-leader database orders writes without consensus, but it still needs consensus for {{c1::choosing and changing its leader}}.",
+      "back": "Having a leader just moves the consensus problem to leader election, which happens less often.",
+      "keyIdeaId": "ddia-1e.09.k20",
+      "tags": [
+        "consensus",
+        "single-leader",
+        "leader-election"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c80",
+      "type": "compare",
+      "front": "Manual vs automatic leader failover: what's the trade-off?",
+      "back": "Manual failover lets a human make the decision, outside the system, but is only as fast as people can act. Automatic failover needs a consensus algorithm, ideally a proven one that handles bad network conditions.",
+      "keyIdeaId": "ddia-1e.09.k20",
+      "tags": [
+        "consensus",
+        "failover"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c81",
+      "type": "basic",
+      "front": "Unique usernames, distributed locks and atomic commit look like different problems. What do they have in common?",
+      "back": "Each is equivalent to consensus, as are total order broadcast, linearizable compare-and-set and membership. Solve one fault-tolerantly and you can turn it into a solution for the others; all are easy only if one node makes every decision.",
+      "keyIdeaId": "ddia-1e.09.k20",
+      "tags": [
+        "consensus"
+      ]
+    },
+    {
+      "id": "ddia-1e.09.c82",
+      "type": "basic",
+      "front": "Leaderless and multi-leader systems typically skip global consensus. What do they accept in exchange?",
+      "back": "Conflicts between concurrent writes, and data with branching and merging version histories instead of linearizability.",
+      "keyIdeaId": "ddia-1e.09.k20",
+      "tags": [
+        "consensus",
+        "leaderless",
+        "multi-leader"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.09.q1",
+      "type": "mcq",
+      "question": "A client's write completes. Then a different client starts a read on another replica and gets the old value. Which guarantee is violated?",
+      "options": [
+        "Eventual consistency",
+        "Linearizability",
+        "Serializability",
+        "Monotonic reads"
+      ],
+      "answer": "Linearizability",
+      "explanation": "Linearizability requires any read that starts after a write completes to see that write. Eventual consistency allows this outcome, serializability is about transactions, and monotonic reads concern one client's successive reads."
+    },
+    {
+      "id": "ddia-1e.09.q2",
+      "type": "short",
+      "question": "A team says their Dynamo-style store is strongly consistent because they use w + r > n. Give two reasons this may not be linearizable.",
+      "answer": "Any two: network delays let a later read hit a quorum that hasn't got the write yet while an earlier read saw it; sloppy quorums break the overlap; last write wins with clock timestamps can misorder writes; without synchronous read repair, stale values aren't fixed before returning.",
+      "explanation": "Quorum overlap makes stale reads unlikely but doesn't give the recency guarantee. It's safest to assume Dynamo-style systems aren't linearizable."
+    },
+    {
+      "id": "ddia-1e.09.q3",
+      "type": "mcq",
+      "question": "What is the most common reason distributed databases choose not to be linearizable?",
+      "options": [
+        "The CAP theorem forbids it",
+        "Linearizable operations are slow whenever network delays vary, not just during faults",
+        "Linearizability prevents serializable transactions",
+        "It requires synchronized clocks"
+      ],
+      "answer": "Linearizable operations are slow whenever network delays vary, not just during faults",
+      "explanation": "Response time for linearizable operations is bounded below by network delay uncertainty. Availability during partitions matters too, but performance is the everyday cost."
+    },
+    {
+      "id": "ddia-1e.09.q4",
+      "type": "short",
+      "question": "Why can't Lamport timestamps alone enforce unique usernames, and what can?",
+      "answer": "A node deciding a registration can't know whether another node is concurrently claiming the same name with a lower timestamp, because the total order only becomes final once all operations are known. Total order broadcast (or consensus) fixes the order at delivery, so every node agrees which claim came first.",
+      "explanation": "You need to know when the order is finalized, not just that a total order exists."
+    },
+    {
+      "id": "ddia-1e.09.q5",
+      "type": "mcq",
+      "question": "In two-phase commit, a participant has voted yes and then loses contact with the coordinator. What can it safely do?",
+      "options": [
+        "Abort after a timeout",
+        "Commit after a timeout",
+        "Wait until it learns the coordinator's decision",
+        "Ask a majority of participants and follow their vote"
+      ],
+      "answer": "Wait until it learns the coordinator's decision",
+      "explanation": "Its yes vote gave up the right to abort, and committing alone might conflict with an abort decision. The transaction is in doubt; peer agreement isn't part of 2PC."
+    },
+    {
+      "id": "ddia-1e.09.q6",
+      "type": "short",
+      "question": "What makes the coordinator of an XA transaction an operational liability?",
+      "answer": "It's effectively a database of transaction outcomes, often a library inside the application server, so that server becomes stateful and, if not replicated, a single point of failure. If it crashes or loses its log, participants stay in doubt holding locks, possibly until an administrator resolves them by hand.",
+      "explanation": "It deserves the same care as any critical database, and its failure blocks other parts of the application."
+    },
+    {
+      "id": "ddia-1e.09.q7",
+      "type": "mcq",
+      "question": "Which statement about fault-tolerant consensus is true?",
+      "options": [
+        "It needs every node to vote yes, like 2PC",
+        "It guarantees a single leader at all times",
+        "It can keep deciding as long as a majority of nodes is up and reachable",
+        "The FLP result means it can't be implemented in practice"
+      ],
+      "answer": "It can keep deciding as long as a majority of nodes is up and reachable",
+      "explanation": "Consensus needs only a majority, guarantees a unique leader only per epoch, and FLP applies only to the asynchronous model without timeouts or randomness."
+    },
+    {
+      "id": "ddia-1e.09.q8",
+      "type": "short",
+      "question": "Your geo-distributed app needs comments to never appear before the posts they reply to, but cross-region latency must stay low. Is linearizability required? Explain.",
+      "answer": "No. The requirement is cause-before-effect ordering, which causal consistency provides. Causal consistency can be implemented without coordinating every operation, so it stays fast and available under network problems, unlike linearizability.",
+      "explanation": "Many systems that seem to need linearizability really only need causality."
+    },
+    {
+      "id": "ddia-1e.09.q9",
+      "type": "mcq",
+      "question": "Why does a single-leader database still need consensus?",
+      "options": [
+        "To order each individual write",
+        "To agree on who the leader is when leadership changes",
+        "To replicate writes to followers",
+        "To serve reads from followers"
+      ],
+      "answer": "To agree on who the leader is when leadership changes",
+      "explanation": "The leader orders writes on its own, but electing a new leader safely, without split brain, is a consensus problem."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, where would a stale read cause real harm rather than mild confusion: a lock, a uniqueness check, a cross-channel race? How is that spot protected today?",
+    "Does any of your services rely on two systems agreeing, like a database write plus a queue message, or two databases? How would you keep them consistent without a distributed transaction, and what happens on a crash between the two steps?",
+    "Find where leader election or locking happens in your stack. Is it backed by a consensus system such as ZooKeeper or etcd, by a single database, or by hand-rolled code? What happens during a network split?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.09.t1",
+      "title": "Can this replication method be linearizable?",
+      "columns": [
+        "Linearizable?",
+        "Why"
+      ],
+      "rows": [
+        {
+          "label": "Single-leader",
+          "cells": [
+            "Potentially",
+            "If reads go to the leader or sync followers and leadership is never mistaken"
+          ]
+        },
+        {
+          "label": "Consensus (Raft, Zab)",
+          "cells": [
+            "Yes",
+            "Built-in protection against split brain and stale replicas"
+          ]
+        },
+        {
+          "label": "Multi-leader",
+          "cells": [
+            "No",
+            "Concurrent writes on several nodes, replicated asynchronously"
+          ]
+        },
+        {
+          "label": "Leaderless (Dynamo-style)",
+          "cells": [
+            "Probably not",
+            "Network delays, sloppy quorums and LWW break recency"
+          ]
+        }
+      ]
+    }
+  ]
+}

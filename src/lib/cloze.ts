@@ -18,3 +18,13 @@ export function cardSides(card: { type: string; front: string; back: string }): 
   }
   return { front: card.front, back: card.back }
 }
+
+/** Plain-words name of each card type, shown on cards and in the card form. */
+export const CARD_TYPE_LABEL: Record<string, string> = {
+  basic: 'Question',
+  cloze: 'Fill in the blank',
+  code: 'Code',
+  compare: 'Compare',
+}
+
+export const cardTypeLabel = (type: string): string => CARD_TYPE_LABEL[type] ?? type

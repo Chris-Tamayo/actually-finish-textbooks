@@ -41,6 +41,21 @@ export interface TocEntry {
   relativeLength?: number
   /** PDF only: 1-based page range. */
   pages?: [number, number]
+  /** Chapters only: headings inside the chapter, in reading order, for splitting reading days. */
+  sections?: SectionSplit[]
+}
+
+/** A heading inside a chapter, from the outline or nav (level 1 = top-level heading). */
+export interface Heading {
+  title: string
+  level: 1 | 2
+  /** Printed page label where the heading starts (PDF only). */
+  page?: string
+}
+
+/** A piece of a chapter's text from one heading to the next. Words sum to the chapter's reading words. */
+export interface SectionSplit extends Heading {
+  words: number
 }
 
 export interface TocFile {
@@ -66,6 +81,9 @@ interface RawSection {
   group?: string
   text: string
   pages?: [number, number]
+  headings?: Heading[]
+  /** Printed page label of the section's first page (PDF only). */
+  startPage?: string
 }
 
 // ---------- Shared helpers ----------
@@ -85,6 +103,59 @@ export function countWords(text: string): number {
 }
 
 const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+/** Lines that start end-of-chapter material nobody reads through (O'Reilly-style reference lists). */
+const BACK_MATTER = /^(?:#+\s*)?(?:references|notes|bibliography|further reading)$/i
+const headingKey = (s: string) => collapse(s.replace(/^#+\s*/, '')).toLowerCase().replace(/[\u2018\u2019]/g, "'")
+
+/**
+ * Splits a chapter's text at its headings, found in order as whole lines. Text before the first
+ * heading goes to an "Introduction" entry; a trailing references list is left out. Headings that
+ * can't be found are dropped, so their text stays with the heading before them.
+ */
+export function splitSections(text: string, headings: Heading[], startPage?: string): SectionSplit[] {
+  const lines = text.split('\n')
+  let end = lines.length
+  for (let i = lines.length - 1; i > 0; i--) {
+    if (BACK_MATTER.test(lines[i]!.trim())) {
+      end = i
+      break
+    }
+  }
+  const found: { h: Heading; line: number }[] = []
+  let from = 0
+  for (const h of headings) {
+    const key = headingKey(h.title)
+    const at = lines.findIndex((l, i) => i >= from && i < end && headingKey(l) === key)
+    if (at < 0) continue
+    found.push({ h, line: at })
+    from = at + 1
+  }
+  if (found.length === 0) return []
+  const out: SectionSplit[] = []
+  const words = (a: number, b: number) => countWords(lines.slice(a, b).join('\n'))
+  // Skip the chapter's own title lines: only count an introduction with real text.
+  const intro = words(0, found[0]!.line)
+  if (intro >= 50) out.push({ title: 'Introduction', level: 1, words: intro, ...(startPage && { page: startPage }) })
+  for (const [k, f] of found.entries()) {
+    const next = k + 1 < found.length ? found[k + 1]!.line : end
+    out.push({ ...f.h, words: words(f.line + 1, next) })
+  }
+  return out
+}
+
+function headingsOf<T extends OutlineNode>(node: T, pageOf?: (n: T) => string | undefined): Heading[] {
+  const out: Heading[] = []
+  const add = (n: T, level: 1 | 2) => {
+    const page = pageOf?.(n)
+    out.push({ title: n.title, level, ...(page && { page }) })
+  }
+  for (const c of node.children as T[]) {
+    add(c, 1)
+    for (const g of c.children as T[]) add(g, 2)
+  }
+  return out
+}
 
 interface OutlineNode {
   title: string
@@ -351,6 +422,7 @@ export async function extractEpub(data: Uint8Array): Promise<RawSection[]> {
     kind: s.kind,
     group: s.group,
     text: strip(full.slice(s.at, k + 1 < starts.length ? starts[k + 1]!.at : full.length)),
+    ...(s.kind === 'chapter' && { headings: headingsOf(s.node) }),
   }))
   return finalize(raw)
 }
@@ -464,7 +536,9 @@ export async function extractPdf(data: Uint8Array, opts: PdfOptions = {}): Promi
   const doc = await task.promise
   try {
     const last = Math.min(opts.end ?? doc.numPages, doc.numPages)
-    let spans: { title: string; kind: SectionKind; group?: string; start: number }[]
+    const labels = (await doc.getPageLabels()) ?? undefined
+    const label = (page: number) => labels?.[page - 1] || String(page)
+    let spans: { title: string; kind: SectionKind; group?: string; start: number; headings?: Heading[] }[]
     if (opts.starts?.length) {
       const starts = [...opts.starts].sort((a, b) => a - b)
       if (starts.some((s) => !Number.isInteger(s) || s < 1 || s > last)) throw new Error(`--starts pages must be between 1 and ${last}`)
@@ -479,7 +553,13 @@ export async function extractPdf(data: Uint8Array, opts: PdfOptions = {}): Promi
       const outline = await pdfOutline(doc)
       if (outline.length === 0) throw new NeedStartsError(await chapterCandidates(doc))
       spans = pickSections(outline)
-        .map(({ node, kind, group }) => ({ title: node.title, kind, group, start: node.page }))
+        .map(({ node, kind, group }) => ({
+          title: node.title,
+          kind,
+          group,
+          start: node.page,
+          ...(kind === 'chapter' && { headings: headingsOf(node, (n) => label(n.page)) }),
+        }))
         .filter((s) => s.start <= last)
         .sort((a, b) => a.start - b.start)
     }
@@ -489,7 +569,7 @@ export async function extractPdf(data: Uint8Array, opts: PdfOptions = {}): Promi
       const end = next === undefined ? last : Math.max(s.start, next - 1)
       const pages: string[] = []
       for (let p = s.start; p <= end; p++) pages.push(await pageText(doc, p))
-      raw.push({ title: s.title, kind: s.kind, group: s.group, text: normalize(pages.join('\n\n')), pages: [s.start, end] })
+      raw.push({ title: s.title, kind: s.kind, group: s.group, text: normalize(pages.join('\n\n')), pages: [s.start, end], startPage: label(s.start), ...(s.headings && { headings: s.headings }) })
     }
     if (opts.starts?.length) {
       // Pages given by hand are chapters 1..n in order.
@@ -534,6 +614,7 @@ export function writeSections(dir: string, source: string, format: 'epub' | 'pdf
   const entries: TocEntry[] = sections.map((s) => {
     const file = s.kind === 'chapter' && s.number !== undefined ? `${pad(s.number)}.txt` : `other-${pad(++other)}.txt`
     const words = countWords(s.text)
+    const sections = s.kind === 'chapter' && s.headings?.length ? splitSections(s.text, s.headings, s.startPage) : []
     writeFileSync(join(dir, file), `# ${s.title}\n\n${s.text}\n`)
     return {
       file,
@@ -544,6 +625,7 @@ export function writeSections(dir: string, source: string, format: 'epub' | 'pdf
       words,
       ...(s.kind === 'chapter' && avg > 0 && { relativeLength: Math.max(0.1, Math.round((words / avg) * 10) / 10) }),
       ...(s.pages && { pages: s.pages }),
+      ...(sections.length > 0 && { sections }),
     }
   })
   const toc: TocFile = { source: basename(source), format, extractedAt: new Date().toISOString(), sections: entries }

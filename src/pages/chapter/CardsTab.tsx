@@ -3,7 +3,7 @@ import { Markdown } from '../../components/Markdown'
 import { Card, Empty } from '../../components/ui'
 import type { ChapterContent } from '../../content/schema'
 import { db, type OwnCard } from '../../db'
-import { clozeBack, clozeFront } from '../../lib/cloze'
+import { cardTypeLabel, clozeBack, clozeFront } from '../../lib/cloze'
 import { formatDay, toDay } from '../../lib/dates'
 import { href } from '../../router'
 import { addOwnCard, deleteOwnCard, isLeech, setSuspended, updateOwnCard, type ReviewCard } from '../../store'
@@ -113,7 +113,7 @@ function CardRow({ card, onCopy }: { card: ReviewCard; onCopy: (c: CardDraft) =>
   return (
     <li className={`card-row ${suspended ? 'suspended' : ''}`}>
       <div className="row small">
-        <span className="pill dim">{card.type}</span>
+        <span className="pill dim">{cardTypeLabel(card.type)}</span>
         <span className={`pill ${suspended ? 'warn' : ''}`}>{cardStateLabel(card)}</span>
         {isLeech(card) && (
           <span className="pill warn" title="Forgotten 4+ times. Rewrite it, or re-read that part of the chapter.">
