@@ -1,8 +1,8 @@
+import { BookCover } from '../components/BookCover'
 import { getPack, packs } from '../content'
 import { isSolid } from '../lib/chapter-status'
 import { toDay } from '../lib/dates'
 import { planStatus, todaysAssignment } from '../lib/plan'
-import { shortName } from '../lib/today'
 import { href } from '../router'
 import { bookProgress, enroll, enrolledBookIds, getPlan } from '../store'
 import { useLive } from '../useLive'
@@ -37,9 +37,7 @@ export function LibraryPage() {
           return (
             <section key={id} className="card book-card" aria-label={book.title}>
               <div className="book-card-top">
-                <span className="cover" aria-hidden="true">
-                  {shortName(book.title)}
-                </span>
+                <BookCover title={book.title} isbn={book.isbn} />
                 <div className="book-card-title">
                   <h2>
                     <a href={href('book', id)}>{book.title}</a>

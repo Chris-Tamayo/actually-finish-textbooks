@@ -1,5 +1,12 @@
 import { z } from 'zod'
 
+/** True for a 13-digit ISBN (no hyphens) whose check digit is right. */
+export function isIsbn13(s: string): boolean {
+  if (!/^97[89]\d{10}$/.test(s)) return false
+  const sum = [...s].reduce((acc, d, i) => acc + Number(d) * (i % 2 ? 3 : 1), 0)
+  return sum % 10 === 0
+}
+
 const id = z.string().min(1)
 
 /**
@@ -34,6 +41,8 @@ export const BookSchema = z.object({
   edition: z.string().optional(),
   year: z.number().int().optional(),
   publisher: z.string().optional(),
+  /** Print ISBN-13, digits only. Used to load the cover from Open Library at runtime. */
+  isbn: z.string().refine(isIsbn13, 'isbn must be a valid ISBN-13, digits only, e.g. 9781449373320').optional(),
   tags: z.array(z.string()).default([]),
   groups: z.array(z.object({ id, title: z.string().min(1) })).default([]),
   chapters: z.array(ChapterRefSchema).min(1),
