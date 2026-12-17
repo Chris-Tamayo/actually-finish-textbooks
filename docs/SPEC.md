@@ -200,8 +200,9 @@ v1 ships the outline. Chapter content is authored with the workflow in section 7
 - **D7.** Public repo. Source books never committed; content in our own words.
 - **D8.** Content amounts follow the material: no fixed card quotas; chapters carry a `weight`.
 - **D9.** All content is visible from the start; only chapters marked Read (or added by hand) feed reviews and recall checks.
+- **D10.** Name stays "Actually Finish Textbooks".
 
 ## 12. Open questions for Chris
 
 - **Q1. Supabase project:** Supabase's free plan allows two active free projects per account, so with two apps already you'd likely need to pause one, reuse one, or pay. Options in the thread reply.
-- **Q2. Name:** keep "Actually Finish Textbooks"? Alternatives: Spine, Margins, Chapterwise.
+- None besides Q1.
