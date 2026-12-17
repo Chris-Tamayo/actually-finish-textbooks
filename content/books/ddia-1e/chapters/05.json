@@ -230,7 +230,8 @@
       "keyIdeaId": "ddia-1e.05.k2",
       "tags": [
         "replication",
-        "durability"
+        "durability",
+        "term"
       ]
     },
     {
@@ -318,7 +319,8 @@
       "keyIdeaId": "ddia-1e.05.k4",
       "tags": [
         "replication",
-        "failover"
+        "failover",
+        "term"
       ]
     },
     {
@@ -364,7 +366,8 @@
       "tags": [
         "replication",
         "replication-logs",
-        "operations"
+        "operations",
+        "term"
       ]
     },
     {
@@ -375,7 +378,8 @@
       "keyIdeaId": "ddia-1e.05.k5",
       "tags": [
         "replication",
-        "change-data-capture"
+        "change-data-capture",
+        "term"
       ]
     },
     {
@@ -408,7 +412,8 @@
       "keyIdeaId": "ddia-1e.05.k6",
       "tags": [
         "replication",
-        "consistency-models"
+        "consistency-models",
+        "term"
       ]
     },
     {
@@ -419,7 +424,8 @@
       "keyIdeaId": "ddia-1e.05.k7",
       "tags": [
         "replication",
-        "consistency-models"
+        "consistency-models",
+        "term"
       ]
     },
     {
@@ -463,7 +469,8 @@
       "keyIdeaId": "ddia-1e.05.k8",
       "tags": [
         "replication",
-        "consistency-models"
+        "consistency-models",
+        "term"
       ]
     },
     {
@@ -486,7 +493,8 @@
       "tags": [
         "replication",
         "consistency-models",
-        "partitioning"
+        "partitioning",
+        "term"
       ]
     },
     {
@@ -667,7 +675,8 @@
       "keyIdeaId": "ddia-1e.05.k13",
       "tags": [
         "replication",
-        "leaderless"
+        "leaderless",
+        "term"
       ]
     },
     {
@@ -678,7 +687,8 @@
       "keyIdeaId": "ddia-1e.05.k14",
       "tags": [
         "replication",
-        "quorums"
+        "quorums",
+        "term"
       ]
     },
     {
@@ -756,7 +766,8 @@
       "tags": [
         "replication",
         "quorums",
-        "availability"
+        "availability",
+        "term"
       ]
     },
     {
@@ -767,7 +778,8 @@
       "keyIdeaId": "ddia-1e.05.k16",
       "tags": [
         "replication",
-        "quorums"
+        "quorums",
+        "term"
       ]
     },
     {
@@ -800,7 +812,8 @@
       "keyIdeaId": "ddia-1e.05.k18",
       "tags": [
         "conflict-resolution",
-        "lww"
+        "lww",
+        "term"
       ]
     },
     {
@@ -844,7 +857,8 @@
       "keyIdeaId": "ddia-1e.05.k19",
       "tags": [
         "conflict-resolution",
-        "tombstones"
+        "tombstones",
+        "term"
       ]
     },
     {
@@ -855,7 +869,103 @@
       "keyIdeaId": "ddia-1e.05.k19",
       "tags": [
         "concurrency",
-        "version-vectors"
+        "version-vectors",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c61",
+      "type": "basic",
+      "front": "In leader-based replication, what do the leader and the followers each do?",
+      "back": "The leader accepts all writes and streams the changes in order; followers apply that stream and serve reads only.",
+      "keyIdeaId": "ddia-1e.05.k1",
+      "tags": [
+        "replication",
+        "single-leader",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c62",
+      "type": "basic",
+      "front": "What is failover?",
+      "back": "Promoting a follower to leader when the leader fails, then pointing clients and the other followers at it.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c63",
+      "type": "basic",
+      "front": "What is fencing (STONITH)?",
+      "back": "Forcibly shutting down or cutting off a node so that two nodes can't both act as leader.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c64",
+      "type": "basic",
+      "front": "What is replication lag?",
+      "back": "The delay between a write applying on the leader and the same write applying on a given follower.",
+      "keyIdeaId": "ddia-1e.05.k6",
+      "tags": [
+        "replication",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c65",
+      "type": "basic",
+      "front": "What is a replication topology?",
+      "back": "The paths writes take between leaders in a multi-leader setup, such as a circle, a star or all-to-all.",
+      "keyIdeaId": "ddia-1e.05.k12",
+      "tags": [
+        "replication",
+        "topology",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c66",
+      "type": "basic",
+      "front": "What does it mean for operation A to happen before operation B?",
+      "back": "B knew about A, depended on it or built on it. If neither happened before the other, they are concurrent.",
+      "keyIdeaId": "ddia-1e.05.k17",
+      "tags": [
+        "concurrency",
+        "causality",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c67",
+      "type": "basic",
+      "front": "What are siblings in a leaderless store like Riak?",
+      "back": "Concurrent values for the same key that the database keeps side by side until the application merges them.",
+      "keyIdeaId": "ddia-1e.05.k19",
+      "tags": [
+        "concurrency",
+        "conflict-resolution",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c68",
+      "type": "basic",
+      "front": "What is a CRDT?",
+      "back": "A data type, such as a set, counter or list, designed so that concurrent edits on different replicas merge automatically and sensibly.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "conflict-resolution",
+        "crdt",
+        "term"
       ]
     }
   ],

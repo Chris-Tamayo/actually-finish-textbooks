@@ -30,7 +30,7 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
 | `keyIdeas` | 3 to 12 | One sentence each, a claim not a topic. Good: "Synchronous replication guarantees an up-to-date follower but blocks writes if that follower stalls." Bad: "Synchronous replication." |
 | `terms` | as needed | Term of art + one-sentence definition. |
 | `cards` | 5 to 60 | See card rules. Every key idea has at least one card. |
-| `quiz` | 3 to 10 | Mix of mcq and short. Every answer has an `explanation`. |
+| `quiz` | 3 to 10 | Mix of mcq and short. Every answer has an `explanation`. Test concepts, trade-offs and reasoning, not bare definitions; terms are covered by `term` cards. |
 | `applyPrompts` | 2 to 3 | "In a system you've worked on..." prompts. |
 | `compareTables` | 0 to 2 | Only for chapters built around a trade-off (B-tree vs LSM-tree, single-leader vs leaderless). Rows are the options, columns the criteria; every row has one cell per column, a few words each, in our own words. Id prefix `<book>.<chapter>.t`, permanent like other ids. Users also build their own tables, so a table shouldn't replace a card for each deciding factor. |
 
@@ -40,6 +40,7 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
 - **Back is short**: one to three sentences, or a small code block.
 - **Test ideas, not trivia.** The test for every card and quiz question: would a strong engineer be expected to recall this, unprompted, six months from now? Never make the answer a statistic, a date, a percentage from a study, a version number, or a vendor-specific name. If a number makes the point vivid, ask about the reasoning and put the number in the back as context. Bad: "About how often does a disk die in a 10,000-disk cluster?" Good: "Why do large clusters treat a dead disk as routine?" (back: "...roughly one a day at 10,000 disks"). A small calculation is fine only when the reasoning is the point and the front gives every number needed.
 - **Stories are context, not answers.** Name an incident (GitHub, Amazon) in the back. Put the situation in the front as a scenario to reason about, never "What happened at X?"
+- **Every term gets a card.** Each entry in `terms` is covered by a card tagged `term`: either an existing card that already asks for that definition (add the tag), or a short `basic` card ("What is X?", or "X vs Y: what's the difference?" for a close pair). This is how vocabulary gets spaced review.
 - Types:
   - `basic`: question / answer.
   - `cloze` (shown to readers as "Fill in the blank"): `front` contains `{{c1::hidden text}}`, which the app shows as a blank; `back` adds context. One blank per card. Blank out a concept or term of art, never a number or a name. The front must read as a clear sentence with the blank in it.

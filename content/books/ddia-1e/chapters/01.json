@@ -132,7 +132,8 @@
       "keyIdeaId": "ddia-1e.01.k2",
       "tags": [
         "reliability",
-        "fault-tolerance"
+        "fault-tolerance",
+        "term"
       ]
     },
     {
@@ -354,7 +355,8 @@
       "keyIdeaId": "ddia-1e.01.k10",
       "tags": [
         "scalability",
-        "distributed-systems"
+        "distributed-systems",
+        "term"
       ]
     },
     {
@@ -408,7 +410,8 @@
       "keyIdeaId": "ddia-1e.01.k12",
       "tags": [
         "maintainability",
-        "abstraction"
+        "abstraction",
+        "term"
       ]
     },
     {
@@ -420,6 +423,100 @@
       "tags": [
         "maintainability",
         "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c29",
+      "type": "basic",
+      "front": "What is a load parameter?",
+      "back": "A number that captures the load that matters for your particular architecture, such as requests per second, read/write ratio or followers per user. Scalability questions are asked in terms of it.",
+      "keyIdeaId": "ddia-1e.01.k5",
+      "tags": [
+        "scalability",
+        "load",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c30",
+      "type": "basic",
+      "front": "What is fan-out?",
+      "back": "How many downstream requests or writes a single incoming request or event triggers, such as one post being written into every follower's timeline.",
+      "keyIdeaId": "ddia-1e.01.k6",
+      "tags": [
+        "scalability",
+        "fan-out",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c31",
+      "type": "basic",
+      "front": "Response time vs latency: what's the difference?",
+      "back": "Response time is everything the client waits for, including network and queueing delays. Latency is just the time a request sits waiting before it is handled.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c32",
+      "type": "basic",
+      "front": "What does a p99 response time of 800 ms mean?",
+      "back": "99% of requests finish in under 800 ms, and the slowest 1% take 800 ms or more. p50 is the median.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "percentiles",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c33",
+      "type": "basic",
+      "front": "What is tail latency amplification?",
+      "back": "When a request depends on many backend calls, it is slow if any one of them is slow, so rare slow calls turn into common slow requests.",
+      "keyIdeaId": "ddia-1e.01.k8",
+      "tags": [
+        "performance",
+        "tail-latency",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c34",
+      "type": "basic",
+      "front": "What is head-of-line blocking?",
+      "back": "A few slow requests occupy the server, so fast requests queued behind them also see long response times.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "queueing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c35",
+      "type": "basic",
+      "front": "What is an elastic system?",
+      "back": "One that adds computing resources automatically when it detects more load, instead of a human deciding to add machines.",
+      "keyIdeaId": "ddia-1e.01.k10",
+      "tags": [
+        "scalability",
+        "operations",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c36",
+      "type": "basic",
+      "front": "What is evolvability?",
+      "back": "How easily a data system as a whole can be changed to meet new requirements; agility at the level of the system rather than a few source files.",
+      "keyIdeaId": "ddia-1e.01.k12",
+      "tags": [
+        "maintainability",
+        "term"
       ]
     }
   ],
