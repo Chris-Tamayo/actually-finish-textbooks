@@ -1,0 +1,428 @@
+{
+  "id": "welc-1e",
+  "title": "Working Effectively with Legacy Code",
+  "authors": ["Michael C. Feathers"],
+  "edition": "1st edition",
+  "year": 2004,
+  "publisher": "Prentice Hall",
+  "isbn": "9780131177055",
+  "tags": ["legacy-code", "refactoring", "testing"],
+  "groups": [
+    { "id": "part-1", "title": "Part I. The Mechanics of Change" },
+    { "id": "part-2", "title": "Part II. Changing Software" },
+    { "id": "part-3", "title": "Part III. Dependency-Breaking Techniques" }
+  ],
+  "chapters": [
+    {
+      "id": "01",
+      "number": 1,
+      "title": "Changing Software",
+      "group": "part-1",
+      "relativeLength": 0.5,
+      "words": 2067,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 92 },
+        { "title": "Four Reasons to Change Software", "level": 1, "words": 28 },
+        { "title": "Adding Features and Fixing Bugs", "level": 2, "words": 713 },
+        { "title": "Improving Design", "level": 2, "words": 239 },
+        { "title": "Optimization", "level": 2, "words": 73 },
+        { "title": "Putting It All Together", "level": 2, "words": 433 },
+        { "title": "Risky Change", "level": 1, "words": 489 }
+      ]
+    },
+    {
+      "id": "02",
+      "number": 2,
+      "title": "Working with Feedback",
+      "group": "part-1",
+      "relativeLength": 1,
+      "words": 4415,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 1375 },
+        { "title": "What Is Unit Testing?", "level": 1, "words": 1168 },
+        { "title": "Higher-Level Testing", "level": 1, "words": 56 },
+        { "title": "Test Coverings", "level": 1, "words": 918 },
+        { "title": "The Legacy Code Change Algorithm", "level": 1, "words": 153 },
+        { "title": "Identify Change Points", "level": 2, "words": 57 },
+        { "title": "Find Test Points", "level": 2, "words": 79 },
+        { "title": "Break Dependencies", "level": 2, "words": 285 },
+        { "title": "Write Tests", "level": 2, "words": 53 },
+        { "title": "Make Changes and Refactor", "level": 2, "words": 238 },
+        { "title": "The Rest of This Book", "level": 2, "words": 33 }
+      ]
+    },
+    {
+      "id": "03",
+      "number": 3,
+      "title": "Sensing and Separation",
+      "group": "part-1",
+      "relativeLength": 0.5,
+      "words": 2088,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 732 },
+        { "title": "Faking Collaborators", "level": 1, "words": 94 },
+        { "title": "Fake Objects", "level": 2, "words": 782 },
+        { "title": "The Two Sides of a Fake Object", "level": 2, "words": 161 },
+        { "title": "Fakes Distilled", "level": 2, "words": 90 },
+        { "title": "Mock Objects", "level": 2, "words": 229 }
+      ]
+    },
+    {
+      "id": "04",
+      "number": 4,
+      "title": "The Seam Model",
+      "group": "part-1",
+      "relativeLength": 1,
+      "words": 4081,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 203 },
+        { "title": "A Huge Sheet of Text", "level": 1, "words": 396 },
+        { "title": "Seams", "level": 1, "words": 695 },
+        { "title": "Seam Types", "level": 1, "words": 47 },
+        { "title": "Preprocessing Seams", "level": 2, "words": 706 },
+        { "title": "Link Seams", "level": 2, "words": 983 },
+        { "title": "Object Seams", "level": 2, "words": 1051 }
+      ]
+    },
+    {
+      "id": "05",
+      "number": 5,
+      "title": "Tools",
+      "group": "part-1",
+      "relativeLength": 0.7,
+      "words": 3179,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 75 },
+        { "title": "Automated Refactoring Tools", "level": 1, "words": 775 },
+        { "title": "Mock Objects", "level": 1, "words": 109 },
+        { "title": "Unit-Testing Harnesses", "level": 1, "words": 436 },
+        { "title": "JUnit", "level": 2, "words": 630 },
+        { "title": "CppUnitLite", "level": 2, "words": 528 },
+        { "title": "NUnit", "level": 2, "words": 131 },
+        { "title": "Other xUnit Frameworks", "level": 2, "words": 66 },
+        { "title": "General Test Harnesses", "level": 1, "words": 42 },
+        { "title": "Framework for Integrated Tests (FIT)", "level": 2, "words": 282 },
+        { "title": "Fitnesse", "level": 2, "words": 105 }
+      ]
+    },
+    {
+      "id": "06",
+      "number": 6,
+      "title": "I Don't Have Much Time and I Have to Change It",
+      "group": "part-2",
+      "relativeLength": 1.6,
+      "words": 6915,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 1202 },
+        { "title": "Sprout Method", "level": 1, "words": 1140 },
+        { "title": "Sprout Class", "level": 1, "words": 1381 },
+        { "title": "Wrap Method", "level": 1, "words": 1089 },
+        { "title": "Wrap Class", "level": 1, "words": 1852 },
+        { "title": "Summary", "level": 1, "words": 251 }
+      ]
+    },
+    {
+      "id": "07",
+      "number": 7,
+      "title": "It Takes Forever to Make a Change",
+      "group": "part-2",
+      "relativeLength": 0.6,
+      "words": 2756,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 160 },
+        { "title": "Understanding", "level": 1, "words": 276 },
+        { "title": "Lag Time", "level": 1, "words": 578 },
+        { "title": "Breaking Dependencies", "level": 1, "words": 378 },
+        { "title": "Build Dependencies", "level": 2, "words": 1299 },
+        { "title": "Summary", "level": 1, "words": 65 }
+      ]
+    },
+    {
+      "id": "08",
+      "number": 8,
+      "title": "How Do I Add a Feature?",
+      "group": "part-2",
+      "relativeLength": 1,
+      "words": 4478,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 398 },
+        { "title": "Test-Driven Development (TDD)", "level": 1, "words": 1595 },
+        { "title": "Programming by Difference", "level": 1, "words": 2428 },
+        { "title": "Summary", "level": 1, "words": 57 }
+      ]
+    },
+    {
+      "id": "09",
+      "number": 9,
+      "title": "I Can't Get This Class into a Test Harness",
+      "group": "part-2",
+      "relativeLength": 2.2,
+      "words": 9327,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 168 },
+        { "title": "The Case of the Irritating Parameter", "level": 1, "words": 2255 },
+        { "title": "The Case of the Hidden Dependency", "level": 1, "words": 768 },
+        { "title": "The Case of the Construction Blob", "level": 1, "words": 666 },
+        { "title": "The Case of the Irritating Global Dependency", "level": 1, "words": 2721 },
+        { "title": "The Case of the Horrible Include Dependencies", "level": 1, "words": 1294 },
+        { "title": "The Case of the Onion Parameter", "level": 1, "words": 588 },
+        { "title": "The Case of the Aliased Parameter", "level": 1, "words": 867 }
+      ]
+    },
+    {
+      "id": "10",
+      "number": 10,
+      "title": "I Can't Run This Method in a Test Harness",
+      "group": "part-2",
+      "relativeLength": 0.9,
+      "words": 3988,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 296 },
+        { "title": "The Case of the Hidden Method", "level": 1, "words": 1370 },
+        { "title": "The Case of the \"Helpful\" Language Feature", "level": 1, "words": 887 },
+        { "title": "The Case of the Undetectable Side Effect", "level": 1, "words": 1435 }
+      ]
+    },
+    {
+      "id": "11",
+      "number": 11,
+      "title": "I Need to Make a Change. What Methods Should I Test?",
+      "group": "part-2",
+      "relativeLength": 1.1,
+      "words": 4880,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 316 },
+        { "title": "Reasoning About Effects", "level": 1, "words": 1296 },
+        { "title": "Reasoning Forward", "level": 1, "words": 1298 },
+        { "title": "Effect Propagation", "level": 1, "words": 522 },
+        { "title": "Tools for Effect Reasoning", "level": 1, "words": 477 },
+        { "title": "Learning from Effect Analysis", "level": 1, "words": 382 },
+        { "title": "Simplifying Effect Sketches", "level": 1, "words": 589 }
+      ]
+    },
+    {
+      "id": "12",
+      "number": 12,
+      "title": "I Need to Make Many Changes in One Area. Do I Have to Break Dependencies for All the Classes Involved?",
+      "group": "part-2",
+      "relativeLength": 0.8,
+      "words": 3400,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 492 },
+        { "title": "Interception Points", "level": 1, "words": 126 },
+        { "title": "The Simple Case", "level": 2, "words": 777 },
+        { "title": "Higher-Level Interception Points", "level": 2, "words": 1089 },
+        { "title": "Judging Design with Pinch Points", "level": 1, "words": 599 },
+        { "title": "Pinch Point Traps", "level": 1, "words": 317 }
+      ]
+    },
+    {
+      "id": "13",
+      "number": 13,
+      "title": "I Need to Make a Change, but I Don't Know What Tests to Write",
+      "group": "part-2",
+      "relativeLength": 0.8,
+      "words": 3448,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 388 },
+        { "title": "Characterization Tests", "level": 1, "words": 1213 },
+        { "title": "Characterizing Classes", "level": 1, "words": 557 },
+        { "title": "Targeted Testing", "level": 1, "words": 1192 },
+        { "title": "A Heuristic for Writing Characterization Tests", "level": 1, "words": 98 }
+      ]
+    },
+    {
+      "id": "14",
+      "number": 14,
+      "title": "Dependencies on Libraries Are Killing Me",
+      "group": "part-2",
+      "relativeLength": 0.2,
+      "words": 642
+    },
+    {
+      "id": "15",
+      "number": 15,
+      "title": "My Application Is All API Calls",
+      "group": "part-2",
+      "relativeLength": 0.5,
+      "words": 2194
+    },
+    {
+      "id": "16",
+      "number": 16,
+      "title": "I Don't Understand the Code Well Enough to Change It",
+      "group": "part-2",
+      "relativeLength": 0.4,
+      "words": 1761,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 378 },
+        { "title": "Notes/Sketching", "level": 1, "words": 462 },
+        { "title": "Listing Markup", "level": 1, "words": 93 },
+        { "title": "Separating Responsibilities", "level": 2, "words": 38 },
+        { "title": "Understanding Method Structure", "level": 2, "words": 143 },
+        { "title": "Extract Methods", "level": 2, "words": 39 },
+        { "title": "Understand the Effects of a Change", "level": 2, "words": 112 },
+        { "title": "Scratch Refactoring", "level": 1, "words": 413 },
+        { "title": "Delete Unused Code", "level": 1, "words": 83 }
+      ]
+    },
+    {
+      "id": "17",
+      "number": 17,
+      "title": "My Application Has No Structure",
+      "group": "part-2",
+      "relativeLength": 0.9,
+      "words": 3766,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 696 },
+        { "title": "Telling the Story of the System", "level": 1, "words": 1585 },
+        { "title": "Naked CRC", "level": 1, "words": 972 },
+        { "title": "Conversation Scrutiny", "level": 1, "words": 513 }
+      ]
+    },
+    {
+      "id": "18",
+      "number": 18,
+      "title": "My Test Code Is in the Way",
+      "group": "part-2",
+      "relativeLength": 0.2,
+      "words": 918,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 92 },
+        { "title": "Class Naming Conventions", "level": 1, "words": 387 },
+        { "title": "Test Location", "level": 1, "words": 439 }
+      ]
+    },
+    {
+      "id": "19",
+      "number": 19,
+      "title": "My Project Is Not Object Oriented. How Do I Make Safe Changes?",
+      "group": "part-2",
+      "relativeLength": 0.8,
+      "words": 3338,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 411 },
+        { "title": "An Easy Case", "level": 1, "words": 168 },
+        { "title": "A Hard Case", "level": 1, "words": 888 },
+        { "title": "Adding New Behavior", "level": 1, "words": 709 },
+        { "title": "Taking Advantage of Object Orientation", "level": 1, "words": 729 },
+        { "title": "It's All Object Oriented", "level": 1, "words": 433 }
+      ]
+    },
+    {
+      "id": "20",
+      "number": 20,
+      "title": "This Class Is Too Big and I Don't Want It to Get Any Bigger",
+      "group": "part-2",
+      "relativeLength": 1.4,
+      "words": 6087,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 1306 },
+        { "title": "Seeing Responsibilities", "level": 1, "words": 3217 },
+        { "title": "Other Techniques", "level": 1, "words": 103 },
+        { "title": "Moving Forward", "level": 1, "words": 29 },
+        { "title": "Strategy", "level": 2, "words": 176 },
+        { "title": "Tactics", "level": 2, "words": 1124 },
+        { "title": "After Extract Class", "level": 1, "words": 132 }
+      ]
+    },
+    {
+      "id": "21",
+      "number": 21,
+      "title": "I'm Changing the Same Code All Over the Place",
+      "group": "part-2",
+      "relativeLength": 0.9,
+      "words": 3860,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 606 },
+        { "title": "First Steps", "level": 1, "words": 3254 }
+      ]
+    },
+    {
+      "id": "22",
+      "number": 22,
+      "title": "I Need to Change a Monster Method and I Can't Write Tests for It",
+      "group": "part-2",
+      "relativeLength": 1.1,
+      "words": 4788,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 316 },
+        { "title": "Varieties of Monsters", "level": 1, "words": 29 },
+        { "title": "Bulleted Methods", "level": 2, "words": 190 },
+        { "title": "Snarled Methods", "level": 2, "words": 270 },
+        { "title": "Tackling Monsters with Automated Refactoring Support", "level": 1, "words": 759 },
+        { "title": "The Manual Refactoring Challenge", "level": 1, "words": 309 },
+        { "title": "Introduce Sensing Variable", "level": 2, "words": 824 },
+        { "title": "Extract What You Know", "level": 2, "words": 672 },
+        { "title": "Gleaning Dependencies", "level": 2, "words": 304 },
+        { "title": "Break Out a Method Object", "level": 2, "words": 284 },
+        { "title": "Strategy", "level": 1, "words": 37 },
+        { "title": "Skeletonize Methods", "level": 2, "words": 102 },
+        { "title": "Find Sequences", "level": 2, "words": 220 },
+        { "title": "Extract to the Current Class First", "level": 2, "words": 265 },
+        { "title": "Extract Small Pieces", "level": 2, "words": 126 },
+        { "title": "Be Prepared to Redo Extractions", "level": 2, "words": 81 }
+      ]
+    },
+    {
+      "id": "23",
+      "number": 23,
+      "title": "How Do I Know That I'm Not Breaking Anything?",
+      "group": "part-2",
+      "relativeLength": 0.7,
+      "words": 2921,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 303 },
+        { "title": "Hyperaware Editing", "level": 1, "words": 482 },
+        { "title": "Single-Goal Editing", "level": 1, "words": 819 },
+        { "title": "Preserve Signatures", "level": 1, "words": 625 },
+        { "title": "Lean on the Compiler", "level": 1, "words": 565 },
+        { "title": "Pair Programming", "level": 2, "words": 127 }
+      ]
+    },
+    {
+      "id": "24",
+      "number": 24,
+      "title": "We Feel Overwhelmed. It Isn't Going to Get Any Better",
+      "group": "part-2",
+      "relativeLength": 0.2,
+      "words": 926
+    },
+    {
+      "id": "25",
+      "number": 25,
+      "title": "Dependency-Breaking Techniques",
+      "group": "part-3",
+      "relativeLength": 4.8,
+      "words": 20378,
+      "sections": [
+        { "title": "Introduction", "level": 1, "words": 283 },
+        { "title": "Adapt Parameter", "level": 1, "words": 1054 },
+        { "title": "Break Out Method Object", "level": 1, "words": 1513 },
+        { "title": "Definition Completion", "level": 1, "words": 478 },
+        { "title": "Encapsulate Global References", "level": 1, "words": 1768 },
+        { "title": "Expose Static Method", "level": 1, "words": 899 },
+        { "title": "Extract and Override Call", "level": 1, "words": 440 },
+        { "title": "Extract and Override Factory Method", "level": 1, "words": 325 },
+        { "title": "Extract and Override Getter", "level": 1, "words": 661 },
+        { "title": "Extract Implementer", "level": 1, "words": 825 },
+        { "title": "A More Complex Example", "level": 2, "words": 250 },
+        { "title": "Extract Interface", "level": 1, "words": 1901 },
+        { "title": "Introduce Instance Delegator", "level": 1, "words": 711 },
+        { "title": "Introduce Static Setter", "level": 1, "words": 1657 },
+        { "title": "Link Substitution", "level": 1, "words": 387 },
+        { "title": "Parameterize Constructor", "level": 1, "words": 658 },
+        { "title": "Parameterize Method", "level": 1, "words": 351 },
+        { "title": "Primitivize Parameter", "level": 1, "words": 804 },
+        { "title": "Pull Up Feature", "level": 1, "words": 861 },
+        { "title": "Push Down Dependency", "level": 1, "words": 593 },
+        { "title": "Replace Function with Function Pointer", "level": 1, "words": 736 },
+        { "title": "Replace Global Reference with Getter", "level": 1, "words": 447 },
+        { "title": "Subclass and Override Method", "level": 1, "words": 857 },
+        { "title": "Supersede Instance Variable", "level": 1, "words": 902 },
+        { "title": "Template Redefinition", "level": 1, "words": 700 },
+        { "title": "Text Redefinition", "level": 1, "words": 317 }
+      ]
+    }
+  ]
+}
