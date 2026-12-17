@@ -54,6 +54,27 @@ describe('store', () => {
     expect(ids.size).toBe(11)
   })
 
+  it('the editor preview matches makePlan and saves nothing', async () => {
+    const preview = store.previewSchedule(await store.remainingChapters(BOOK), '2027-03-31', [1, 3, 6], '2027-01-04')
+    expect(await store.getPlan(BOOK)).toBeUndefined()
+    const plan = await store.makePlan(BOOK, '2027-03-31', [1, 3, 6], '2027-01-04')
+    expect(plan.schedule).toEqual(preview)
+    expect((await store.remainingChapters(BOOK)).map((c) => c.id)).toHaveLength(12)
+  })
+
+  it('re-plan from a behind state starts today; push moves the target a week; delete removes it', async () => {
+    const start = addDays(toDay(), -21)
+    const old = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6], start)
+    expect(old.schedule[0].date).toBe(start)
+    const re = await store.replan(old)
+    expect(re.schedule[0].date).toBe(toDay())
+    expect(re.targetDate).toBe(old.targetDate)
+    const pushed = await store.pushTarget(re, 7)
+    expect(pushed.targetDate).toBe(addDays(old.targetDate, 7))
+    await store.deletePlan(BOOK)
+    expect(await store.getPlan(BOOK)).toBeUndefined()
+  })
+
   it('notes round-trip', async () => {
     const notes = await store.getNotes(BOOK, '03')
     await store.saveNotes({ ...notes, bigIdeas: ['LSM', 'B-tree', 'indexes'] })

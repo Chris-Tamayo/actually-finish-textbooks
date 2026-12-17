@@ -12,11 +12,12 @@ import {
   type ChapterProgress,
   type OwnCard,
   type Plan,
+  type PlanDay,
   type RecallAttempt,
   SYNCED_TABLES,
 } from './db'
 import { addDays, toDay } from './lib/dates'
-import { buildSchedule, readingDates } from './lib/plan'
+import { buildSchedule, readingDates, type PlanChapter } from './lib/plan'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
 
@@ -306,14 +307,23 @@ export async function getPlan(bookId: string): Promise<Plan | undefined> {
   return p && !p.deleted ? p : undefined
 }
 
-export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+/** Chapters not yet Read, in book order, weighted by the pack's `relativeLength` hint. */
+export async function remainingChapters(bookId: string): Promise<PlanChapter[]> {
   const pack = getPack(bookId)
   if (!pack) throw new Error(`unknown book ${bookId}`)
   const progress = await bookProgress(bookId)
-  const remaining = pack.book.chapters
+  return pack.book.chapters
     .filter((c) => progress[c.id]?.status !== 'read')
     .map((c) => ({ id: c.id, length: c.relativeLength ?? 1 }))
-  const schedule = buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+/** The schedule `makePlan` would save, without saving it. Pure, so the plan editor can preview it live. */
+export function previewSchedule(remaining: PlanChapter[], targetDate: string, readingDays: number[], from = toDay()): PlanDay[] {
+  return buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+  const schedule = previewSchedule(await remainingChapters(bookId), targetDate, readingDays, from)
   await enroll(bookId)
   return save(db.plans, { id: bookId, bookId, targetDate, readingDays, createdAt: Date.now(), schedule, updatedAt: 0 })
 }

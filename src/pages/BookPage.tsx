@@ -1,5 +1,7 @@
 import { Bar, Card } from '../components/ui'
 import { getPack } from '../content'
+import { formatDay, toDay } from '../lib/dates'
+import { planStatus } from '../lib/plan'
 import { stageLabel } from '../lib/recall'
 import { href } from '../router'
 import { bookProgress, getPlan } from '../store'
@@ -15,6 +17,8 @@ export function BookPage({ bookId }: { bookId: string }) {
   if (!data) return null
   const { book } = pack
   const read = book.chapters.filter((c) => data.progress[c.id]?.status === 'read').length
+  const readIds = new Set(book.chapters.filter((c) => data.progress[c.id]?.status === 'read').map((c) => c.id))
+  const status = data.plan && planStatus(data.plan.schedule, readIds, toDay())
   const groups = book.groups.length ? book.groups : [{ id: '', title: '' }]
 
   return (
@@ -34,6 +38,12 @@ export function BookPage({ bookId }: { bookId: string }) {
         }
       >
         <Bar label="Chapters read" value={read} max={book.chapters.length} />
+        {data.plan && status && (
+          <div className="row">
+            <span className={`pill ${status.finished || status.daysBehind < 0 ? 'good' : status.daysBehind > 0 ? 'warn' : ''}`}>{status.label}</span>{' '}
+            {!status.finished && <span className="muted small">Plan: finish by {formatDay(data.plan.targetDate)}</span>}
+          </div>
+        )}
       </Card>
       {groups.map((g) => (
         <Card key={g.id} title={g.title || undefined}>
