@@ -1,4 +1,4 @@
-# Actually Finish Textbooks: Product Spec (v0.4, draft)
+# Actually Finish Textbooks: Product Spec (v0.5, draft)
 
 Status: **Draft, waiting for Chris's review.** Nothing gets built until this is signed off.
 Decisions are in section 11, open questions in section 12.
@@ -27,7 +27,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 | | **Book content** (shared, static) | **User data** (private, synced) |
 |---|---|---|
 | What | Book outline, chapter summaries, key ideas, cards, quizzes, synthesis prompts | Progress, plans, notes, your own cards, review history, recall attempts |
-| Where | JSON files in `content/books/<book-id>/`, built into the site | IndexedDB on device, synced to Supabase |
+| Where | JSON files in `content/books/<book-id>/`, built into the site | IndexedDB on device, synced to AWS (DynamoDB) |
 | Who writes it | Chris + Claude, via the authoring workflow (section 7) | You, in the app |
 | Changes | Through PRs | Live |
 
@@ -51,7 +51,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 ## 5. Main user flows
 
 ### 5.1 First run
-1. Sign in (Supabase magic link). Land on **Library**, showing every book that has content.
+1. Sign in (Cognito: email + password, Google, Apple). Land on **Library**, showing every book that has content.
 2. Tap **Start DDIA**. Everything in the book is browsable right away (summaries, key ideas, cards, quizzes). Only chapters you've marked Read feed into your daily reviews and recall checks.
 3. Offered: **Make a reading plan?**
 
@@ -64,12 +64,11 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 ### 5.3 A reading session (the core loop)
 1. **Start reading Ch 5.** Chapter becomes *Reading*.
 2. **Before (1 min, optional):** the chapter's pre-reading questions are shown; add your own.
-3. **During:** quick notes with code blocks. Any note line can become an own card.
-4. **After:**
-   - **Blank-page recall** (5 min timer): write everything you remember, no peeking.
-   - **Self-check:** the chapter's key ideas are revealed; tick the ones you covered. Missed ones are highlighted and their deck cards get pulled forward.
-   - **Explain it simply:** a 3 to 5 sentence summary as if to a junior engineer (saved as a Summary note). Then compare with the authored summary.
-   - **Apply:** one prompt like "Where does your current system use leader-based replication?"
+3. **During:** question-first notes (see 6.2). Any Q/A pair can become an own card in one tap.
+4. **After (book closed):** the chapter notes page, in order (see 6.2):
+   - **Recall dump** (5 min timer): everything you remember, no peeking.
+   - **Self-check:** key ideas revealed; tick what you covered. Missed ones are highlighted and their deck cards pulled forward.
+   - **Big ideas, connect, confusing:** short prompts written from memory. Then compare with the authored summary.
 5. Mark *Read*. That chapter's deck cards join your review queue, and recall checks get scheduled. (You can also add an unread chapter's cards to reviews by hand, e.g. if you read it before using the app.)
 
 ### 5.4 Daily review
@@ -89,9 +88,32 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 - Recall stage per chapter: **Read → Recalled 1/3 → 2/3 → Solid**.
 - Two bars per book: chapters read, chapters Solid. Streak and a calendar heatmap.
 
-### 6.2 Notes
-- Markdown with syntax-highlighted fenced code blocks.
-- Types, each with a short template: **Notes**, **Questions**, **Recall**, **Summary**, **Apply**.
+### 6.2 Notes: directed, short, retrieval-based
+
+Research summary (why notes are directed, not a blank box):
+- Re-reading, highlighting and summarizing with the book open are low-value; practice testing and spaced practice are the most effective techniques (Dunlosky et al., 2013).
+- Retrieving from memory beat building concept maps with the text open, even on inference questions (Karpicke & Blunt, 2011).
+- Copying the text near-verbatim leads to worse learning than putting it in your own words (Mueller & Oppenheimer, 2014; the replication was mixed, but the "don't transcribe" lesson holds).
+- Guided or structured notes generally beat free-form notes, especially for novices to a topic. Comparison matrices help with "X vs Y" material (Kiewra's matrix-notes work).
+- The Cornell method's value comes mostly from its cue column, which turns notes into questions you can self-test with.
+
+So notes are **directed, short, and built to feed recall**, but always skippable, and a free-form box is always there.
+
+**One notes page per chapter**, with these sections:
+
+| Section | When | Prompt | Why |
+|---|---|---|---|
+| **Questions** | Before | Pre-reading questions shown; add 1 or 2 of your own | Gives reading a purpose (survey/question step of SQ3R) |
+| **Q&A notes** | During | Each note is a *question* + short *answer* in your words. Code blocks allowed. | Cornell cue column; each pair is one tap from a card |
+| **Recall dump** | After, book closed | "Write everything you remember." 5 min timer | Retrieval practice, the strongest lever |
+| **3 big ideas** | After, book closed | "The 3 ideas from this chapter you'd want in 6 months, one sentence each" | Self-explanation from memory, not summarizing from the page |
+| **Connect** | After | "How does this relate to an earlier chapter, or to a system you've worked on?" | Elaboration; builds cross-chapter links |
+| **Confusing** | After | "What's still unclear?" | Flags what to re-read; shows up on that chapter's next recall check |
+| **Scratch** | Any time | Free-form markdown | The escape hatch, never forced |
+
+Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree.
+
+Rules: every prompt is skippable; Q&A notes are capped visually (short answers), and there's no "paste a quote" feature, since highlights belong in your e-reader. The whole after-reading flow should take about 10 to 15 minutes.
 
 ### 6.3 Active recall (generic for any book)
 
@@ -113,7 +135,9 @@ One active plan per book, chapter granularity, on-track indicator, re-plan, opti
 Reading assignment, cards due, one recall check or synthesis, streak.
 
 ### 6.6 Data and sync
-- User data in IndexedDB (Dexie) so the app is offline-capable and instant; synced to Supabase Postgres with row-level security (`user_id = auth.uid()`). Last-write-wins per record via `updated_at` is enough for single-user use.
+- User data in IndexedDB (Dexie) so the app is offline-capable and instant.
+- Synced to **AWS**: Cognito for login (email/password, Google, and Sign in with Apple, all in v1; Chris has an Apple Developer account), a small Lambda API behind API Gateway that verifies the Cognito JWT, and one DynamoDB table (`PK = USER#<sub>`, `SK = <entity>#<id>`, GSI on `updatedAt` for "changes since"). Last-write-wins per record. Cognito emails go through SES.
+- Infra defined in **CDK (TypeScript)** under `infra/`.
 - Card state is keyed by stable card ids from the content pack, so content updates never wipe your history.
 - PWA, installable on phone. JSON export/import as a backup.
 
@@ -174,7 +198,7 @@ v1 ships the outline. Chapter content is authored with the workflow in section 7
 |---|---|
 | Vite + React + TypeScript | Common, fast, easy to extend |
 | Content as JSON in repo, validated with zod | Reviewable in PRs, no runtime AI, free to serve |
-| IndexedDB (Dexie) + Supabase (auth, Postgres, RLS) | Offline + phone and laptop sync |
+| IndexedDB (Dexie) + AWS: Cognito, API Gateway + Lambda, DynamoDB, SES, all in CDK | Offline + phone and laptop sync; Chris knows AWS; never pauses; about $0 for one user |
 | `ts-fsrs` | Spaced repetition |
 | `marked` + DOMPurify + highlight.js | Markdown notes and cards with code |
 | Plain CSS, light and dark | No framework to learn |
@@ -183,7 +207,7 @@ v1 ships the outline. Chapter content is authored with the workflow in section 7
 
 ## 10. Scope
 
-**v1:** Library, DDIA outline, chapter status and recall stages, notes, own cards, deck cards from content packs, FSRS review, recall checks with key-idea self-check, synthesis reviews, quiz mode, reading plans, Today, Supabase login and sync, PWA, export/import, GitHub Pages, content schema + validator, `add-textbook` skill and content guide.
+**v1:** Library, DDIA outline, chapter status and recall stages, notes, own cards, deck cards from content packs, FSRS review, recall checks with key-idea self-check, synthesis reviews, quiz mode, reading plans, Today, Cognito login and DynamoDB sync (CDK), PWA, export/import, GitHub Pages, content schema + validator, `add-textbook` skill and content guide.
 
 **Right after v1:** author DDIA chapters 1 to 12 with the skill.
 
@@ -201,8 +225,9 @@ v1 ships the outline. Chapter content is authored with the workflow in section 7
 - **D8.** Content amounts follow the material: no fixed card quotas; chapters carry a `weight`.
 - **D9.** All content is visible from the start; only chapters marked Read (or added by hand) feed reviews and recall checks.
 - **D10.** Name stays "Actually Finish Textbooks".
+- **D11.** Backend is AWS (Cognito, Lambda, DynamoDB, SES) defined with CDK.
+- **D12.** Notes are directed: one page per chapter with Questions, Q&A notes, Recall dump, 3 big ideas, Connect, Confusing, plus a free Scratch section. Everything skippable.
 
 ## 12. Open questions for Chris
 
-- **Q1. Supabase project:** Supabase's free plan allows two active free projects per account, so with two apps already you'd likely need to pause one, reuse one, or pay. Options in the thread reply.
-- None besides Q1.
+- None. Chris said the rest of the spec looks good; final sign-off on the notes design (6.2) pending.
