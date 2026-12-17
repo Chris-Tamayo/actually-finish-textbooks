@@ -1,0 +1,65 @@
+{
+  "bookId": "pragprog-2e",
+  "items": [
+    {
+      "id": "pragprog-2e.s1",
+      "afterChapter": "03",
+      "chapterIds": ["01", "02", "03"],
+      "prompt": "You inherit a two-year-old service with copy-pasted business rules, a vendor SDK called from everywhere, flaky manual deploys and a team that has stopped cleaning up. Using chapters 1 to 3, lay out how you'd turn it around: what you'd fix first, how you'd get the team on board, and which habits and tools would keep it from sliding back.",
+      "keyPoints": [
+        "Take responsibility for the state of the code and come with options, not complaints about the previous owners.",
+        "Fix or contain the most visible broken windows first, because visible neglect is what drives further decay.",
+        "Start change with a small, working improvement others can see and build on, rather than a big proposal.",
+        "Remove duplicated knowledge (DRY), so each business rule has one authoritative home.",
+        "Hide the vendor behind your own interface to make the dependency orthogonal and the decision reversible.",
+        "Put everything under version control and automate builds and deploys with plain-text, scriptable tools.",
+        "Treat each bug found along the way as a chance to add a test and question the assumption behind it."
+      ]
+    },
+    {
+      "id": "pragprog-2e.s2",
+      "afterChapter": "06",
+      "chapterIds": ["04", "05", "06"],
+      "prompt": "Design a seat-booking service that many users hit at once, that talks to a payment provider and a notification system, and whose pricing rules change monthly. Using chapters 4 to 6, explain how you'd keep it correct under concurrent load and easy to change: where contracts and assertions go, how components stay decoupled, and how you'd avoid races on the seats.",
+      "keyPoints": [
+        "State contracts for core operations (a seat is never sold twice is a semantic invariant) and crash early when they're violated.",
+        "Keep assertions on in production for conditions that should never happen, and release resources in the scope that acquired them.",
+        "Tell objects what to do rather than reaching through them, and wrap external services and shared resources behind your own APIs.",
+        "Use events or publish/subscribe so payment and notifications don't couple the booking code to them.",
+        "Keep monthly pricing rules in external configuration or data rather than code.",
+        "Avoid check-then-act on shared seat state: make the reservation one atomic, self-guarding operation, or use actors that own their state.",
+        "Remove unnecessary ordering (temporal coupling) so independent steps, like sending a confirmation, run concurrently."
+      ]
+    },
+    {
+      "id": "pragprog-2e.s3",
+      "afterChapter": "10",
+      "chapterIds": ["07", "08", "09", "10"],
+      "prompt": "A client asks your small team to build an app that tracks patients' medication schedules, and wants a signed requirements document before you start. Using chapters 7 to 10, describe how you'd run the project instead: how you'd discover the real requirements, how the team would work and ship, how you'd write and test the code, and what responsibilities you'd keep in mind toward the users.",
+      "keyPoints": [
+        "Treat the client's request as the start of exploration; learn the real needs through mockups, short iterations and time spent with the people who'll use it.",
+        "Keep requirements abstract and policy as data, with a shared glossary, rather than a signed document.",
+        "Work as a small, stable, cross-functional team that delivers thin end-to-end slices and can release on demand.",
+        "Automate builds, tests and deployment from version control, and add a test for every bug that escapes.",
+        "Program deliberately: rely only on documented behavior, write assumptions down as tests or assertions, and refactor continuously.",
+        "Use property-based tests for the scheduling logic's invariants and listen when the code feels hard to write.",
+        "Minimize attack surface and keep only necessary data, since health data can cause real harm if mishandled.",
+        "Ask whether you've protected users from harm and whether you'd trust the app yourself."
+      ]
+    },
+    {
+      "id": "pragprog-2e.s4",
+      "afterChapter": "10",
+      "chapterIds": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"],
+      "prompt": "Explain, in your own words, what makes a programmer pragmatic. Pick three ideas from different parts of the book and show how each one comes back to the same underlying value, then describe one habit you'd change in your own work this month because of it.",
+      "keyPoints": [
+        "Good design is design that's easy to change; DRY, orthogonality, decoupling and reversibility are all ways of keeping change cheap.",
+        "Feedback sets the pace: small steps, tracer bullets, prototypes, tests and iterations with users all shorten the loop.",
+        "Responsibility runs throughout, from owning mistakes to signing your work and considering its effect on users.",
+        "Assumptions are dangerous unless checked, which links programming deliberately, contracts, assertions and debugging.",
+        "Context beats dogma: no rule, method or best practice applies everywhere, so adapt them to the situation.",
+        "Learning never stops: the knowledge portfolio, tools you master and reflection in a daybook keep a career current."
+      ]
+    }
+  ]
+}

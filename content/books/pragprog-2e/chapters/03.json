@@ -1,0 +1,563 @@
+{
+  "chapterId": "03",
+  "weight": "supporting",
+  "preview": "Good tools multiply what a skilled developer can do, but only if you know them deeply and aren't boxed in by any single one. This chapter walks through a basic toolkit: the format you store knowledge in, the shell, your editor, version control, scripting for glue work and a notebook for your thinking. Its longest part is about debugging, treated as calm, methodical problem solving rather than a hunt for someone to blame.",
+  "summary": "Good tools multiply what you can do. Start with a small set of general tools, learn them until they feel like part of your hands, and add new ones when a real need shows up. Don't live entirely inside one IDE.\n\nStore what you know as plain text that people can make sense of. Self-describing text outlives the program that wrote it, can be read even if you only half know its format, and works with nearly every tool: version control, diff, search, scripts and test data. The shell is where you combine those tools; GUIs only do what their designers foresaw, while the shell lets you automate and compose. Customize it, since you live there. Aim for fluency in whatever editors you use, so editing stops taking conscious thought: notice repetition, find a better way, and practice it until it's automatic.\n\nPut everything under version control, not just code. It is a project-wide undo, a history you can query, a record of releases, and, once hosted, the hub for branches, reviews and automated build, test and deploy.\n\nDebugging is problem solving. Focus on fixing it rather than on who caused it, stay calm, and never dismiss a bug as impossible. Start from a clean build and accurate observations, then make the bug reproducible with a single command, ideally a failing test. Binary chop through stack frames, input data or releases. Use tracing when behavior over time matters, and explain the code aloud to expose hidden assumptions. Suspect your own code before the OS or a library. A surprise means an assumption is wrong, so prove it, and afterward ask why the bug wasn't caught and where else it might lurk.\n\nLearn a text-manipulation language for cheap automation and experiments, and keep an engineering daybook to remember, park ideas and think.",
+  "preReadingQuestions": [
+    "Why might a format nobody can read without the original program be a liability, even if it's smaller and faster?",
+    "What can a shell do that a well-designed GUI fundamentally can't?",
+    "Is it worth putting a one-week solo prototype, or your laptop's settings, under version control?",
+    "You're sure a library function is broken because your code looks right. Why should that conclusion come last?",
+    "How can explaining your code to someone who says nothing help you find a bug?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.03.k1",
+      "text": "Good tools multiply what a skilled developer can do, so build a small set of general tools you know deeply, add new ones when a real need appears, and don't let a single IDE limit you."
+    },
+    {
+      "id": "pragprog-2e.03.k2",
+      "text": "Plain text that humans can understand is the best format for persistent knowledge, because it stays meaningful without the program that wrote it and works with almost every tool."
+    },
+    {
+      "id": "pragprog-2e.03.k3",
+      "text": "A GUI only does what its designers anticipated, while the shell lets you combine tools and automate repeated work, so it is worth learning and customizing."
+    },
+    {
+      "id": "pragprog-2e.03.k4",
+      "text": "The real payoff of editor fluency is that editing stops needing conscious thought, and you get there by noticing repetitive actions, finding a better way and practicing it until it's automatic."
+    },
+    {
+      "id": "pragprog-2e.03.k5",
+      "text": "Put everything under version control, including prototypes, documents and machine configuration, because it gives you a project-wide undo, a queryable history and reproducible releases."
+    },
+    {
+      "id": "pragprog-2e.03.k6",
+      "text": "A hosted repository becomes the team's hub: branches isolate work, and pushes can trigger builds, tests and even deployment, which stays safe because you can always roll back."
+    },
+    {
+      "id": "pragprog-2e.03.k7",
+      "text": "Debugging is problem solving, not a search for someone to blame: stay calm, never dismiss a bug as impossible, and look for the root cause rather than patching the symptom."
+    },
+    {
+      "id": "pragprog-2e.03.k8",
+      "text": "Before chasing a bug, get a clean build and accurate observations, then make the bug reproducible with a single command, ideally a failing test written before any fix."
+    },
+    {
+      "id": "pragprog-2e.03.k9",
+      "text": "Binary chop finds the culprit fast whether you're searching stack frames, an input dataset or a range of releases, halving the search space with each check."
+    },
+    {
+      "id": "pragprog-2e.03.k10",
+      "text": "Tracing reveals how state changes over time, which a debugger's snapshot can't, and explaining code step by step to a listener surfaces assumptions you'd otherwise skip."
+    },
+    {
+      "id": "pragprog-2e.03.k11",
+      "text": "Suspect your own code before the OS, compiler or a library, and treat a surprising bug as proof that one of your assumptions is wrong, so verify trusted code in this context."
+    },
+    {
+      "id": "pragprog-2e.03.k12",
+      "text": "Fixing a bug isn't the end: ask why it wasn't caught, add tests or checks that would catch it, look for the same flaw elsewhere, and share any mistaken assumption with the team."
+    },
+    {
+      "id": "pragprog-2e.03.k13",
+      "text": "A text-manipulation language makes small utilities and experiments cheap enough to try, which is what makes automating and prototyping worthwhile."
+    },
+    {
+      "id": "pragprog-2e.03.k14",
+      "text": "An engineering daybook beats memory, holds ideas you can't act on yet without breaking focus, and, like explaining to a listener, makes you reflect as you write."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Plain text",
+      "definition": "Printable characters arranged to convey information a human can understand; it can still be structured, as JSON, YAML or HTML are."
+    },
+    {
+      "term": "WYSIAYG",
+      "definition": "\"What you see is all you get\": the limitation of a GUI, which can only do what its designers built into it."
+    },
+    {
+      "term": "Editor fluency",
+      "definition": "Knowing an editor well enough that moving, selecting and changing text happens without conscious thought."
+    },
+    {
+      "term": "Version control system",
+      "definition": "A tool that records every change to a set of files, so you can go back to any earlier state, see who changed what, and merge concurrent work."
+    },
+    {
+      "term": "Branch",
+      "definition": "An isolated line of development in version control, started from any point in history and later merged back into another branch."
+    },
+    {
+      "term": "Binary chop",
+      "definition": "Finding something by repeatedly halving the search space and checking which half holds it; also called binary search."
+    },
+    {
+      "term": "Tracing",
+      "definition": "Adding diagnostic messages that record what the program did and with which values, so you can follow its behavior over time."
+    },
+    {
+      "term": "Rubber ducking",
+      "definition": "Finding a bug by explaining the code step by step to someone, or something, that just listens."
+    },
+    {
+      "term": "Text-manipulation language",
+      "definition": "A general-purpose scripting language, or shell tools, suited to quickly transforming text and gluing other tools together."
+    },
+    {
+      "term": "Engineering daybook",
+      "definition": "A running paper journal of what you did, learned and thought about at work: notes, sketches, values and ideas."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.03.c1",
+      "type": "basic",
+      "front": "Why is it a mistake to do all your work inside one IDE, however powerful?",
+      "back": "You can only do what that IDE supports. Keeping general tools sharp lets you work beyond its limits, for example when you need a step its designers never provided hooks for.",
+      "keyIdeaId": "pragprog-2e.03.k1",
+      "tags": ["tools"]
+    },
+    {
+      "id": "pragprog-2e.03.c2",
+      "type": "basic",
+      "front": "How should you decide when to add a new tool to your toolkit?",
+      "back": "Add tools in response to real needs. When your current tools fall short on an actual task, note it and look for something better, rather than collecting tools in advance.",
+      "keyIdeaId": "pragprog-2e.03.k1",
+      "tags": ["tools", "learning"]
+    },
+    {
+      "id": "pragprog-2e.03.c3",
+      "type": "cloze",
+      "front": "Most binary formats keep the {{c1::context needed to interpret the data}} in the program that parses it, not in the data itself.",
+      "back": "So when that program is gone, the data is about as useful as if it were encrypted. Self-describing text carries its meaning with it.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text"]
+    },
+    {
+      "id": "pragprog-2e.03.c4",
+      "type": "code",
+      "front": "Both of these are plain text. Which one is useful plain text, and why?\n```json\n{\"f7\": \"20240311\", \"f8\": 3}\n\n{\"renewal_date\": \"2024-03-11\", \"seats\": 3}\n```",
+      "back": "The second. Plain text should be human understandable, not just human readable: self-describing names let someone parse it years later with no knowledge of the program that wrote it.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c5",
+      "type": "basic",
+      "front": "You inherit a data file from a dead legacy system and need one field out of it. Why is this far easier if it's plain text?",
+      "back": "You can extract what you recognize with only partial knowledge of the format. With most binary formats you have to understand the entire layout before you can read any of it.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text"]
+    },
+    {
+      "id": "pragprog-2e.03.c6",
+      "type": "basic",
+      "front": "What practical leverage does keeping a complex production config file in plain text give you?",
+      "back": "Nearly every tool works on it: you can keep it in version control for a full history, diff versions to see what changed, search it, and checksum it to spot unexpected edits.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text", "version-control"]
+    },
+    {
+      "id": "pragprog-2e.03.c7",
+      "type": "compare",
+      "front": "Plain text vs a compact binary format for a system's data: when can binary be justified, and how do you keep the benefits of text?",
+      "back": "When performance really requires it. Even then, keep a plain-text version as the interface and generate the binary form from it, as some operating systems do for their admin databases.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text", "performance"]
+    },
+    {
+      "id": "pragprog-2e.03.c8",
+      "type": "cloze",
+      "front": "In heterogeneous environments where every party must agree on a format, plain text works as the {{c1::lowest common denominator}}.",
+      "back": "Its advantages there can outweigh all its drawbacks, which is also why so many core internet protocols are text-based.",
+      "keyIdeaId": "pragprog-2e.03.k2",
+      "tags": ["plain-text", "interoperability"]
+    },
+    {
+      "id": "pragprog-2e.03.c9",
+      "type": "cloze",
+      "front": "The drawback of a GUI is that {{c1::what you see is all you get}}: it can only do what its designers built in.",
+      "back": "The flip side of WYSIWYG convenience. Once you need to go beyond the designer's model, which you usually do, you're stuck.",
+      "keyIdeaId": "pragprog-2e.03.k3",
+      "tags": ["shell", "tools", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c10",
+      "type": "compare",
+      "front": "Clicking through a GUI vs writing a shell command: you have to repeat a five-step export every week and explain it to a colleague. Which, and why?",
+      "back": "The shell. A command can be saved, combined with other tools and automated, and you hand over one line instead of a list of clicks. GUIs are fine for simple one-off tasks.",
+      "keyIdeaId": "pragprog-2e.03.k3",
+      "tags": ["shell", "automation"]
+    },
+    {
+      "id": "pragprog-2e.03.c11",
+      "type": "code",
+      "front": "What does this produce, and what makes it something a GUI is unlikely to offer?\n```sh\ngrep -rl \"TODO\" src | xargs wc -l | sort -n | tail -5\n```",
+      "back": "The five largest source files that contain a TODO, with their line counts. Small tools that each do one thing are composed through pipes into a query no tool's designer planned for.",
+      "keyIdeaId": "pragprog-2e.03.k3",
+      "tags": ["shell", "plain-text"]
+    },
+    {
+      "id": "pragprog-2e.03.c12",
+      "type": "basic",
+      "front": "Why spend time customizing your shell (prompt, aliases, functions, completion)?",
+      "back": "You spend much of your working life there. Shortening frequent commands and guarding against risky ones, such as making a delete ask first, saves time and mistakes every day.",
+      "keyIdeaId": "pragprog-2e.03.k3",
+      "tags": ["shell", "tools"]
+    },
+    {
+      "id": "pragprog-2e.03.c13",
+      "type": "basic",
+      "front": "Saving keystrokes adds up, but what is the main benefit of editor fluency?",
+      "back": "You stop thinking about the mechanics of editing, so the gap between having a thought and seeing it in the file shrinks and your attention stays on the program, like an experienced driver.",
+      "keyIdeaId": "pragprog-2e.03.k4",
+      "tags": ["editors", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c14",
+      "type": "basic",
+      "front": "Nobody knows every command in a powerful editor. What is a practical way to keep getting more fluent?",
+      "back": "Watch yourself edit. When you catch yourself doing something repetitive, find the better way, then use it deliberately many times a day until it becomes muscle memory.",
+      "keyIdeaId": "pragprog-2e.03.k4",
+      "tags": ["editors", "learning"]
+    },
+    {
+      "id": "pragprog-2e.03.c15",
+      "type": "compare",
+      "front": "One editor for everything vs several editors for different jobs: which does the book now recommend?",
+      "back": "Use as many as you like, but work toward fluency in each. The point is effortless editing, not loyalty to a single tool.",
+      "keyIdeaId": "pragprog-2e.03.k4",
+      "tags": ["editors", "tools"]
+    },
+    {
+      "id": "pragprog-2e.03.c16",
+      "type": "basic",
+      "front": "You hit something your editor can't do. What should you try before living with it?",
+      "back": "Look for an existing extension, since others probably had the same need. Failing that, use the editor's extension language to automate it, and publish anything substantial you write.",
+      "keyIdeaId": "pragprog-2e.03.k4",
+      "tags": ["editors", "automation"]
+    },
+    {
+      "id": "pragprog-2e.03.c17",
+      "type": "basic",
+      "front": "Beyond undoing mistakes, what questions can version control answer for you?",
+      "back": "Who changed a line, what differs between now and last week, how much changed in a release, which files change most often. That history helps with bug hunting, audits and quality work.",
+      "keyIdeaId": "pragprog-2e.03.k5",
+      "tags": ["version-control", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c18",
+      "type": "basic",
+      "front": "Is it worth using version control for a one-week throwaway prototype, or for notes that aren't code?",
+      "back": "Yes. Always use it, for everything you type: prototypes, docs, scripts, build procedures and personal notes. It costs little, and you can't predict which work you'll need to recover.",
+      "keyIdeaId": "pragprog-2e.03.k5",
+      "tags": ["version-control"]
+    },
+    {
+      "id": "pragprog-2e.03.c19",
+      "type": "compare",
+      "front": "Sharing source on a network drive vs a version control system, and a repository kept on a synced cloud drive vs a hosted remote: what goes wrong with the first option in each pair?",
+      "back": "A shared folder is like concurrent code with no locking: people overwrite each other's work. A repository on a synced drive is worse, since two machines writing its internal files at once can corrupt the whole history.",
+      "keyIdeaId": "pragprog-2e.03.k5",
+      "tags": ["version-control", "collaboration"]
+    },
+    {
+      "id": "pragprog-2e.03.c20",
+      "type": "basic",
+      "front": "Your laptop dies. What would let you rebuild your working environment in an afternoon?",
+      "back": "Keeping its definition in version control as text: dotfiles, editor settings, the list of installed software and setup scripts. Then a new machine can be configured from the repository.",
+      "keyIdeaId": "pragprog-2e.03.k5",
+      "tags": ["version-control", "automation", "plain-text"]
+    },
+    {
+      "id": "pragprog-2e.03.c21",
+      "type": "cloze",
+      "front": "In version control, a {{c1::branch}} isolates a line of development so that work on one feature doesn't interfere with another until it's merged.",
+      "back": "Branches also tend to sit at the center of a team's workflow. There's lots of advice on how to use them; treat it as what worked for someone else and adjust as you learn.",
+      "keyIdeaId": "pragprog-2e.03.k6",
+      "tags": ["version-control", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c22",
+      "type": "basic",
+      "front": "Your team's pushes to the main branch deploy straight to production after tests pass. Why is that less scary than it sounds?",
+      "back": "Everything is in version control, so you can always roll back to the previous good state. Practice the rollback before you need it under pressure.",
+      "keyIdeaId": "pragprog-2e.03.k6",
+      "tags": ["version-control", "deployment"]
+    },
+    {
+      "id": "pragprog-2e.03.c23",
+      "type": "basic",
+      "front": "Even with a fully decentralized version control system, why set up a central hosted repository?",
+      "back": "A central repository unlocks integrations: pull requests, automated builds and tests, issue tracking tied to commits, and notifications. Everything should also be scriptable from the command line.",
+      "keyIdeaId": "pragprog-2e.03.k6",
+      "tags": ["version-control", "collaboration"]
+    },
+    {
+      "id": "pragprog-2e.03.c24",
+      "type": "basic",
+      "front": "A bug turns up in a teammate's module. Why does it matter little whose fault it is?",
+      "back": "It's your problem either way. Spending energy on blame doesn't fix anything, so treat debugging as a puzzle to solve and focus on the fix.",
+      "keyIdeaId": "pragprog-2e.03.k7",
+      "tags": ["debugging", "responsibility"]
+    },
+    {
+      "id": "pragprog-2e.03.c25",
+      "type": "basic",
+      "front": "A bug report describes something your code \"can't possibly do\". What's the right first reaction?",
+      "back": "Accept that it can, because it did. Thinking \"that's impossible\" wastes effort; step back calmly and ask what could cause the symptoms.",
+      "keyIdeaId": "pragprog-2e.03.k7",
+      "tags": ["debugging"]
+    },
+    {
+      "id": "pragprog-2e.03.c26",
+      "type": "compare",
+      "front": "A crash comes from a null value in the report generator. Add a null check there, or find out why the value is null?",
+      "back": "Find out why. The real fault is often several steps away from where the symptom shows, and patching the symptom leaves the cause free to break something else.",
+      "keyIdeaId": "pragprog-2e.03.k7",
+      "tags": ["debugging", "root-cause"]
+    },
+    {
+      "id": "pragprog-2e.03.c27",
+      "type": "cloze",
+      "front": "Before debugging, get the code to build with {{c1::no compiler warnings}}, so the tools find the easy problems for you.",
+      "back": "Set warning levels high. Your attention is better spent on the hard problems than on ones the compiler already flagged.",
+      "keyIdeaId": "pragprog-2e.03.k8",
+      "tags": ["debugging", "tools"]
+    },
+    {
+      "id": "pragprog-2e.03.c28",
+      "type": "basic",
+      "front": "A tester says a feature crashes every time, and the developer insists it works for them. What should happen next?",
+      "back": "Watch the tester reproduce it. Second-hand reports lose detail, and the developer's own tests may cover only one path; in the book's story, one direction of brush stroke crashed and the other didn't.",
+      "keyIdeaId": "pragprog-2e.03.k8",
+      "tags": ["debugging", "testing"]
+    },
+    {
+      "id": "pragprog-2e.03.c29",
+      "type": "code",
+      "front": "A user reports that orders of exactly 100.00 get no discount. Why write this before touching `price_after_discount`?\n```python\ndef test_discount_applies_at_threshold():\n    assert price_after_discount(100.00) == 90.00\n```",
+      "back": "It reproduces the bug with a single command, so you know when it's fixed and that it stays fixed. Isolating the exact condition, here the boundary, often points straight at the fix.",
+      "keyIdeaId": "pragprog-2e.03.k8",
+      "tags": ["debugging", "testing"]
+    },
+    {
+      "id": "pragprog-2e.03.c30",
+      "type": "cloze",
+      "front": "The most important rule of debugging is to write a {{c1::failing test}} before you change any code.",
+      "back": "A bug you can't reproduce on demand is a bug you can't confirm you've fixed. Fifteen manual steps are not good enough; aim for one command.",
+      "keyIdeaId": "pragprog-2e.03.k8",
+      "tags": ["debugging", "testing"]
+    },
+    {
+      "id": "pragprog-2e.03.c31",
+      "type": "basic",
+      "front": "You're chasing a wrong value in a debugger. What should you confirm before digging in?",
+      "back": "That this run really shows the wrong value. It's easy to spend hours tracing a run in which the code actually worked.",
+      "keyIdeaId": "pragprog-2e.03.k8",
+      "tags": ["debugging"]
+    },
+    {
+      "id": "pragprog-2e.03.c32",
+      "type": "code",
+      "front": "`releases` is ordered oldest to newest; the first passes the test and the last fails it. What does this print, and why is it fast?\n```python\ngood, bad = 0, len(releases) - 1\nwhile bad - good > 1:\n    mid = (good + bad) // 2\n    if test_passes(releases[mid]):\n        good = mid\n    else:\n        bad = mid\nprint(releases[bad])\n```",
+      "back": "The first release that fails, which contains the change that introduced the regression. Each test run halves the range, so even 64 releases take only about six runs. Many version control systems automate exactly this.",
+      "keyIdeaId": "pragprog-2e.03.k9",
+      "tags": ["debugging", "binary-chop", "version-control"]
+    },
+    {
+      "id": "pragprog-2e.03.c33",
+      "type": "basic",
+      "front": "The app crashes on one customer's large import file but not on your test data. How do you find the input that causes it?",
+      "back": "Reproduce the crash locally with a copy of the file, then binary chop the data: split it, see which half still crashes, and repeat until a minimal set of records remains.",
+      "keyIdeaId": "pragprog-2e.03.k9",
+      "tags": ["debugging", "binary-chop", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c34",
+      "type": "basic",
+      "front": "A value is corrupted somewhere in a very deep stack trace. How do you find the frame responsible without checking each one?",
+      "back": "Pick a frame in the middle and check whether the value is already wrong there. That tells you which half to search next; keep halving.",
+      "keyIdeaId": "pragprog-2e.03.k9",
+      "tags": ["debugging", "binary-chop"]
+    },
+    {
+      "id": "pragprog-2e.03.c35",
+      "type": "compare",
+      "front": "Debugger vs tracing statements: a bug only appears when two event handlers run in a particular order. Which, and why?",
+      "back": "Tracing. A debugger shows the state now, and a stack trace only shows how you reached this call. Traces record what happened over time, which matters for concurrent, real-time and event-driven code.",
+      "keyIdeaId": "pragprog-2e.03.k10",
+      "tags": ["debugging", "tracing", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c36",
+      "type": "code",
+      "front": "The service slowly runs out of file handles. Why write trace messages in this exact, regular format?\n```python\nlog.info(\"OPEN fd=%d path=%s\", f.fileno(), path)\n# ... later, wherever files are closed\nlog.info(\"CLOSE fd=%d\", f.fileno())\n```",
+      "back": "So a script or shell command can parse the log, pair each open with its close, and report the opens that never close, which locates the leak.",
+      "keyIdeaId": "pragprog-2e.03.k10",
+      "tags": ["debugging", "tracing", "plain-text"]
+    },
+    {
+      "id": "pragprog-2e.03.c37",
+      "type": "cloze",
+      "front": "Explaining your code line by line to a listener who just nods, until the bug becomes obvious, is called {{c1::rubber ducking}}.",
+      "back": "It works because saying it aloud forces you to state assumptions you skip when reading silently. The listener can be an inanimate object.",
+      "keyIdeaId": "pragprog-2e.03.k10",
+      "tags": ["debugging", "communication", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c38",
+      "type": "basic",
+      "front": "Your code calls a well-used system library and fails. Why should \"the library is broken\" be your last hypothesis?",
+      "back": "It's far more likely your code is calling it wrongly. Think horses, not zebras. Even if the library is at fault, you must rule out your code before filing a report. The book's story: an engineer spent weeks on workarounds for a system call that was fine.",
+      "keyIdeaId": "pragprog-2e.03.k11",
+      "tags": ["debugging", "dependencies"]
+    },
+    {
+      "id": "pragprog-2e.03.c39",
+      "type": "basic",
+      "front": "You changed only one thing and the system broke, but that change looks unrelated. What should you conclude?",
+      "back": "That change is still the likely cause, directly or indirectly. This includes changes outside your control, such as an OS, compiler or library upgrade, which call for retesting.",
+      "keyIdeaId": "pragprog-2e.03.k11",
+      "tags": ["debugging", "dependencies"]
+    },
+    {
+      "id": "pragprog-2e.03.c40",
+      "type": "cloze",
+      "front": "A surprising bug means at least one of your {{c1::assumptions}} about the code is wrong, so prove trusted routines in this context rather than skipping them.",
+      "back": "Surprise grows with how much you trusted the code. Check the routine you \"know\" works with this data and these boundary conditions.",
+      "keyIdeaId": "pragprog-2e.03.k11",
+      "tags": ["debugging", "assumptions"]
+    },
+    {
+      "id": "pragprog-2e.03.c41",
+      "type": "basic",
+      "front": "You've fixed a surprising bug. What should you check before moving on?",
+      "back": "Why it wasn't caught earlier and which test would have caught it, whether better parameter checks would have stopped it sooner, and whether the same flaw exists elsewhere.",
+      "keyIdeaId": "pragprog-2e.03.k12",
+      "tags": ["debugging", "testing"]
+    },
+    {
+      "id": "pragprog-2e.03.c42",
+      "type": "basic",
+      "front": "A bug came from a developer misunderstanding how an internal API behaves. Why discuss it with the whole team?",
+      "back": "If one person held the wrong assumption, others probably do too, and their code may already contain the same bug, not yet triggered.",
+      "keyIdeaId": "pragprog-2e.03.k12",
+      "tags": ["debugging", "communication"]
+    },
+    {
+      "id": "pragprog-2e.03.c43",
+      "type": "basic",
+      "front": "Why does it matter that a text-manipulation language lets you build a utility several times faster than a conventional language?",
+      "back": "It changes what's worth trying. Half an hour on a wild idea is a cheap experiment, five hours is not, so fast tools make prototyping and automating everyday habits.",
+      "keyIdeaId": "pragprog-2e.03.k13",
+      "tags": ["automation", "prototyping", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c44",
+      "type": "code",
+      "front": "Your docs embed code examples copied from tested source files. What problem does a script like this solve?\n```python\nimport re, sys\n\ndef snippet(path, name):\n    text = open(path).read()\n    m = re.search(rf\"# start {name}\\n(.*?)# end {name}\", text, re.S)\n    return m.group(1)\n\nprint(snippet(sys.argv[1], sys.argv[2]))\n```",
+      "back": "Duplication. Pulling the example from the tested source at build time, instead of pasting it, means the docs can't drift out of date when the code changes. A few lines of scripting buy that.",
+      "keyIdeaId": "pragprog-2e.03.k13",
+      "tags": ["automation", "dry", "documentation"]
+    },
+    {
+      "id": "pragprog-2e.03.c45",
+      "type": "basic",
+      "front": "What three benefits does an engineering daybook give you?",
+      "back": "It's more reliable than memory, it holds ideas unrelated to the current task so you can stay focused, and writing makes you pause and reflect, much like rubber ducking.",
+      "keyIdeaId": "pragprog-2e.03.k14",
+      "tags": ["daybook", "learning", "term"]
+    },
+    {
+      "id": "pragprog-2e.03.c46",
+      "type": "cloze",
+      "front": "Keeping a running paper journal of what you did, learned and noticed at work is keeping an {{c1::engineering daybook}}.",
+      "back": "The authors recommend paper over a file or wiki, since writing by hand feels different from typing. Try it for a month and judge.",
+      "keyIdeaId": "pragprog-2e.03.k14",
+      "tags": ["daybook", "term"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.03.q1",
+      "type": "mcq",
+      "question": "A team stores customer preferences in a custom binary blob because it's compact. Which is the strongest argument for switching to a self-describing text format?",
+      "options": [
+        "Text is always faster to parse",
+        "The data stays usable even after the program that wrote it is gone, and ordinary tools can inspect it",
+        "Text files can't be corrupted",
+        "Binary formats can't be versioned"
+      ],
+      "answer": "The data stays usable even after the program that wrote it is gone, and ordinary tools can inspect it",
+      "explanation": "Plain text's main advantages are longevity and leverage. It is not faster or immune to corruption; where performance matters, a binary form can be generated from the text."
+    },
+    {
+      "id": "pragprog-2e.03.q2",
+      "type": "short",
+      "question": "A colleague keeps the team's Git repository in a shared cloud-sync folder so it's backed up automatically. What's the risk, and what should they do instead?",
+      "answer": "Version control keeps its state in many interacting files; if two machines sync changes to them at once, the repository can be corrupted and history lost. Use a hosted remote repository and push to it.",
+      "explanation": "A repository on a synced drive is worse than a plain shared folder, because the damage hits the history itself."
+    },
+    {
+      "id": "pragprog-2e.03.q3",
+      "type": "mcq",
+      "question": "A bug report says checkout fails for some users after a long, multi-step flow. What should you do first?",
+      "options": [
+        "Read the checkout code until you spot the error",
+        "Add a try/except around checkout so users stop seeing failures",
+        "Gather accurate details and turn the failure into a test you can run with one command",
+        "Upgrade the payment library, since it's the most complex part"
+      ],
+      "answer": "Gather accurate details and turn the failure into a test you can run with one command",
+      "explanation": "You need accurate observations and a reproducible failure before fixing, or you can't tell whether a fix works. Hiding the symptom and blaming a library first are both traps."
+    },
+    {
+      "id": "pragprog-2e.03.q4",
+      "type": "short",
+      "question": "A regression appeared somewhere in the last 30 releases, and you have a test that fails on the newest one. Describe an efficient way to find the release that introduced it.",
+      "answer": "Binary chop: test a release halfway between the last known good one and the current one, keep whichever half contains the change from passing to failing, and repeat. It takes about five runs instead of up to 30.",
+      "explanation": "Halving the range each time finds the culprit in a number of steps that grows only logarithmically, and many version control systems can automate the process."
+    },
+    {
+      "id": "pragprog-2e.03.q5",
+      "type": "mcq",
+      "question": "An event-driven service occasionally processes messages out of order. Which technique is most likely to show you what's going on?",
+      "options": [
+        "Setting a breakpoint in the message handler",
+        "Reading the stack trace from the next crash",
+        "Adding consistently formatted trace messages and analyzing the log",
+        "Raising the compiler warning level"
+      ],
+      "answer": "Adding consistently formatted trace messages and analyzing the log",
+      "explanation": "Debuggers and stack traces show the current state and how you got to this call. Ordering problems need a record over time, which tracing provides, and a regular format lets you analyze it with scripts."
+    },
+    {
+      "id": "pragprog-2e.03.q6",
+      "type": "mcq",
+      "question": "After upgrading only the database driver, tests start failing in code nobody touched. What's the most reasonable conclusion?",
+      "options": [
+        "The failing code always had a bug and this is a coincidence",
+        "The driver upgrade is the likely cause, directly or indirectly, so investigate it and retest",
+        "The test suite is flaky and should be rerun until it passes",
+        "The driver itself is broken and should be reported upstream immediately"
+      ],
+      "answer": "The driver upgrade is the likely cause, directly or indirectly, so investigate it and retest",
+      "explanation": "If one thing changed, that thing is the prime suspect however unlikely it seems. But that doesn't mean the driver is buggy; changed behavior may break a workaround or an assumption in your own code."
+    },
+    {
+      "id": "pragprog-2e.03.q7",
+      "type": "short",
+      "question": "You've just fixed a bug caused by an unvalidated value passed through three layers before it crashed. Name two follow-up actions beyond the fix.",
+      "answer": "Any two of: add a test that would have caught it, add parameter checks so bad data fails near its source, search for the same flaw elsewhere, ask why it took so long to find and improve logging or test hooks, and tell the team if a shared assumption was wrong.",
+      "explanation": "A surprising bug is a sign that your tests and assumptions have gaps; closing them prevents the next one."
+    }
+  ],
+  "applyPrompts": [
+    "List the tasks you do every week by clicking through a GUI or by hand. Pick one and automate it with a shell command or a short script.",
+    "If your laptop died today, what would you lose or have to rebuild by hand? Which of that could you describe in text and put under version control?",
+    "Recall the last hard bug you fixed. Which steps from this chapter did you skip (a reproducing test, binary chop, checking your assumptions, the follow-up), and what would they have changed?"
+  ]
+}

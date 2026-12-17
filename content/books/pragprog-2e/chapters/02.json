@@ -1,0 +1,929 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "preview": "Some ideas apply to almost every piece of software you'll build, whatever the language or process. This chapter gathers them around one test of good design: how easily the code can change. It covers keeping knowledge in one place, keeping components independent, avoiding decisions you can't undo, getting end-to-end feedback early, learning cheaply with throwaway experiments, writing code in the problem's own vocabulary, and producing estimates people can rely on.",
+  "summary": "Good design is design that's easy to change, and most familiar principles (decoupling, single responsibility, good naming) are special cases of that. Treat Easier to Change as a value that guides choices; when you can't tell which path will change more easily, make the code replaceable.\n\nDRY is about knowledge, not text. If one change in understanding forces edits in several places or formats (code and comments, a schema and a class, a stored field and the values it's derived from), knowledge is duplicated. Identical code that encodes two unrelated rules is a coincidence, not duplication. Where duplication can't be avoided, as with a cache or a copy of an external API's shape, contain it behind one class or generate it from one spec. Between developers, make reuse easier than rewriting.\n\nOrthogonal components don't affect each other: changing one requirement should touch one module. That localizes work, limits the spread of bugs and makes unit testing easy. Keep it by writing shy code, passing context instead of reading globals, and not depending on things you don't control.\n\nNo decision is final. Hide vendors and architecture behind your own abstractions so you can change course later.\n\nWhen the target is uncertain, build tracer code: a thin, production-quality path through every layer, kept and grown, that shows early whether you're on target. Prototypes are different: disposable experiments that answer one question and are valued for what you learn. Make sure everyone knows they'll be thrown away.\n\nProgramming in the domain's own language, through an internal or external domain language, can pay off, but only if it saves more than it costs.\n\nFinally, estimates should state their own precision, come from a model you can check, and for schedules be refined with each iteration rather than fixed up front.",
+  "preReadingQuestions": [
+    "If two functions have exactly the same body, must you merge them?",
+    "What single question could replace most of the design principles you've been taught?",
+    "Why might a unit test that needs half the system to compile be telling you something about your design?",
+    "How can you show real progress on a system whose requirements nobody has pinned down yet?",
+    "Why does \"about six months\" mean something different from \"130 working days\", even though they're the same length?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.02.k1",
+      "text": "A design is good to the extent that it's easy to change, and most design principles are special cases of that value; when you can't predict the change, make the code replaceable."
+    },
+    {
+      "id": "pragprog-2e.02.k2",
+      "text": "DRY is about knowledge, not text: if one change in understanding forces edits in several places or formats, knowledge is duplicated, whereas identical code that encodes unrelated rules is not."
+    },
+    {
+      "id": "pragprog-2e.02.k3",
+      "text": "Where duplication can't be avoided, as with a cached value or your code's copy of an external interface, contain it inside one class or generate it from one authoritative spec."
+    },
+    {
+      "id": "pragprog-2e.02.k4",
+      "text": "Duplication between developers is the hardest to spot, so communicate often and make finding and reusing existing code easier than writing it again."
+    },
+    {
+      "id": "pragprog-2e.02.k5",
+      "text": "Components are orthogonal when changing one doesn't affect the others; that localizes changes and contains bugs, and the test is that one changed requirement should touch one module."
+    },
+    {
+      "id": "pragprog-2e.02.k6",
+      "text": "You keep code orthogonal day to day by writing shy modules, passing context explicitly instead of using globals, and not depending on things you don't control, such as external identifiers or intrusive toolkits."
+    },
+    {
+      "id": "pragprog-2e.02.k7",
+      "text": "Critical decisions about vendors, architecture and deployment will need to change, so keep them reversible by hiding them behind your own abstractions and splitting code into components."
+    },
+    {
+      "id": "pragprog-2e.02.k8",
+      "text": "When the target is uncertain, build tracer code: a thin but production-quality path through every layer that you keep and grow, giving early feedback on whether you're on target."
+    },
+    {
+      "id": "pragprog-2e.02.k9",
+      "text": "A prototype is a disposable experiment that answers specific questions cheaply; its value is what you learn, so everyone must understand it will be thrown away."
+    },
+    {
+      "id": "pragprog-2e.02.k10",
+      "text": "Writing code in the vocabulary of the problem domain, sometimes as an internal or external domain language, makes intent clearer, but a domain language must save more effort than it costs."
+    },
+    {
+      "id": "pragprog-2e.02.k11",
+      "text": "A good estimate conveys its own precision through its units and assumptions, and comes from a model of the problem whose most influential parameters you get roughly right."
+    },
+    {
+      "id": "pragprog-2e.02.k12",
+      "text": "Project schedules are best estimated from experience on the project itself, so build thin increments and refine the schedule after each one instead of fixing a number up front."
+    }
+  ],
+  "terms": [
+    {
+      "term": "ETC (Easier to Change)",
+      "definition": "The value that good design is design that's easier to change, against which other design principles can be judged."
+    },
+    {
+      "term": "DRY (Don't Repeat Yourself)",
+      "definition": "The principle that each piece of knowledge in a system should have one authoritative, unambiguous representation."
+    },
+    {
+      "term": "Representational duplication",
+      "definition": "The unavoidable duplication when your code and an external system both have to know the shape of the interface between them."
+    },
+    {
+      "term": "Uniform access principle",
+      "definition": "A module's services should be reachable through one notation that doesn't reveal whether a value is stored or computed."
+    },
+    {
+      "term": "Orthogonality",
+      "definition": "Independence between components: a change to one has no effect on the others."
+    },
+    {
+      "term": "Cohesion",
+      "definition": "The degree to which a component is self-contained and has a single, well-defined purpose."
+    },
+    {
+      "term": "Shy code",
+      "definition": "Code that reveals nothing unnecessary to other modules and doesn't rely on their implementations."
+    },
+    {
+      "term": "Reversibility",
+      "definition": "The ability to undo or change a decision, such as a vendor or architecture, without great expense."
+    },
+    {
+      "term": "Tracer code",
+      "definition": "A minimal, production-quality implementation that connects every layer of a system end to end and is kept and extended."
+    },
+    {
+      "term": "Prototype",
+      "definition": "Disposable code or a mock-up built to explore specific risky or uncertain aspects of a system, then thrown away."
+    },
+    {
+      "term": "Domain language",
+      "definition": "A language, or vocabulary built into code, that expresses solutions in the terms of the problem domain."
+    },
+    {
+      "term": "Internal vs external domain language",
+      "definition": "An internal one is written in valid syntax of the host language and runs as ordinary code; an external one has its own syntax and is parsed by the program."
+    },
+    {
+      "term": "PERT",
+      "definition": "An estimating method that gives each task optimistic, most likely and pessimistic estimates and combines them across a dependency network."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.02.c1",
+      "type": "basic",
+      "front": "Why is decoupling good, phrased in terms of the ETC value?",
+      "back": "Isolated concerns can each be changed without touching the others, so the system is easier to change. The same reasoning explains single responsibility and good naming.",
+      "keyIdeaId": "pragprog-2e.02.k1",
+      "tags": [
+        "design",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c2",
+      "type": "cloze",
+      "front": "The idea that every design principle is a special case of making code easier to change is the {{c1::ETC}} value.",
+      "back": "It's a value that guides choices between options, not a rule to apply mechanically.",
+      "keyIdeaId": "pragprog-2e.02.k1",
+      "tags": [
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c3",
+      "type": "basic",
+      "front": "You're choosing between two designs and honestly can't tell which will be easier to change later. What's the fallback?",
+      "back": "Make whatever you write replaceable, by keeping it decoupled and cohesive, so it won't block any future change. Note the choice somewhere so you can learn from it when the change comes.",
+      "keyIdeaId": "pragprog-2e.02.k1",
+      "tags": [
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c4",
+      "type": "basic",
+      "front": "How do you turn \"easier to change\" from a slogan into an instinct?",
+      "back": "Deliberately ask, for a while, whether each thing you just did (saving a file, writing a test, fixing a bug) made the system easier or harder to change, until the question runs in the background.",
+      "keyIdeaId": "pragprog-2e.02.k1",
+      "tags": [
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c5",
+      "type": "cloze",
+      "front": "DRY is about not duplicating {{c1::knowledge}}, of which copy-pasted code is only a small, obvious case.",
+      "back": "Each fact, rule or intent in the system should have exactly one authoritative representation, whatever form the copies take.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "duplication",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c6",
+      "type": "basic",
+      "front": "What's a quick test for whether a codebase violates DRY?",
+      "back": "When one aspect has to change, do you end up editing several places, often in different formats (code and docs, a schema and a class)? If so, knowledge is duplicated.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "duplication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c7",
+      "type": "basic",
+      "front": "Why does DRY matter long before the first release, not just during \"maintenance\"?",
+      "back": "Understanding changes daily during development, so you're always finding and updating the places that represent knowledge. Every duplicate is another place to forget.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "duplication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c8",
+      "type": "code",
+      "front": "A reviewer wants these merged into one constant because they're both 3. Should you?\n```python\nMAX_PAYMENT_RETRIES = 3\nMAX_LOGIN_ATTEMPTS = 3\n```",
+      "back": "No. They encode two unrelated rules that happen to match today. Merging them would couple the rules, so changing one would silently change the other.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "duplication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c9",
+      "type": "code",
+      "front": "What's the DRY problem here?\n```python\n# checkout.py\ntotal = subtotal * 1.2   # add VAT\n\n# invoice.py\nvat = net * 0.2\n```",
+      "back": "The same rule, the VAT rate, is written twice in two forms. When the rate changes, one will be missed. Give it one home, such as a single constant or a tax function.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "duplication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c10",
+      "type": "basic",
+      "front": "How can a comment that accurately describes a function's rules still be a DRY violation?",
+      "back": "It states the same knowledge as the code, so every rule change needs two edits and they'll drift apart. Better names and clear layout usually make such comments unnecessary.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "comments",
+        "documentation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c11",
+      "type": "code",
+      "front": "What's wrong with storing `total` here?\n```python\n@dataclass\nclass Order:\n    items: list[Item]\n    total: Decimal\n```",
+      "back": "The total is derived from the items, so it's duplicated knowledge: change an item and the stored total is stale. Compute it from the items instead.",
+      "keyIdeaId": "pragprog-2e.02.k2",
+      "tags": [
+        "dry",
+        "modeling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c12",
+      "type": "code",
+      "front": "This caches a derived value, which duplicates knowledge. Why is it acceptable?\n```python\nclass Order:\n    def __init__(self):\n        self._items = []\n        self._total = Decimal(0)\n\n    def add(self, item):\n        self._items.append(item)\n        self._total += item.price\n\n    def total(self):\n        return self._total\n```",
+      "back": "The duplication is private and localized: only the class's own methods keep the two in step, and callers can't tell the total is cached rather than computed.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "dry",
+        "caching",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c13",
+      "type": "cloze",
+      "front": "Accessing a value through the same notation whether it's stored or computed follows the {{c1::uniform access principle}}.",
+      "back": "It lets you switch between a stored field and a calculation, or add a cache, without changing callers.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "encapsulation",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c14",
+      "type": "basic",
+      "front": "Why does exposing a module's data structure directly make later changes harder?",
+      "back": "Every user of the structure is now coupled to the module's implementation. Accessor functions leave room to add behavior, such as validation or caching, later.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "encapsulation",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c15",
+      "type": "cloze",
+      "front": "The unavoidable overlap when your code and an external API both have to know the shape of the interface between them is {{c1::representational duplication}}.",
+      "back": "Change one end and the other breaks. You can't remove it, only reduce it, for example by generating code from a shared spec.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "duplication",
+        "apis",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c16",
+      "type": "basic",
+      "front": "Your services call each other's internal APIs. How do you cut down the duplicated knowledge of each interface?",
+      "back": "Describe each API once in a neutral, machine-readable spec and generate the clients, mocks, tests and docs from it, ideally from a shared central repository.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "duplication",
+        "apis"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c17",
+      "type": "compare",
+      "front": "Records from an external data source: a hand-written class per record type vs a plain map plus a table-driven validator. What's the trade-off?",
+      "back": "The class repeats the source's schema in your code. The map avoids that duplication but loses certainty about the data, which is why you add a validator checking that the fields you need exist in the right format.",
+      "keyIdeaId": "pragprog-2e.02.k3",
+      "tags": [
+        "duplication",
+        "validation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c18",
+      "type": "basic",
+      "front": "Why do common utilities get written several times over on a large team?",
+      "back": "Functionality with no obvious owner gets reimplemented by whoever needs it, and nobody notices. If finding and reusing existing code isn't easy, people won't do it.",
+      "keyIdeaId": "pragprog-2e.02.k4",
+      "tags": [
+        "duplication",
+        "reuse",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c19",
+      "type": "basic",
+      "front": "Name practical ways to reduce duplication between developers.",
+      "back": "Frequent communication (standups, shared discussion channels), a person who helps knowledge flow, one known place in the repo for shared utilities, and reading each other's code in reviews.",
+      "keyIdeaId": "pragprog-2e.02.k4",
+      "tags": [
+        "duplication",
+        "reuse",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c20",
+      "type": "basic",
+      "front": "What does it mean for two components to be orthogonal?",
+      "back": "Changing one has no effect on the other, like independent axes on a graph. For example, you can rework the UI without touching the database code, and vice versa.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "coupling",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c21",
+      "type": "basic",
+      "front": "What's a simple test of whether a design is orthogonal?",
+      "back": "Imagine a drastic change to the requirement behind one function and count the modules affected. In an orthogonal design the answer is one.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c22",
+      "type": "basic",
+      "front": "A team fixes one bug and two more appear elsewhere, every time. What does that suggest?",
+      "back": "The system isn't orthogonal: components are so interdependent that no fix is local, like flying a helicopter where every control affects every other. It's time to refactor.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c23",
+      "type": "basic",
+      "front": "Why does combining orthogonal components give you more functionality per unit of effort?",
+      "back": "With no overlap, the capabilities multiply: one doing M things and another doing N give M times N combinations. Overlapping components give fewer.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "reuse"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c24",
+      "type": "basic",
+      "front": "How does orthogonality reduce risk, beyond saving development time?",
+      "back": "A bad module is isolated, so its problems don't spread and it's easy to replace; fixes stay local; components are easier to test; and third-party dependencies sit behind small, swappable boundaries.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "risk"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c25",
+      "type": "code",
+      "front": "What does this test setup tell you about the code under test?\n```python\ndef test_discount():\n    db = start_test_database()\n    mailer = FakeMailer()\n    cache = RedisStub()\n    audit = AuditLog(db)\n    svc = PricingService(db, mailer, cache, audit)\n    assert svc.discount(100, \"VIP\") == 10\n```",
+      "back": "Pricing logic isn't orthogonal to storage, email, caching or auditing. A unit test that has to pull in much of the system signals a poorly decoupled module.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c26",
+      "type": "compare",
+      "front": "DRY vs orthogonality: both make systems easier to change. What does each minimize?",
+      "back": "DRY minimizes duplication of knowledge within the system. Orthogonality minimizes interdependency between its components. They work best together.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "dry"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c27",
+      "type": "cloze",
+      "front": "A component that is self-contained, with one well-defined purpose, has high {{c1::cohesion}}.",
+      "back": "Cohesive, independent components can be changed without worrying about the rest, as long as their interfaces stay put.",
+      "keyIdeaId": "pragprog-2e.02.k5",
+      "tags": [
+        "orthogonality",
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c28",
+      "type": "cloze",
+      "front": "Modules that reveal nothing unnecessary to others and don't rely on others' implementations are called {{c1::shy code}}.",
+      "back": "If you need another object's state changed, ask that object to do it rather than reaching in.",
+      "keyIdeaId": "pragprog-2e.02.k6",
+      "tags": [
+        "orthogonality",
+        "encapsulation",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c29",
+      "type": "basic",
+      "front": "Why can even read-only global data hurt orthogonality?",
+      "back": "Every reader is tied to every other user of it, and assumptions can break later, for example when the code becomes multithreaded. Passing context explicitly keeps dependencies visible.",
+      "keyIdeaId": "pragprog-2e.02.k6",
+      "tags": [
+        "orthogonality",
+        "global-state"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c30",
+      "type": "code",
+      "front": "What's the design risk in keying customers like this?\n```python\ncustomers = {}\n\ndef register(email, name):\n    customers[email] = Customer(email, name)\n```",
+      "back": "The identity depends on something you don't control: people change email addresses and domains disappear. Use an internal id and store the email as an attribute.",
+      "keyIdeaId": "pragprog-2e.02.k6",
+      "tags": [
+        "orthogonality",
+        "modeling",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c31",
+      "type": "basic",
+      "front": "When does a third-party persistence library damage your system's orthogonality?",
+      "back": "When it forces your code to create or access objects in special ways. A library that stays transparent to your code keeps it orthogonal, and keeps switching vendors cheap.",
+      "keyIdeaId": "pragprog-2e.02.k6",
+      "tags": [
+        "orthogonality",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c32",
+      "type": "code",
+      "front": "These differ only in the middle step. What's the structural fix?\n```python\ndef export_csv(rows):\n    data = load_and_filter(rows)\n    out = to_csv(data)\n    upload(out)\n\ndef export_json(rows):\n    data = load_and_filter(rows)\n    out = to_json(data)\n    upload(out)\n```",
+      "back": "Pass the varying step in, as a strategy: export(rows, formatter). Similar functions with a shared start and end are a symptom of a structural problem.",
+      "keyIdeaId": "pragprog-2e.02.k6",
+      "tags": [
+        "orthogonality",
+        "duplication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c33",
+      "type": "basic",
+      "front": "Why do critical early decisions make a project fragile?",
+      "back": "Each one narrows the set of futures you can handle. After enough of them, a small change in the world (a vendor bought out, a new platform) means a costly miss.",
+      "keyIdeaId": "pragprog-2e.02.k7",
+      "tags": [
+        "reversibility",
+        "risk"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c34",
+      "type": "code",
+      "front": "Late in the project you must switch storage vendors. Why is this easy here and hard in most codebases?\n```python\nclass BlobStore(Protocol):\n    def put(self, key: str, data: bytes) -> None: ...\n    def get(self, key: str) -> bytes: ...\n\ndef save_report(store: BlobStore, report):\n    store.put(f\"reports/{report.id}\", report.render())\n```",
+      "back": "Application code depends only on your own BlobStore abstraction, so you write one new implementation. Usually vendor calls are tangled throughout the code.",
+      "keyIdeaId": "pragprog-2e.02.k7",
+      "tags": [
+        "reversibility",
+        "interfaces",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c35",
+      "type": "basic",
+      "front": "You're unsure whether your system will run as one server or as many services. How do you stay flexible?",
+      "back": "Break the code into components anyway. Deploying components together on one machine is easy; splitting a monolith later is painful.",
+      "keyIdeaId": "pragprog-2e.02.k7",
+      "tags": [
+        "reversibility",
+        "architecture"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c36",
+      "type": "cloze",
+      "front": "Being able to change a vendor, architecture or deployment choice later without great expense is called {{c1::reversibility}}.",
+      "back": "Assume any decision may be overturned: DRY, decoupling and external configuration all help keep them reversible.",
+      "keyIdeaId": "pragprog-2e.02.k7",
+      "tags": [
+        "reversibility",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c37",
+      "type": "basic",
+      "front": "What is tracer code, and why isn't it thrown away?",
+      "back": "A thin implementation of one feature that runs through every layer of the real system. It's written to production standards (error handling, structure, tests) and becomes the skeleton you grow.",
+      "keyIdeaId": "pragprog-2e.02.k8",
+      "tags": [
+        "tracer-bullets",
+        "feedback",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c38",
+      "type": "basic",
+      "front": "On a tracer-code project, which parts should you build first?",
+      "back": "The requirements that define the system and the areas with the most doubt and risk. Start by getting a trivial build to compile and run in the real environment.",
+      "keyIdeaId": "pragprog-2e.02.k8",
+      "tags": [
+        "tracer-bullets",
+        "risk"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c39",
+      "type": "basic",
+      "front": "Your first tracer shows users something that isn't what they meant. Has the approach failed?",
+      "back": "No, that's the point: it shows what you're actually hitting. A small body of code is cheap to adjust, so you correct your aim and try again.",
+      "keyIdeaId": "pragprog-2e.02.k8",
+      "tags": [
+        "tracer-bullets",
+        "feedback"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c40",
+      "type": "compare",
+      "front": "Tracer code vs building modules separately and integrating at the end: why does tracer code give a better sense of progress?",
+      "back": "You finish use cases one at a time on a working end-to-end system and integrate daily. Separate modules tend to sit at \"almost done\" for weeks until a big-bang integration.",
+      "keyIdeaId": "pragprog-2e.02.k8",
+      "tags": [
+        "tracer-bullets",
+        "project-management"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c41",
+      "type": "compare",
+      "front": "Tracer code vs prototype: you need to show how the whole application fits together and give the team a skeleton to build on. Which, and why?",
+      "back": "Tracer code. It's minimal yet works end to end, and stays as part of the final system. A prototype explores one aspect and is thrown away.",
+      "keyIdeaId": "pragprog-2e.02.k8",
+      "tags": [
+        "tracer-bullets",
+        "prototyping"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c42",
+      "type": "cloze",
+      "front": "A prototype's value lies in {{c1::the lessons learned}}, not in the code it produced.",
+      "back": "It exposes risk and tests an uncertain idea cheaply before you commit; the code itself is thrown away.",
+      "keyIdeaId": "pragprog-2e.02.k9",
+      "tags": [
+        "prototyping",
+        "risk",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c43",
+      "type": "basic",
+      "front": "Which details can a prototype safely ignore?",
+      "back": "Correctness (dummy data is fine), completeness, robustness (little error checking) and style (little documentation). It only needs to answer its questions.",
+      "keyIdeaId": "pragprog-2e.02.k9",
+      "tags": [
+        "prototyping"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c44",
+      "type": "basic",
+      "front": "Does a prototype have to be code?",
+      "back": "No. Workflows can be prototyped with sticky notes, UIs with whiteboard sketches or mock-up tools, and architecture with index cards. Pick whatever answers the question cheapest.",
+      "keyIdeaId": "pragprog-2e.02.k9",
+      "tags": [
+        "prototyping"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c45",
+      "type": "basic",
+      "front": "Your manager loved the prototype demo and wants to ship it next month. What went wrong, and how do you avoid it?",
+      "back": "Its apparent completeness misled them. State up front that prototype code is disposable and can't be finished; where that's likely to be misunderstood, use tracer code instead.",
+      "keyIdeaId": "pragprog-2e.02.k9",
+      "tags": [
+        "prototyping",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c46",
+      "type": "basic",
+      "front": "What question in an architecture prototype tends to produce the most surprises?",
+      "back": "Whether every module can reach the data it needs at the moment it needs it.",
+      "keyIdeaId": "pragprog-2e.02.k9",
+      "tags": [
+        "prototyping",
+        "architecture"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c47",
+      "type": "cloze",
+      "front": "Writing code in the vocabulary, syntax and meaning of the problem domain is programming in a {{c1::domain language}}.",
+      "back": "The code then reads like a statement of the problem, which keeps it close to what users mean.",
+      "keyIdeaId": "pragprog-2e.02.k10",
+      "tags": [
+        "domain-languages",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c48",
+      "type": "code",
+      "front": "Is this an internal or an external domain language, and what does it cost to build?\n```python\nroute(\"/\", home)\nresources(\"/users\", UsersController)\nevery(minutes=5).run(sync_inventory)\n```",
+      "back": "Internal: it's valid host-language code, made of ordinary functions. It's cheap, needs no parser and gets loops and variables for free, but the host syntax leaks through.",
+      "keyIdeaId": "pragprog-2e.02.k10",
+      "tags": [
+        "domain-languages"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c49",
+      "type": "compare",
+      "front": "Internal vs external domain language: what's the main trade-off?",
+      "back": "Internal ones get the host language's power for free but must fit its syntax. External ones can have any syntax, but you need a parser, which adds tools and real work.",
+      "keyIdeaId": "pragprog-2e.02.k10",
+      "tags": [
+        "domain-languages",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c50",
+      "type": "compare",
+      "front": "You need a small config language for deployment rules. Custom syntax with its own parser vs an off-the-shelf format like YAML or JSON: which first?",
+      "back": "Off-the-shelf first, then an internal language. A custom external language is mainly worth it when your application's users will write it themselves. The language has to pay for itself.",
+      "keyIdeaId": "pragprog-2e.02.k10",
+      "tags": [
+        "domain-languages",
+        "configuration"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c51",
+      "type": "basic",
+      "front": "Why are business users rarely good at reviewing requirements or test specs written in near-natural language?",
+      "back": "They know roughly what they want, not the details, so they sign off without real engagement. Giving them running code to play with is what surfaces their actual needs.",
+      "keyIdeaId": "pragprog-2e.02.k10",
+      "tags": [
+        "domain-languages",
+        "requirements",
+        "feedback"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c52",
+      "type": "compare",
+      "front": "Your analysis says a project will take 125 working days. Quote \"125 days\" or \"about six months\"?",
+      "back": "About six months. The units signal precision: a figure in days implies you know it to within days, which you don't. Choose units that match the accuracy you mean.",
+      "keyIdeaId": "pragprog-2e.02.k11",
+      "tags": [
+        "estimation",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c53",
+      "type": "basic",
+      "front": "Before building any estimating model, what's the cheapest way to get a decent estimate?",
+      "back": "Ask someone who has done something similar and see how it went for them. You'll rarely find an exact match, but it often helps.",
+      "keyIdeaId": "pragprog-2e.02.k11",
+      "tags": [
+        "estimation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c54",
+      "type": "cloze",
+      "front": "In an estimating model, parameters that {{c1::multiply or divide}} the result deserve more care than ones added to it.",
+      "back": "Doubling a bandwidth changes the answer far more than a few extra milliseconds of latency, so get the influential parameters roughly right.",
+      "keyIdeaId": "pragprog-2e.02.k11",
+      "tags": [
+        "estimation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c55",
+      "type": "basic",
+      "front": "Your estimating model gives an answer that looks absurd, and the arithmetic checks out. What should you conclude?",
+      "back": "Either your model or your grasp of the problem is off. That's useful information, so investigate rather than discard the result.",
+      "keyIdeaId": "pragprog-2e.02.k11",
+      "tags": [
+        "estimation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c56",
+      "type": "basic",
+      "front": "Why keep a record of your past estimates?",
+      "back": "So you can compare them with what happened and, when one is off, find out whether a parameter or the model was wrong. That's how estimates improve.",
+      "keyIdeaId": "pragprog-2e.02.k11",
+      "tags": [
+        "estimation",
+        "feedback"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c57",
+      "type": "basic",
+      "front": "What is PERT, and what's its weakness in practice?",
+      "back": "It gives each task an optimistic, likely and pessimistic estimate and combines them across a dependency network, which avoids padding. But a formula can create false confidence when the team has never done this work before.",
+      "keyIdeaId": "pragprog-2e.02.k12",
+      "tags": [
+        "estimation",
+        "project-management",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c58",
+      "type": "basic",
+      "front": "Management wants a firm delivery date before a novel project starts. What's the pragmatic approach?",
+      "back": "Build thin increments, and after each one refine the estimate of how many remain. The team, its productivity and the environment set the schedule, and confidence grows with each iteration.",
+      "keyIdeaId": "pragprog-2e.02.k12",
+      "tags": [
+        "estimation",
+        "project-management"
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.c59",
+      "type": "basic",
+      "front": "Someone stops you in the corridor and asks how long a feature will take. What should you say?",
+      "back": "That you'll come back with an answer. Taking time to understand the question and model it gives much better estimates than an off-the-cuff guess you'll be held to later.",
+      "keyIdeaId": "pragprog-2e.02.k12",
+      "tags": [
+        "estimation",
+        "communication"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.02.q1",
+      "type": "mcq",
+      "question": "Which of these is a DRY violation in the sense the chapter means?",
+      "options": [
+        "Two validators for unrelated fields that happen to have identical bodies",
+        "A user record that stores both a birth date and an age field",
+        "Two services that each call the same logging library",
+        "A loop that appears in two tests with different data"
+      ],
+      "answer": "A user record that stores both a birth date and an age field",
+      "explanation": "Age is derived from the birth date, so the same knowledge lives in two places and will drift. Identical code for unrelated rules is coincidence, and calling a shared library is reuse."
+    },
+    {
+      "id": "pragprog-2e.02.q2",
+      "type": "short",
+      "question": "A teammate says ETC (Easier to Change) is too vague to be useful because you can't know what will change. How would you answer?",
+      "answer": "Often common sense gives a good guess. When it doesn't, make the code replaceable by keeping it decoupled and cohesive, and note the decision so you can learn from how the change actually arrives.",
+      "explanation": "ETC is a value that guides choices, not a prediction. Replaceability is the safe default when the future is unclear, and reviewing past guesses builds instinct."
+    },
+    {
+      "id": "pragprog-2e.02.q3",
+      "type": "mcq",
+      "question": "You need to add a mobile interface to a plant-monitoring system that already has a desktop UI. In a well-designed system, what should change?",
+      "options": [
+        "Only the user-interface modules",
+        "The UI modules and the control logic, to add mobile-specific rules",
+        "The database schema, to store mobile sessions alongside desktop ones",
+        "Everything, since a new client means a new architecture"
+      ],
+      "answer": "Only the user-interface modules",
+      "explanation": "If the system is orthogonal, the control logic is independent of presentation, so a new interface touches only the UI layer and both UIs can share the same core."
+    },
+    {
+      "id": "pragprog-2e.02.q4",
+      "type": "short",
+      "question": "Your team must pick a database vendor now, but you suspect performance tests later may favor a different kind of database. What do you do to keep the decision cheap to reverse?",
+      "answer": "Put persistence behind your own abstraction so application code never calls the vendor directly. Switching later then means writing one new implementation of that interface.",
+      "explanation": "Decisions are rarely final. Reversibility comes from keeping third-party APIs behind interfaces you own instead of spreading vendor calls through the code."
+    },
+    {
+      "id": "pragprog-2e.02.q5",
+      "type": "mcq",
+      "question": "You're building a new system with vague requirements and several unfamiliar technologies across five layers, and you want early proof that the layers work together. What's the best first step?",
+      "options": [
+        "Write a detailed specification that resolves every unknown before coding",
+        "Build each layer fully in isolation, then integrate them",
+        "Implement one simple feature end to end through every layer, to production standards",
+        "Build a quick throwaway demo of the UI only"
+      ],
+      "answer": "Implement one simple feature end to end through every layer, to production standards",
+      "explanation": "That's tracer code: it tests integration under real conditions, gives users something to react to, and becomes the skeleton you grow. A UI-only mock-up is a prototype and wouldn't test the layers."
+    },
+    {
+      "id": "pragprog-2e.02.q6",
+      "type": "short",
+      "question": "You want to compare three packing algorithms before choosing one. Why is a prototype a better fit than tracer code here, and what should you do with it afterward?",
+      "answer": "The question is about one specific aspect, so you can ignore the UI, robustness and integration and test the algorithms quickly. Once you've chosen, throw the prototype away and implement the winner properly.",
+      "explanation": "Prototypes explore a narrow risk cheaply and are disposable; tracer code tests whether the whole system fits together."
+    },
+    {
+      "id": "pragprog-2e.02.q7",
+      "type": "mcq",
+      "question": "You estimate a transfer time as data volume divided by bandwidth, plus a fixed connection setup. Which input should you spend most effort getting right?",
+      "options": [
+        "The connection setup time",
+        "The bandwidth",
+        "The time zone of the destination server",
+        "They all matter equally"
+      ],
+      "answer": "The bandwidth",
+      "explanation": "Parameters that multiply or divide the result dominate it, while an added constant barely moves it. Focus accuracy where the model is most sensitive."
+    },
+    {
+      "id": "pragprog-2e.02.q8",
+      "type": "short",
+      "question": "When is it worth building a custom external domain language with its own parser, rather than using an internal language or a standard format?",
+      "answer": "Mainly when the language will be written by your application's users and the savings clearly exceed the cost of writing and maintaining a parser and its tooling.",
+      "explanation": "Off-the-shelf formats and internal languages are cheaper. A custom external language buys syntax freedom at real cost, so it needs a clear payoff."
+    }
+  ],
+  "applyPrompts": [
+    "In a codebase you work on, find one piece of knowledge (a rule, a limit, a schema) that lives in more than one place. What would it take to give it a single home, and what would that make easier?",
+    "Pick a recent bug fix in a system you know. How many modules did it touch? What coupling made it spread, and how could you make the next similar fix local?",
+    "Think of the last estimate you gave. Write down the model behind it, its most influential parameters and the units you quoted. Would you give the same answer now, and how close was it?"
+  ],
+  "compareTables": [
+    {
+      "id": "pragprog-2e.02.t1",
+      "title": "Tracer code vs prototype",
+      "columns": [
+        "Question it answers",
+        "Scope",
+        "Quality bar",
+        "Afterward"
+      ],
+      "rows": [
+        {
+          "label": "Tracer code",
+          "cells": [
+            "Do all the layers connect and work?",
+            "Thin path through every layer",
+            "Production standard",
+            "Kept and extended"
+          ]
+        },
+        {
+          "label": "Prototype",
+          "cells": [
+            "Will this one risky idea work?",
+            "One aspect, details ignored",
+            "Whatever answers the question",
+            "Thrown away; lessons kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pragprog-2e.02.t2",
+      "title": "Ways to build a domain language",
+      "columns": [
+        "Syntax freedom",
+        "Cost to build",
+        "Best fit"
+      ],
+      "rows": [
+        {
+          "label": "Off-the-shelf format (YAML, JSON, CSV)",
+          "cells": [
+            "Fixed by the format",
+            "Lowest; parser exists",
+            "Declarative data and config"
+          ]
+        },
+        {
+          "label": "Internal language",
+          "cells": [
+            "Limited by host syntax",
+            "Low; plain functions",
+            "Developers writing code"
+          ]
+        },
+        {
+          "label": "Custom external language",
+          "cells": [
+            "Any syntax you like",
+            "High; parser and tooling",
+            "Languages your users write"
+          ]
+        }
+      ]
+    }
+  ]
+}

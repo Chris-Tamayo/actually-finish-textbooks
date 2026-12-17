@@ -1,0 +1,119 @@
+{
+  "chapterId": "10",
+  "weight": "light",
+  "preview": "Software now runs much of daily life, which gives the people who write it real power over others. The closing essay asks what responsibility comes with that power and offers a simple moral check to apply to everything you ship. It ends by asking you to picture the future you want and help build it.",
+  "summary": "Software has moved from a business tool to something woven through everyday life: cars, medical devices, home appliances, social media, banking. Developers start from a blank page and can build almost anything, and what they build affects people directly. That power brings responsibility, and the authors ask how often we stop to think or talk about it.\n\nEmbedded systems are the sharpest case, since even a thermostat or appliance can hurt someone if it's badly designed. But ordinary systems can also do great good or great harm: data that makes life convenient can erode privacy, loan algorithms change lives, and almost any system can be turned to spying on its users. The line between a good outcome and a bad one can be thin.\n\nThe authors propose two questions for every piece of code you deliver. First, have you done your best to protect its users from harm: planned for security updates, made failures safe, kept only the data you need and protected what's personal? If you can't honestly say you considered the consequences, you share the blame when things go wrong. Second, would you want to use it yourself? If a project crosses ethical lines, working on it makes you as responsible as the people paying for it, however indirect your part.\n\nFinally, the future is built from developers' imagination, so picture the one you want, refuse work that undermines it, and enjoy the craft.",
+  "preReadingQuestions": [
+    "Why might a bug in a home heating controller be more serious than one in a desktop app?",
+    "If you only wrote one small component of a system that harms people, how responsible are you?",
+    "What two questions could you ask about every feature before you ship it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.10.k1",
+      "text": "Because software now runs much of everyday life, including life-critical devices, developers hold real power over people and carry a matching responsibility."
+    },
+    {
+      "id": "pragprog-2e.10.k2",
+      "text": "Before delivering code, ask whether you've done your best to protect its users from harm; if you can't honestly say you considered the consequences, you share the blame when things go wrong."
+    },
+    {
+      "id": "pragprog-2e.10.k3",
+      "text": "Ask whether you'd want to use what you're building yourself, and recognize that working on an unethical project makes you as responsible as its sponsors, however indirect your role."
+    },
+    {
+      "id": "pragprog-2e.10.k4",
+      "text": "Developers' imagination shapes the future, so decide what future you want, have the courage to say no to work that undermines it, and build toward it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Moral compass",
+      "definition": "The authors' two-question check for every piece of code: have I protected the user, and would I use this myself?"
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.10.c1",
+      "type": "basic",
+      "front": "Why does the responsibility of developers grow as software spreads into everyday devices?",
+      "back": "Code now controls things like cars, medical equipment and home heating, where a poor design can injure or kill. Even non-embedded systems shape privacy, finances and public debate.",
+      "keyIdeaId": "pragprog-2e.10.k1",
+      "tags": ["ethics", "responsibility"]
+    },
+    {
+      "id": "pragprog-2e.10.c2",
+      "type": "basic",
+      "front": "What are the two questions of the moral compass the authors suggest asking about every piece of code you deliver?",
+      "back": "Have I protected the user from harm? Would I use this myself?",
+      "keyIdeaId": "pragprog-2e.10.k2",
+      "tags": ["ethics", "term"]
+    },
+    {
+      "id": "pragprog-2e.10.c3",
+      "type": "basic",
+      "front": "You're building a smart thermostat. What does \"protecting the user\" mean in practice?",
+      "back": "Plan for ongoing security patches, make sure a failure still leaves the user manual control, store only the data you need, and encrypt anything personal.",
+      "keyIdeaId": "pragprog-2e.10.k2",
+      "tags": ["ethics", "security", "privacy"]
+    },
+    {
+      "id": "pragprog-2e.10.c4",
+      "type": "cloze",
+      "front": "Nobody catches every risk, but if you can't honestly say you tried to {{c1::anticipate the consequences}} and guard users against them, you share the responsibility when harm follows.",
+      "back": "The standard is a genuine effort, not perfection.",
+      "keyIdeaId": "pragprog-2e.10.k2",
+      "tags": ["ethics", "responsibility"]
+    },
+    {
+      "id": "pragprog-2e.10.c5",
+      "type": "basic",
+      "front": "You're asked to build a feature that shares users' location history with retail partners. What personal test does the chapter suggest?",
+      "back": "A Golden Rule check: would you sign up for it yourself, knowing your own movements get shared? If not, that's a signal the work is crossing a line.",
+      "keyIdeaId": "pragprog-2e.10.k3",
+      "tags": ["ethics", "privacy"]
+    },
+    {
+      "id": "pragprog-2e.10.c6",
+      "type": "basic",
+      "front": "\"I only wrote the data pipeline; the people who designed the product decide how it's used.\" Why does the chapter reject this?",
+      "back": "Working on a project that crosses ethical lines makes you as responsible as the people sponsoring it. Being a few steps removed from the decision doesn't remove your share.",
+      "keyIdeaId": "pragprog-2e.10.k3",
+      "tags": ["ethics", "responsibility"]
+    },
+    {
+      "id": "pragprog-2e.10.c7",
+      "type": "basic",
+      "front": "According to the closing essay, what should you do when you notice your work pushing toward a future you wouldn't want?",
+      "back": "Have the courage to say no, and put your imagination into building the future you would want instead.",
+      "keyIdeaId": "pragprog-2e.10.k4",
+      "tags": ["ethics", "career"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.10.q1",
+      "type": "mcq",
+      "question": "Your team ships a connected baby monitor. Which practice best reflects the first moral-compass question?",
+      "options": [
+        "Adding more features so it competes well",
+        "Planning for security updates for as long as the device is in use",
+        "Collecting as much usage data as possible for future analysis",
+        "Letting the marketing team decide what data is retained"
+      ],
+      "answer": "Planning for security updates for as long as the device is in use",
+      "explanation": "Protecting users means thinking through how the product can harm them and guarding against it. Hoarding data or handing the decision to others works against that."
+    },
+    {
+      "id": "pragprog-2e.10.q2",
+      "type": "short",
+      "question": "Why does the chapter say the difference between a utopian and a dystopian outcome can be subtle?",
+      "answer": "The same capabilities can serve good or harmful ends: data that makes shopping easier can also strip away privacy, and platforms that help people organize can also spread hate. Small design choices decide which way it goes.",
+      "explanation": "That's why the authors ask developers to stay vigilant and apply the moral-compass questions to everything they ship."
+    }
+  ],
+  "applyPrompts": [
+    "Take a feature you shipped recently and answer both moral-compass questions honestly. What harm could it do, and would you be comfortable as its user?",
+    "Think of a request you've had, or could imagine, that you'd be uneasy building. Where is your line, and how would you raise the concern?"
+  ]
+}
