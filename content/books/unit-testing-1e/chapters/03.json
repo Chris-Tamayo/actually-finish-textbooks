@@ -1,0 +1,451 @@
+{
+  "chapterId": "03",
+  "weight": "supporting",
+  "preview": "Before judging whether a test is valuable, it helps to agree on what a well-shaped test looks like. This chapter covers the everyday mechanics: how to lay out a test so anyone can read it, what its shape reveals about the production code, how to share setup without tangling tests together, and how to name tests so they describe behavior rather than code. It closes with ways to group similar cases and make assertions read naturally.",
+  "summary": "Every test should follow arrange, act, assert (AAA): bring the system under test and its dependencies to a known state, exercise it, then check the outcome. Given-When-Then is the same structure in friendlier words for non-programmers. The uniform shape makes any test quick to read. When writing tests first, starting from the assert section is natural, because you define what you expect before how to get there.\n\nThe shape of a test is diagnostic. Several act sections mean it checks several units of behavior and should be split, unless it's a slow integration test where each step sets up the next. If statements never belong in a test. Arrange is usually the biggest section; if it dwarfs the rest, extract factory methods. An act section longer than one line hints that the API needs clients to make several calls for one operation, which risks invariant violations; the fix is encapsulation. A unit of behavior can have several outcomes, so several assertions are fine, though a very long assert can mean a missing abstraction, like an equality method. Most unit tests need no teardown. Name the system under test `sut`, and separate sections with blank lines or comments.\n\nSharing setup through a test class constructor or setup method couples tests, since changing shared state affects all of them, and hides context from the reader. Prefer private factory methods that take parameters, so each test says what it needs. A constructor or base class is fine for something nearly every test uses, like a database connection in integration tests.\n\nRigid names like method_scenario_result focus on code. Instead, name tests in plain English as if describing the scenario to a domain expert, state facts rather than wishes (\"is\", not \"should be\"), and leave out the method name, which can change without behavior changing. Utility code is the exception.\n\nParameterized tests group similar facts into one method, trading readability for less code; keep positive and negative cases together only when the inputs make it obvious which is which. Assertion libraries can make checks read like plain sentences.",
+  "preReadingQuestions": [
+    "What does a test with two act steps and two assert blocks tell you about what it's checking?",
+    "If acting on the code under test takes two lines, could the problem be in the production code rather than the test?",
+    "Why might moving common setup into a setUp method make a test suite harder to maintain?",
+    "What's wrong with naming a test after the method it calls?",
+    "When does grouping cases into one parameterized test hurt more than it helps?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.03.k1",
+      "text": "Arrange, act, assert gives every test the same structure, which makes any test in the suite quick to read."
+    },
+    {
+      "id": "unit-testing-1e.03.k2",
+      "text": "Multiple act sections mean a test checks several units of behavior and should be split, except in slow integration tests where each step sets up the next."
+    },
+    {
+      "id": "unit-testing-1e.03.k3",
+      "text": "If statements never belong in a test, unit or integration, because branching means the test is checking too many things."
+    },
+    {
+      "id": "unit-testing-1e.03.k4",
+      "text": "An act section longer than one line usually means the API makes clients perform several calls for one operation, which opens the door to invariant violations."
+    },
+    {
+      "id": "unit-testing-1e.03.k5",
+      "text": "Several assertions in one test are fine because one unit of behavior can have several outcomes, though a huge assert section can signal a missing abstraction."
+    },
+    {
+      "id": "unit-testing-1e.03.k6",
+      "text": "Name the system under test `sut` and separate the three sections clearly, with blank lines in short tests and comments in longer ones."
+    },
+    {
+      "id": "unit-testing-1e.03.k7",
+      "text": "Sharing fixtures through a constructor or setup method couples tests to each other and hides context; parameterized private factory methods keep tests independent and readable."
+    },
+    {
+      "id": "unit-testing-1e.03.k8",
+      "text": "Tests should be independent to modify, not just to run: changing one test's setup should never break another."
+    },
+    {
+      "id": "unit-testing-1e.03.k9",
+      "text": "Name tests in plain English as if describing the scenario to a domain expert, stating facts and leaving out the method under test."
+    },
+    {
+      "id": "unit-testing-1e.03.k10",
+      "text": "Parameterized tests trade readability for less code, so keep positive and negative cases together only when the inputs make the difference obvious."
+    },
+    {
+      "id": "unit-testing-1e.03.k11",
+      "text": "Assertion libraries improve readability by letting checks read like a subject-verb-object sentence."
+    }
+  ],
+  "terms": [
+    {
+      "term": "AAA pattern",
+      "definition": "Structuring a test as arrange (set up state), act (exercise the system under test) and assert (verify the outcome)."
+    },
+    {
+      "term": "Given-When-Then",
+      "definition": "The same three-part structure as AAA, worded to be more readable for non-programmers."
+    },
+    {
+      "term": "Test fixture",
+      "definition": "An object a test runs against, such as an argument, a database row or a file, that must be in a known fixed state before each run."
+    },
+    {
+      "term": "Teardown",
+      "definition": "An optional cleanup step after a test, such as deleting files or closing connections; rarely needed in unit tests."
+    },
+    {
+      "term": "Parameterized test",
+      "definition": "A single test method run with several sets of inputs, each representing a separate fact about the behavior."
+    },
+    {
+      "term": "Object Mother and Test Data Builder",
+      "definition": "Two common patterns for reusing the code that builds test fixtures in arrange sections."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.03.c1",
+      "type": "basic",
+      "front": "What does each section of the AAA pattern do?",
+      "back": "Arrange brings the system under test and its dependencies to a known state. Act exercises the system and captures any output. Assert checks the outcome: return value, final state, or calls made to collaborators.",
+      "keyIdeaId": "unit-testing-1e.03.k1",
+      "tags": [
+        "test-structure",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c2",
+      "type": "basic",
+      "front": "What's the main benefit of following AAA in every test?",
+      "back": "Uniformity. Once every test has the same shape, anyone can read any test quickly, which lowers the maintenance cost of the whole suite.",
+      "keyIdeaId": "unit-testing-1e.03.k1",
+      "tags": [
+        "test-structure",
+        "readability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c3",
+      "type": "compare",
+      "front": "AAA vs Given-When-Then: when would you use which?",
+      "back": "They're structurally identical. Given-When-Then reads better for non-programmers, so use it for tests you share with non-technical people.",
+      "keyIdeaId": "unit-testing-1e.03.k1",
+      "tags": [
+        "test-structure",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c4",
+      "type": "basic",
+      "front": "When does it make sense to write a test's assert section first?",
+      "back": "When you're writing the test before the code, as in TDD: you start from what the behavior should achieve, then work out how to set it up and invoke it.",
+      "keyIdeaId": "unit-testing-1e.03.k1",
+      "tags": [
+        "test-structure",
+        "tdd"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c5",
+      "type": "code",
+      "front": "What's the problem with this unit test, and how should you fix it?\n```python\ndef test_cart():\n    cart = Cart()\n    cart.add(\"pen\", 2)\n    assert cart.total() == 4\n    cart.remove(\"pen\")\n    assert cart.total() == 0\n```",
+      "back": "It has two act sections, so it checks two units of behavior (adding and removing). Split it into one test per action.",
+      "keyIdeaId": "unit-testing-1e.03.k2",
+      "tags": [
+        "test-structure"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c6",
+      "type": "basic",
+      "front": "When is a test with several act sections acceptable?",
+      "back": "Only in integration tests that are already slow, where each act naturally sets up the next and merging them saves time. Unit tests should always be split.",
+      "keyIdeaId": "unit-testing-1e.03.k2",
+      "tags": [
+        "test-structure",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c7",
+      "type": "cloze",
+      "front": "A test should be a simple sequence of steps with no {{c1::branching}}, in unit and integration tests alike.",
+      "back": "An if statement means the test is checking more than one thing; split it. Branching only adds maintenance cost.",
+      "keyIdeaId": "unit-testing-1e.03.k3",
+      "tags": [
+        "test-structure"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c8",
+      "type": "code",
+      "front": "Why does this two-line act section point to a production-code problem?\n```python\nok = customer.buy(store, \"soap\", 5)\nstore.remove_stock(ok, \"soap\", 5)\n```",
+      "back": "A purchase is one operation, but the client has to make two calls. If a caller forgets the second, the customer gets the product without stock being reduced, an invariant violation. `buy` should remove the stock itself.",
+      "keyIdeaId": "unit-testing-1e.03.k4",
+      "tags": [
+        "test-structure",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c9",
+      "type": "basic",
+      "front": "Does the single-line act guideline apply to all code?",
+      "back": "It holds for nearly all code with business logic. Utility and infrastructure code can have legitimate multi-step acts, but check each case for a breach of encapsulation.",
+      "keyIdeaId": "unit-testing-1e.03.k4",
+      "tags": [
+        "test-structure",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c10",
+      "type": "basic",
+      "front": "Is \"one assertion per test\" a good rule?",
+      "back": "No. It rests on the idea that a unit is the smallest piece of code. A unit of behavior can have several outcomes, and checking them all in one test is fine.",
+      "keyIdeaId": "unit-testing-1e.03.k5",
+      "tags": [
+        "assertions",
+        "test-structure"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c11",
+      "type": "basic",
+      "front": "A test asserts on eight properties of a returned object. What might that signal?",
+      "back": "A missing abstraction in production code, such as value equality on the object. With proper equality you can compare against an expected object in one assertion.",
+      "keyIdeaId": "unit-testing-1e.03.k5",
+      "tags": [
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c12",
+      "type": "basic",
+      "front": "What is teardown, and why do most unit tests not need it?",
+      "back": "A cleanup step after a test, like deleting files or closing connections. Unit tests don't touch out-of-process dependencies, so they leave nothing behind to clean up.",
+      "keyIdeaId": "unit-testing-1e.03.k5",
+      "tags": [
+        "test-structure",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c13",
+      "type": "basic",
+      "front": "Why name the system under test `sut` in every test?",
+      "back": "So readers can instantly tell the one entry point for the behavior apart from its dependencies, especially when there are several.",
+      "keyIdeaId": "unit-testing-1e.03.k6",
+      "tags": [
+        "readability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c14",
+      "type": "basic",
+      "front": "When should you drop the `# arrange / # act / # assert` comments?",
+      "back": "When blank lines alone can separate the sections, which works in most unit tests. Keep the comments in longer tests, often integration tests, where the arrange section needs its own internal spacing.",
+      "keyIdeaId": "unit-testing-1e.03.k6",
+      "tags": [
+        "readability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c15",
+      "type": "basic",
+      "front": "What is a test fixture?",
+      "back": "An object a test runs against, such as an argument, a database row or a file, that must be in a known, fixed state before each run so results are repeatable.",
+      "keyIdeaId": "unit-testing-1e.03.k7",
+      "tags": [
+        "test-fixtures",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c16",
+      "type": "code",
+      "front": "What two problems does this setup create?\n```python\nclass TestCustomer:\n    def setup_method(self):\n        self.store = Store()\n        self.store.add_stock(\"soap\", 10)\n        self.sut = Customer()\n\n    def test_buy_succeeds(self):\n        assert self.sut.buy(self.store, \"soap\", 5)\n```",
+      "back": "It couples tests: changing the shared stock to 15 breaks every test assuming 10. And it hurts readability: you can't understand a test without scrolling to the setup.",
+      "keyIdeaId": "unit-testing-1e.03.k7",
+      "tags": [
+        "test-fixtures"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c17",
+      "type": "code",
+      "front": "Why is this a better way to reuse setup than a shared setup method?\n```python\ndef make_store(product, qty):\n    store = Store()\n    store.add_stock(product, qty)\n    return store\n\ndef test_buy_succeeds():\n    store = make_store(\"soap\", 10)\n    assert Customer().buy(store, \"soap\", 5)\n```",
+      "back": "Each test states exactly what it needs (\"soap, 10\"), so the context is visible in the test and changing one test's setup can't break another.",
+      "keyIdeaId": "unit-testing-1e.03.k7",
+      "tags": [
+        "test-fixtures"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c18",
+      "type": "basic",
+      "front": "When is it fine to initialise a fixture in a constructor or shared setup?",
+      "back": "When all or nearly all tests use it, such as a database connection in integration tests. Even then, put it in a base class rather than each test class.",
+      "keyIdeaId": "unit-testing-1e.03.k7",
+      "tags": [
+        "test-fixtures",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c19",
+      "type": "basic",
+      "front": "Object Mother and Test Data Builder: what problem do these patterns solve?",
+      "back": "They are ways to reuse the code that builds test fixtures, so large arrange sections stay short and consistent across tests.",
+      "keyIdeaId": "unit-testing-1e.03.k7",
+      "tags": [
+        "test-fixtures",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c20",
+      "type": "cloze",
+      "front": "Tests should be independent not only to run but also to {{c1::modify}}: changing one test must never affect another.",
+      "back": "That's distinct from execution isolation. Shared mutable state in a test class breaks it.",
+      "keyIdeaId": "unit-testing-1e.03.k8",
+      "tags": [
+        "test-fixtures"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c21",
+      "type": "basic",
+      "front": "What's wrong with the method_scenario_result naming style, like `is_valid_past_date_returns_false`?",
+      "back": "It's rigid and centres on code instead of behavior, so names are cryptic to anyone but the author and must change when the method is renamed.",
+      "keyIdeaId": "unit-testing-1e.03.k9",
+      "tags": [
+        "test-naming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c22",
+      "type": "basic",
+      "front": "How should you name a unit test?",
+      "back": "As if describing the scenario to a non-programmer who knows the domain, in plain English, with words separated by underscores and no rigid template.",
+      "keyIdeaId": "unit-testing-1e.03.k9",
+      "tags": [
+        "test-naming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c23",
+      "type": "basic",
+      "front": "Why leave the method under test's name out of a test's name?",
+      "back": "You're testing behavior, not code. Renaming the method doesn't change behavior, so it shouldn't force a test rename. The exception is utility code with no business meaning.",
+      "keyIdeaId": "unit-testing-1e.03.k9",
+      "tags": [
+        "test-naming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c24",
+      "type": "code",
+      "front": "Improve this test name step by step.\n```python\ndef test_is_delivery_valid_invalid_date_returns_false(): ...\n```",
+      "back": "Describe the behavior plainly, say what \"invalid\" means, drop filler, and state a fact: `test_delivery_with_a_past_date_is_invalid`.",
+      "keyIdeaId": "unit-testing-1e.03.k9",
+      "tags": [
+        "test-naming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c25",
+      "type": "cloze",
+      "front": "A test name should state a fact (\"is invalid\"), not a {{c1::wish}} (\"should be invalid\").",
+      "back": "A test is an atomic fact about behavior, so \"should\" adds nothing.",
+      "keyIdeaId": "unit-testing-1e.03.k9",
+      "tags": [
+        "test-naming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c26",
+      "type": "basic",
+      "front": "What is a parameterized test?",
+      "back": "One test method run with several input sets, each representing a separate fact about the same behavior.",
+      "keyIdeaId": "unit-testing-1e.03.k10",
+      "tags": [
+        "parameterized-tests",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c27",
+      "type": "basic",
+      "front": "What's the trade-off of grouping cases into a parameterized test?",
+      "back": "Less test code, but less clarity: the generic name no longer says what separates valid from invalid inputs, and more parameters make it harder to read.",
+      "keyIdeaId": "unit-testing-1e.03.k10",
+      "tags": [
+        "parameterized-tests"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c28",
+      "type": "code",
+      "front": "When is it fine to keep these cases together, and when should you pull out the positive one?\n```python\n@pytest.mark.parametrize(\"days, ok\", [\n    (-1, False), (0, False), (1, False), (2, True)])\ndef test_detects_invalid_delivery_date(days, ok): ...\n```",
+      "back": "Keep positive and negative cases together only if the inputs make it obvious which is which. Otherwise pull out a named positive test, like `soonest_delivery_is_two_days_from_now`. If the behavior is complex, use separate tests.",
+      "keyIdeaId": "unit-testing-1e.03.k10",
+      "tags": [
+        "parameterized-tests"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.03.c29",
+      "type": "compare",
+      "front": "`assert total == 30` vs a fluent `assert_that(total).is_equal_to(30)`: what does the second buy you?",
+      "back": "It reads like a sentence (subject, verb, object), which is easier to take in. The cost is one more development dependency.",
+      "keyIdeaId": "unit-testing-1e.03.k11",
+      "tags": [
+        "assertions",
+        "readability"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.03.q1",
+      "type": "mcq",
+      "question": "A test arranges a store, buys soap, asserts, then returns the soap and asserts again. What should you do?",
+      "options": [
+        "Leave it; it covers a full scenario",
+        "Split it into two tests, one per act",
+        "Add an if statement to skip the second half when the first fails",
+        "Move the store into a shared setup method"
+      ],
+      "answer": "Split it into two tests, one per act",
+      "explanation": "Two act sections mean two units of behavior. Unit tests should have one act each."
+    },
+    {
+      "id": "unit-testing-1e.03.q2",
+      "type": "short",
+      "question": "Your tests always need two calls to place an order: create it, then reserve stock. What does that suggest about the production code, and what would you change?",
+      "answer": "The API lacks encapsulation: one business operation takes two client calls, so a caller can do the first without the second and violate an invariant (an order without reserved stock). Make one public operation do both.",
+      "explanation": "An act longer than one line is usually a sign of a leaky API, not a test problem."
+    },
+    {
+      "id": "unit-testing-1e.03.q3",
+      "type": "mcq",
+      "question": "Which test name best follows the chapter's guidelines?",
+      "options": [
+        "test_calculate_price_discount_returns_90",
+        "test_price_should_be_discounted",
+        "test_loyal_customers_get_a_tenth_off",
+        "test_calculate_price_works"
+      ],
+      "answer": "test_loyal_customers_get_a_tenth_off",
+      "explanation": "It states a fact about behavior in plain language, without the method name or \"should\". The first is rigid and code-focused; the last says nothing."
+    },
+    {
+      "id": "unit-testing-1e.03.q4",
+      "type": "short",
+      "question": "A teammate moves all fixtures into a shared setup method to remove duplication. What would you say?",
+      "answer": "It saves lines but couples the tests (changing the shared state breaks unrelated tests) and makes each test unreadable on its own. Use small factory methods that take parameters, so each test states its own setup. A shared base class is fine only for things nearly every test needs, like a database connection.",
+      "explanation": "Tests should be independent to modify, and their context should be visible in the test itself."
+    },
+    {
+      "id": "unit-testing-1e.03.q5",
+      "type": "mcq",
+      "question": "When is a long list of assertions in one test fine?",
+      "options": [
+        "Never; use one assertion per test",
+        "When all the assertions check outcomes of the same unit of behavior",
+        "Only in integration tests",
+        "Only when using an assertion library"
+      ],
+      "answer": "When all the assertions check outcomes of the same unit of behavior",
+      "explanation": "One behavior can have several outcomes. Watch out if the list gets very long, though: it can mean a missing equality abstraction."
+    }
+  ],
+  "applyPrompts": [
+    "Open a test file you work in. Do the names describe behavior to a domain expert, or the method being called? Rewrite three of them.",
+    "Find a test class that uses a shared setup method. If you changed one value there, how many tests would break that have nothing to do with it?",
+    "Look for tests with two-line act sections. Does the production API make callers do something it should do itself?"
+  ]
+}

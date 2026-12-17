@@ -1,0 +1,549 @@
+{
+  "chapterId": "08",
+  "weight": "core",
+  "preview": "Unit tests can prove your business rules are right without proving the system works once it meets a real database or message bus. This chapter defines the job integration tests do, how many to write, and which external dependencies to run for real versus replace. It also uses integration testing as a lens on wider design questions: when an interface earns its place, how many layers an application needs, and when logging deserves tests at all.",
+  "summary": "An integration test is any test that isn't a unit test; in practice it checks controllers working with out-of-process dependencies. Integration tests protect better and resist refactoring better than unit tests but are slower and costlier. So cover most edge cases with unit tests, and use integration tests for the longest happy path plus edge cases unit tests can't reach. Edge cases that would crash the app immediately without corrupting data can rely on failing fast instead.\n\nManaged dependencies, like your own database, are reachable only through your app, so interactions with them are implementation details: use the real thing and read back the final state. Unmanaged dependencies, like an SMTP server or message bus, are visible to others, so mock them. Tables other apps read count as unmanaged. If you can't run a real database in tests, skip integration tests rather than mock it.\n\nAn interface with one implementation isn't an abstraction and doesn't loosen coupling; adding one for imagined future needs violates YAGNI. Its only good reason is mocking, so use such interfaces for unmanaged dependencies only. One for an in-process class is a red flag.\n\nGood practices: give the domain model an explicit boundary, keep layers few (domain, application services, infrastructure), break circular dependencies by returning values, and split multi-act tests unless an external dependency is hard to set up.\n\nTest logging only if someone besides developers relies on it. Support logging is a business requirement: wrap it in a domain-specific logger, raise domain events, and mock it at the edge. Diagnostic logging is a developer detail: leave it untested, keep it out of the domain, and use it sparingly. Pass loggers explicitly rather than through static ambient context.",
+  "preReadingQuestions": [
+    "If unit tests cover all your business rules, what could still go wrong in production?",
+    "How many integration tests does a single business scenario need?",
+    "Should your integration tests talk to a real database, a real message bus, both, or neither?",
+    "Why might an interface with exactly one implementation be a warning sign?",
+    "Is logging something your tests should verify? What would decide that?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.08.k1",
+      "text": "An integration test is any test that isn't a unit test, and in practice it checks controllers working with out-of-process dependencies."
+    },
+    {
+      "id": "unit-testing-1e.08.k2",
+      "text": "Integration tests protect better and resist refactoring better than unit tests but are slower and costlier, so the bar for writing one is higher."
+    },
+    {
+      "id": "unit-testing-1e.08.k3",
+      "text": "Push as many edge cases as you can into unit tests, and reserve integration tests for the longest happy path plus edge cases unit tests can't reach."
+    },
+    {
+      "id": "unit-testing-1e.08.k4",
+      "text": "Failing fast, through preconditions and startup checks, can replace integration tests for edge cases that would crash the application immediately without corrupting data."
+    },
+    {
+      "id": "unit-testing-1e.08.k5",
+      "text": "Managed dependencies are only reachable through your application, so use real instances in integration tests; unmanaged dependencies are visible to others, so replace them with mocks."
+    },
+    {
+      "id": "unit-testing-1e.08.k6",
+      "text": "A database shared with other applications should be split: treat the shared tables as unmanaged and the rest as managed."
+    },
+    {
+      "id": "unit-testing-1e.08.k7",
+      "text": "If you can't use a real managed dependency in tests, skip integration tests rather than mock it, because the result adds little over unit tests."
+    },
+    {
+      "id": "unit-testing-1e.08.k8",
+      "text": "Integration tests should verify the database state independently of the inputs, by reading it back through the same code the application uses."
+    },
+    {
+      "id": "unit-testing-1e.08.k9",
+      "text": "An interface with one implementation isn't an abstraction and violates YAGNI unless it's there to enable mocking, so use such interfaces only for unmanaged dependencies."
+    },
+    {
+      "id": "unit-testing-1e.08.k10",
+      "text": "Keep the domain model's boundary explicit, the layers of indirection few, and circular dependencies broken by returning values instead of calling back."
+    },
+    {
+      "id": "unit-testing-1e.08.k11",
+      "text": "A test with several act sections is justified only when an out-of-process dependency is hard to bring to the right state, which mostly means end-to-end tests."
+    },
+    {
+      "id": "unit-testing-1e.08.k12",
+      "text": "Test logging only when it's observable by someone other than developers: support logging is a business requirement to mock, diagnostic logging is a detail to leave untested."
+    },
+    {
+      "id": "unit-testing-1e.08.k13",
+      "text": "Pass loggers explicitly rather than through a static ambient context, which hides the dependency and masks overlogging or excess layers."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Happy path vs edge case",
+      "definition": "A happy path is a successful run of a business scenario; an edge case is a run that ends in an error."
+    },
+    {
+      "term": "Fail Fast principle",
+      "definition": "Stopping the current operation as soon as an unexpected error occurs, to shorten feedback and keep bad state out of storage."
+    },
+    {
+      "term": "Managed dependency",
+      "definition": "An out-of-process dependency only your application can reach, such as its own database, so interactions with it are implementation details."
+    },
+    {
+      "term": "Unmanaged dependency",
+      "definition": "An out-of-process dependency other applications can observe, such as an SMTP server or message bus, so interactions with it are part of your contract."
+    },
+    {
+      "term": "YAGNI",
+      "definition": "\"You aren't gonna need it\": don't build or prepare code for functionality that isn't needed right now."
+    },
+    {
+      "term": "Circular dependency",
+      "definition": "Two or more classes that depend on each other, directly or indirectly, such as a callback."
+    },
+    {
+      "term": "Support vs diagnostic logging",
+      "definition": "Support logging is meant for support staff or administrators and is a business requirement; diagnostic logging is for developers to see what's happening inside."
+    },
+    {
+      "term": "Structured logging",
+      "definition": "Logging that captures data separately from how it's rendered, so the same entries can be written as text, JSON or CSV."
+    },
+    {
+      "term": "Ambient context",
+      "definition": "Acquiring a dependency through a static method or field instead of injecting it; an anti-pattern."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.08.c1",
+      "type": "basic",
+      "front": "What makes a test an integration test, and what code does it usually cover?",
+      "back": "Any test that fails a unit-test criterion. In practice it checks controllers working with out-of-process dependencies like the database or message bus, while unit tests cover the domain model.",
+      "keyIdeaId": "unit-testing-1e.08.k1",
+      "tags": [
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c2",
+      "type": "basic",
+      "front": "Can a test of a controller ever be a unit test?",
+      "back": "Yes, if every out-of-process dependency is mocked so nothing is shared and it stays fast. Most apps have a database you shouldn't mock, though, which makes those tests integration tests.",
+      "keyIdeaId": "unit-testing-1e.08.k1",
+      "tags": [
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c3",
+      "type": "compare",
+      "front": "Unit vs integration tests: which attributes does each score better on?",
+      "back": "Integration tests: protection against regressions and resistance to refactoring. Unit tests: fast feedback and maintainability.",
+      "keyIdeaId": "unit-testing-1e.08.k2",
+      "tags": [
+        "integration-testing",
+        "test-pyramid"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c4",
+      "type": "basic",
+      "front": "What's the rule of thumb for splitting work between unit and integration tests?",
+      "back": "Push as many edge cases as you can into unit tests. Reserve integration tests for one happy path per business scenario, plus any edge cases unit tests can't cover.",
+      "keyIdeaId": "unit-testing-1e.08.k3",
+      "tags": [
+        "integration-testing",
+        "test-pyramid"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c5",
+      "type": "basic",
+      "front": "What is a happy path, and what is an edge case?",
+      "back": "A happy path is a successful run of a business scenario. An edge case is a run that ends in an error.",
+      "keyIdeaId": "unit-testing-1e.08.k3",
+      "tags": [
+        "integration-testing",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c6",
+      "type": "basic",
+      "front": "Which happy path should an integration test cover?",
+      "back": "The longest one: the path that touches every out-of-process dependency. If none touches them all, add tests until every external interaction is covered.",
+      "keyIdeaId": "unit-testing-1e.08.k3",
+      "tags": [
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c7",
+      "type": "basic",
+      "front": "What is the Fail Fast principle?",
+      "back": "Stop the current operation as soon as an unexpected error occurs. That shortens the feedback loop and keeps corrupted state from reaching storage.",
+      "keyIdeaId": "unit-testing-1e.08.k4",
+      "tags": [
+        "fail-fast",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c8",
+      "type": "basic",
+      "front": "A controller must call a validation method before an update, and skipping it would crash immediately. Do you need an integration test for that edge case?",
+      "back": "No. The bug would show up on first run and corrupts no data, so failing fast already guards it. Unit test the precondition in the domain class.",
+      "keyIdeaId": "unit-testing-1e.08.k4",
+      "tags": [
+        "fail-fast",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c9",
+      "type": "basic",
+      "front": "Besides preconditions, give another common use of failing fast.",
+      "back": "Validating configuration at startup and refusing to launch if it's missing or wrong.",
+      "keyIdeaId": "unit-testing-1e.08.k4",
+      "tags": [
+        "fail-fast"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c10",
+      "type": "basic",
+      "front": "What is a managed dependency?",
+      "back": "An out-of-process dependency only your application can reach, such as its own database. Interactions with it aren't visible to the outside world.",
+      "keyIdeaId": "unit-testing-1e.08.k5",
+      "tags": [
+        "out-of-process-dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c11",
+      "type": "basic",
+      "front": "What is an unmanaged dependency?",
+      "back": "An out-of-process dependency other applications can observe, such as an SMTP server or a message bus.",
+      "keyIdeaId": "unit-testing-1e.08.k5",
+      "tags": [
+        "out-of-process-dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c12",
+      "type": "cloze",
+      "front": "In integration tests, use real instances of {{c1::managed}} dependencies and replace unmanaged ones with mocks.",
+      "back": "Only the unmanaged ones need a stable communication pattern for backward compatibility.",
+      "keyIdeaId": "unit-testing-1e.08.k5",
+      "tags": [
+        "out-of-process-dependencies",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c13",
+      "type": "basic",
+      "front": "Why use the real database in integration tests rather than verifying its calls?",
+      "back": "Nobody outside depends on how you talk to your own database, only on the final state. Using the real one checks that state and lets you refactor, rename columns or even switch databases without failures.",
+      "keyIdeaId": "unit-testing-1e.08.k5",
+      "tags": [
+        "out-of-process-dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c14",
+      "type": "basic",
+      "front": "Another team reads a few tables in your database. How should integration tests treat it?",
+      "back": "Treat those shared tables as unmanaged: they act like a message bus, so verify writes with mocks and avoid changing them. Treat the rest as managed and check final state.",
+      "keyIdeaId": "unit-testing-1e.08.k6",
+      "tags": [
+        "out-of-process-dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c15",
+      "type": "basic",
+      "front": "Security policy stops you running a real copy of your database in tests. Should you mock it in integration tests?",
+      "back": "No. That makes them brittle and adds almost nothing over unit tests, beyond checking a few repository calls. Skip integration tests and focus on unit-testing the domain model.",
+      "keyIdeaId": "unit-testing-1e.08.k7",
+      "tags": [
+        "out-of-process-dependencies",
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c16",
+      "type": "basic",
+      "front": "Why should an integration test read the database back instead of trusting the object it saved?",
+      "back": "Reading it back with the same code the app uses checks both writes and reads, independently of the inputs, which gives the most protection against regressions.",
+      "keyIdeaId": "unit-testing-1e.08.k8",
+      "tags": [
+        "integration-testing",
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c17",
+      "type": "basic",
+      "front": "When are end-to-end tests worth adding on top of integration tests that use real managed dependencies?",
+      "back": "Rarely. Those integration tests already come close in protection. One or two end-to-end sanity checks after deployment are reasonable, going through the longest happy path.",
+      "keyIdeaId": "unit-testing-1e.08.k3",
+      "tags": [
+        "end-to-end-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c18",
+      "type": "basic",
+      "front": "Why isn't an interface with one implementation an abstraction?",
+      "back": "It provides no looser coupling than the concrete class. Genuine abstractions are discovered, not invented, which takes at least two implementations.",
+      "keyIdeaId": "unit-testing-1e.08.k9",
+      "tags": [
+        "interfaces",
+        "coupling"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c19",
+      "type": "basic",
+      "front": "What is YAGNI, and why does it matter here?",
+      "back": "\"You aren't gonna need it\": don't build for functionality you don't need yet. Adding interfaces \"for future implementations\" costs time and code now for a guess that's usually wrong.",
+      "keyIdeaId": "unit-testing-1e.08.k9",
+      "tags": [
+        "interfaces",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c20",
+      "type": "basic",
+      "front": "What's the only good reason for an interface with a single implementation, and which dependencies does that cover?",
+      "back": "Enabling mocking. Since you only mock unmanaged dependencies, use such interfaces for those only; inject managed dependencies as concrete classes.",
+      "keyIdeaId": "unit-testing-1e.08.k9",
+      "tags": [
+        "interfaces",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c21",
+      "type": "basic",
+      "front": "You see single-implementation interfaces for in-process domain classes. Why is that a red flag?",
+      "back": "It suggests tests are mocking calls between domain classes, which couples them to implementation details.",
+      "keyIdeaId": "unit-testing-1e.08.k9",
+      "tags": [
+        "interfaces",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c22",
+      "type": "basic",
+      "front": "Why give the domain model an explicit boundary, like its own module or namespace?",
+      "back": "It makes the domain easier to reason about and clearly separates what unit tests target (domain) from what integration tests target (controllers).",
+      "keyIdeaId": "unit-testing-1e.08.k10",
+      "tags": [
+        "architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c23",
+      "type": "basic",
+      "front": "What goes wrong when an application has many layers of indirection?",
+      "back": "Code becomes hard to reason about, the domain/controller boundary blurs, and teams test each layer separately with mocks, giving weak protection and poor resistance to refactoring.",
+      "keyIdeaId": "unit-testing-1e.08.k10",
+      "tags": [
+        "architecture",
+        "layers"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c24",
+      "type": "cloze",
+      "front": "Most backend systems need only three layers: the domain model, {{c1::application services}}, and infrastructure.",
+      "back": "Infrastructure holds out-of-process access (repositories, ORM mappings, gateways) and algorithms outside the domain.",
+      "keyIdeaId": "unit-testing-1e.08.k10",
+      "tags": [
+        "architecture",
+        "layers"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c25",
+      "type": "basic",
+      "front": "What is a circular dependency?",
+      "back": "Two or more classes that depend on each other, directly or indirectly, such as a callback.",
+      "keyIdeaId": "unit-testing-1e.08.k10",
+      "tags": [
+        "coupling",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c26",
+      "type": "code",
+      "front": "How would you remove this cycle?\n```python\nclass Checkout:\n    def finish(self):\n        Reports().generate(self)\n    def on_report(self, n): ...\n\nclass Reports:\n    def generate(self, checkout):\n        checkout.on_report(42)\n```",
+      "back": "Have `Reports.generate` return its result as a value, and let `Checkout` use the return value. Putting an interface in between only hides the cycle at compile time; it remains at runtime.",
+      "keyIdeaId": "unit-testing-1e.08.k10",
+      "tags": [
+        "coupling"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c27",
+      "type": "basic",
+      "front": "When is a test with several act sections justified?",
+      "back": "When an out-of-process dependency is hard to put into the needed state, like a slow or rate-limited sandbox. That's almost always an end-to-end test; unit tests should never have several acts.",
+      "keyIdeaId": "unit-testing-1e.08.k11",
+      "tags": [
+        "test-structure",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c28",
+      "type": "basic",
+      "front": "How do you decide whether logging needs tests?",
+      "back": "Ask who reads it. If support staff, customers or the business rely on it, it's observable behavior and should be tested. If only developers use it, it's an implementation detail.",
+      "keyIdeaId": "unit-testing-1e.08.k12",
+      "tags": [
+        "logging"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c29",
+      "type": "basic",
+      "front": "Support logging vs diagnostic logging: what's the difference?",
+      "back": "Support logging is meant for support staff or administrators and is a business requirement. Diagnostic logging helps developers see what's happening inside the app.",
+      "keyIdeaId": "unit-testing-1e.08.k12",
+      "tags": [
+        "logging",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c30",
+      "type": "basic",
+      "front": "How should support logging be structured so it's testable without making domain classes overcomplicated?",
+      "back": "Wrap it in a domain-specific logger with named methods for each required entry. Domain classes raise events, a dispatcher turns them into logger calls, unit tests check the events, and one integration test mocks the logger.",
+      "keyIdeaId": "unit-testing-1e.08.k12",
+      "tags": [
+        "logging",
+        "domain-events"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c31",
+      "type": "basic",
+      "front": "What is structured logging?",
+      "back": "Logging that captures data (a message template plus parameters) separately from rendering it, so the same entries can go out as text, JSON or CSV and be analysed easily.",
+      "keyIdeaId": "unit-testing-1e.08.k12",
+      "tags": [
+        "logging",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c32",
+      "type": "basic",
+      "front": "How much diagnostic logging should a domain model have?",
+      "back": "Ideally none: it clutters code and adds noise. Move it to controllers, add it temporarily to debug, and keep it mainly for unhandled exceptions.",
+      "keyIdeaId": "unit-testing-1e.08.k12",
+      "tags": [
+        "logging"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.08.c33",
+      "type": "basic",
+      "front": "What is ambient context, and why avoid it for loggers?",
+      "back": "Getting a dependency through a static method or field instead of injecting it. It hides the dependency, makes testing harder, and masks the real problem, usually too much logging or too many layers.",
+      "keyIdeaId": "unit-testing-1e.08.k13",
+      "tags": [
+        "logging",
+        "dependencies",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.08.q1",
+      "type": "mcq",
+      "question": "Which dependency should an integration test replace with a mock?",
+      "options": [
+        "Your application's own database",
+        "A message bus that other services consume",
+        "The file system your app alone uses for temp files",
+        "An in-process cache"
+      ],
+      "answer": "A message bus that other services consume",
+      "explanation": "It's unmanaged: other systems observe its messages, so the communication pattern must stay stable. The others are managed or in-process."
+    },
+    {
+      "id": "unit-testing-1e.08.q2",
+      "type": "short",
+      "question": "A scenario has twelve edge cases and one happy path. How would you split tests between unit and integration?",
+      "answer": "Put as many of the twelve edge cases as you can into unit tests of the domain model. Write one integration test for the longest happy path, plus integration tests only for edge cases unit tests can't reach and that wouldn't fail fast on their own.",
+      "explanation": "Unit tests are cheap, so they should carry the bulk; integration tests confirm the parts work together."
+    },
+    {
+      "id": "unit-testing-1e.08.q3",
+      "type": "short",
+      "question": "Your team adds an interface for every class \"for loose coupling and future flexibility.\" What's your view?",
+      "answer": "Single-implementation interfaces don't loosen coupling, and building for imagined future needs violates YAGNI. Keep interfaces for unmanaged dependencies you need to mock, and for genuine abstractions with more than one implementation.",
+      "explanation": "Interfaces earn their place by enabling mocks of unmanaged dependencies or by having real alternative implementations."
+    },
+    {
+      "id": "unit-testing-1e.08.q4",
+      "type": "mcq",
+      "question": "Business stakeholders want every change of customer tier logged for audits. How should this be tested?",
+      "options": [
+        "Don't test it; logging is an implementation detail",
+        "Mock the generic logger and check the message string",
+        "Have the domain raise a tier-changed event, unit test the event, and mock a domain-specific logger in one integration test",
+        "Read the log file in every unit test"
+      ],
+      "answer": "Have the domain raise a tier-changed event, unit test the event, and mock a domain-specific logger in one integration test",
+      "explanation": "Audit logging is support logging, a business requirement. Domain events keep the domain free of out-of-process calls."
+    },
+    {
+      "id": "unit-testing-1e.08.q5",
+      "type": "mcq",
+      "question": "You can't run a real copy of the database in CI. What should you do about integration tests?",
+      "options": [
+        "Mock the database instead",
+        "Skip them and focus on unit tests of the domain",
+        "Use the production database",
+        "Write end-to-end tests instead"
+      ],
+      "answer": "Skip them and focus on unit tests of the domain",
+      "explanation": "Mocking a managed dependency makes tests brittle and adds little over unit tests, beyond checking a few repository calls."
+    }
+  ],
+  "applyPrompts": [
+    "List the out-of-process dependencies of a service you work on and mark each as managed or unmanaged. Do your current tests treat them accordingly?",
+    "Count the single-implementation interfaces in a project you know. How many exist only for mocking, and how many of those are for unmanaged dependencies?",
+    "Who reads your application's logs? Separate the entries someone outside engineering relies on from those only developers use. Which should be tested?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.08.t1",
+      "title": "Managed vs unmanaged dependencies",
+      "columns": [
+        "Example",
+        "Interactions are",
+        "In integration tests"
+      ],
+      "rows": [
+        {
+          "label": "Managed",
+          "cells": [
+            "Your app's own database",
+            "Implementation details",
+            "Use the real thing, check final state"
+          ]
+        },
+        {
+          "label": "Unmanaged",
+          "cells": [
+            "SMTP server, message bus",
+            "Part of the contract",
+            "Replace with mocks"
+          ]
+        }
+      ]
+    }
+  ]
+}

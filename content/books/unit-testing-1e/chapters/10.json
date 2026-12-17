@@ -1,0 +1,502 @@
+{
+  "chapterId": "10",
+  "weight": "core",
+  "preview": "Running tests against a real database gives the strongest protection you can get, but only if the database itself is treated with discipline. This chapter covers the groundwork that makes that possible, how transactions should be handled in both production code and tests, how to keep tests from stepping on each other's data, and how to keep database tests short. It ends by asking which database code is worth testing at all.",
+  "summary": "Treat the database schema as code. Keep it in source control rather than a shared model database, which has no history and competes as a source of truth. Reference data, rows the app needs but never modifies, is part of the schema. Give every developer their own instance.\n\nState-based delivery stores the desired schema and lets a tool generate upgrades; it eases merge conflicts but can't handle data motion, reshaping existing data, which needs domain knowledge. Migration-based delivery stores explicit migrations and is the only practical choice once you're in production. Make every change through a migration, and add new ones rather than editing committed ones.\n\nIn production, every operation that writes must be atomic. Separate repositories (what to change) from a transaction spanning the operation and committed only on success. A unit of work, which most ORMs provide, defers all writes to the end, shortening the database transaction.\n\nIn tests, use a separate transaction or unit of work for arrange, act and assert, as production does, so the assert reads fresh data. Run integration tests sequentially; parallel runs and per-test containers usually cost more than they save. Clean leftover data at the start of each test, which is fast, matches production and survives crashes. Avoid in-memory substitutes; use the same database vendor as production.\n\nKeep tests short with factory methods with defaults for arrange, a decorator that wraps the act in its own context, and fluent helpers for assert. The extra transactions are a fair price for maintainability.\n\nTest writes thoroughly, since bugs there corrupt data. Test only complex or important reads, with integration tests. Don't test repositories or event dispatchers directly; cover them through the main integration tests.",
+  "preReadingQuestions": [
+    "Where should the definition of your database schema live, and why not just in a shared development database?",
+    "What happens to existing rows when you split one column into two, and who decides how?",
+    "Why might reusing one ORM context across a test's arrange, act and assert hide a bug?",
+    "What's the safest moment to delete leftover test data?",
+    "Is running your tests against SQLite instead of your production database a good shortcut?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.10.k1",
+      "text": "Treat the database schema, including reference data, as code kept in source control, and give each developer their own database instance."
+    },
+    {
+      "id": "unit-testing-1e.10.k2",
+      "text": "Prefer migration-based over state-based database delivery, because handling data motion matters far more than easy merge conflicts once there's real data."
+    },
+    {
+      "id": "unit-testing-1e.10.k3",
+      "text": "Make every schema change through a migration and never edit a committed one; add a new migration instead, unless the old one causes data loss."
+    },
+    {
+      "id": "unit-testing-1e.10.k4",
+      "text": "Business operations that write must be atomic, which means separating repositories (what to change) from a transaction committed only when the whole operation succeeds."
+    },
+    {
+      "id": "unit-testing-1e.10.k5",
+      "text": "A unit of work improves on a plain transaction by deferring all updates to the end of the operation, and most ORMs provide one."
+    },
+    {
+      "id": "unit-testing-1e.10.k6",
+      "text": "Integration tests should use a separate transaction or unit of work for each of arrange, act and assert, matching production and avoiding cached reads."
+    },
+    {
+      "id": "unit-testing-1e.10.k7",
+      "text": "Run integration tests sequentially; parallel runs and per-test containers usually cost more effort than they save."
+    },
+    {
+      "id": "unit-testing-1e.10.k8",
+      "text": "Clean up leftover data at the start of each test, which is fast, consistent with production and can't be skipped by a crash."
+    },
+    {
+      "id": "unit-testing-1e.10.k9",
+      "text": "Don't substitute an in-memory database; use the same database vendor in tests as in production to avoid false positives and false negatives."
+    },
+    {
+      "id": "unit-testing-1e.10.k10",
+      "text": "Shorten integration tests by extracting technical parts: factory methods with defaults for arrange, a decorator for act, and fluent helpers for assert."
+    },
+    {
+      "id": "unit-testing-1e.10.k11",
+      "text": "Test writes thoroughly, test only complex or important reads, and don't test repositories directly but through the overarching integration tests."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Reference data",
+      "definition": "Data that must be prepopulated for the application to work and that the application never modifies."
+    },
+    {
+      "term": "State-based database delivery",
+      "definition": "Storing the desired schema and letting a comparison tool generate upgrade scripts to reach it."
+    },
+    {
+      "term": "Migration-based database delivery",
+      "definition": "Storing explicit, ordered migrations that move the database from one version to the next."
+    },
+    {
+      "term": "Data motion",
+      "definition": "Changing the shape of existing data so it fits a new schema."
+    },
+    {
+      "term": "Atomic update",
+      "definition": "A set of updates that either all take effect or none do."
+    },
+    {
+      "term": "Repository",
+      "definition": "A short-lived class that reads and changes data in the database on top of the current transaction."
+    },
+    {
+      "term": "Unit of work",
+      "definition": "A pattern that tracks objects changed during a business operation and writes all the changes at the end as a single unit."
+    },
+    {
+      "term": "Object Mother vs Test Data Builder",
+      "definition": "Two ways to build test fixtures: plain factory methods, often with default arguments, versus a fluent builder interface."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.10.c1",
+      "type": "basic",
+      "front": "Why keep the database schema in source control instead of a shared model database?",
+      "back": "A model database has no change history and becomes a second source of truth alongside the code. Source control gives one source of truth and tracks schema changes with code changes.",
+      "keyIdeaId": "unit-testing-1e.10.k1",
+      "tags": [
+        "databases",
+        "schema"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c2",
+      "type": "basic",
+      "front": "What is reference data?",
+      "back": "Data that must be prepopulated for the application to work and that the application never modifies, such as a lookup table of user types.",
+      "keyIdeaId": "unit-testing-1e.10.k1",
+      "tags": [
+        "databases",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c3",
+      "type": "cloze",
+      "front": "A quick way to tell reference data from regular data: if the application can {{c1::modify}} it, it's regular data.",
+      "back": "Reference data belongs with the schema in source control, as insert statements.",
+      "keyIdeaId": "unit-testing-1e.10.k1",
+      "tags": [
+        "databases",
+        "schema"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c4",
+      "type": "basic",
+      "front": "Why should every developer have their own database instance?",
+      "back": "With a shared one, developers' tests interfere with each other, and one person's incompatible schema change can block everyone else.",
+      "keyIdeaId": "unit-testing-1e.10.k1",
+      "tags": [
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c5",
+      "type": "basic",
+      "front": "What is state-based database delivery?",
+      "back": "Storing the desired schema and letting a comparison tool generate scripts to bring each database in line with it.",
+      "keyIdeaId": "unit-testing-1e.10.k2",
+      "tags": [
+        "databases",
+        "migrations",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c6",
+      "type": "basic",
+      "front": "What is migration-based database delivery?",
+      "back": "Storing explicit, ordered migrations that each move the database from one version to the next.",
+      "keyIdeaId": "unit-testing-1e.10.k2",
+      "tags": [
+        "databases",
+        "migrations",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c7",
+      "type": "basic",
+      "front": "What is data motion?",
+      "back": "Changing the shape of existing data so it fits a new schema, like splitting a full-name column into first and last names.",
+      "keyIdeaId": "unit-testing-1e.10.k2",
+      "tags": [
+        "migrations",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c8",
+      "type": "compare",
+      "front": "State-based vs migration-based delivery: which should you use once you're in production, and why?",
+      "back": "Migration-based. State-based makes merge conflicts easier, but comparison tools can't transform existing data correctly because that needs domain rules. Data motion matters far more once real data exists.",
+      "keyIdeaId": "unit-testing-1e.10.k2",
+      "tags": [
+        "migrations"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c9",
+      "type": "basic",
+      "front": "When is state-based delivery acceptable?",
+      "back": "Before the first production release, when test data can simply be recreated after every schema change.",
+      "keyIdeaId": "unit-testing-1e.10.k2",
+      "tags": [
+        "migrations"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c10",
+      "type": "basic",
+      "front": "A committed migration has a mistake. What should you do?",
+      "back": "Add a new migration that corrects it; don't edit the old one. The only exception is a migration that would cause data loss.",
+      "keyIdeaId": "unit-testing-1e.10.k3",
+      "tags": [
+        "migrations"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c11",
+      "type": "basic",
+      "front": "What is an atomic update?",
+      "back": "A set of updates that either all take effect or none do.",
+      "keyIdeaId": "unit-testing-1e.10.k4",
+      "tags": [
+        "transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c12",
+      "type": "basic",
+      "front": "A controller saves the company and then the user in separate transactions, and the second save fails. What goes wrong, and how do you fix it?",
+      "back": "The data is now inconsistent, for example an employee count that no longer matches the users. Run the whole operation in one transaction that's committed only if every step succeeds.",
+      "keyIdeaId": "unit-testing-1e.10.k4",
+      "tags": [
+        "transactions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c13",
+      "type": "basic",
+      "front": "What is a repository, and how does its lifespan compare to a transaction's?",
+      "back": "A class that reads and changes data in the database. It's short-lived and works on top of the current transaction, which spans the whole business operation.",
+      "keyIdeaId": "unit-testing-1e.10.k4",
+      "tags": [
+        "transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c14",
+      "type": "code",
+      "front": "Why is commit the last line here, and who should call close?\n```python\ndef change_email(self, uid, new):\n    user = self.users.get(uid)\n    if err := user.can_change_email():\n        return err\n    ...\n    self.users.save(user)\n    self.tx.commit()\n```",
+      "back": "Committing only at the end means any early return or exception leaves the changes uncommitted, so they roll back. Closing the transaction involves no decision, so the infrastructure that created the controller can do it.",
+      "keyIdeaId": "unit-testing-1e.10.k4",
+      "tags": [
+        "transactions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c15",
+      "type": "basic",
+      "front": "What is a unit of work, and why is it better than a plain transaction?",
+      "back": "It tracks the objects a business operation changes and writes everything at the end as one unit. That keeps the database transaction short, reduces contention, and often cuts the number of calls.",
+      "keyIdeaId": "unit-testing-1e.10.k5",
+      "tags": [
+        "transactions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c16",
+      "type": "basic",
+      "front": "How do document databases without multi-document transactions avoid inconsistency?",
+      "back": "By designing documents so that each business operation changes only one document, which is atomic on its own.",
+      "keyIdeaId": "unit-testing-1e.10.k5",
+      "tags": [
+        "transactions",
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c17",
+      "type": "code",
+      "front": "What's wrong with this integration test's use of the ORM session?\n```python\ndef test_change_email():\n    with Session() as s:\n        user = make_user(s, \"a@corp.com\")\n        Controller(s).change_email(user.id, \"a@gmail.com\")\n        assert s.get(User, user.id).email == \"a@gmail.com\"\n```",
+      "back": "One session is reused across arrange, act and assert. Production gives each operation its own session, and the assert may read cached objects instead of the database. Use a separate session for each section.",
+      "keyIdeaId": "unit-testing-1e.10.k6",
+      "tags": [
+        "integration-testing",
+        "transactions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c18",
+      "type": "cloze",
+      "front": "An integration test needs at least {{c1::three}} units of work (or transactions), one for each of arrange, act and assert.",
+      "back": "The extra transactions slow the test slightly, a fair trade for matching production behavior.",
+      "keyIdeaId": "unit-testing-1e.10.k6",
+      "tags": [
+        "integration-testing",
+        "transactions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c19",
+      "type": "basic",
+      "front": "Why run integration tests sequentially rather than in parallel?",
+      "back": "Parallel runs need unique data everywhere and harder cleanup. Containers per test add images, batching and disposal to maintain. Sequential runs on one database per developer are simpler.",
+      "keyIdeaId": "unit-testing-1e.10.k7",
+      "tags": [
+        "integration-testing",
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c20",
+      "type": "compare",
+      "front": "Restore a backup, clean up at the end, wrap in an uncommitted transaction, or clean up at the start: which way of clearing test data is best, and why?",
+      "back": "Clean up at the start. A backup restore is slow, end-of-test cleanup is skipped if a run crashes, and a wrapping transaction behaves differently from production.",
+      "keyIdeaId": "unit-testing-1e.10.k8",
+      "tags": [
+        "integration-testing",
+        "test-data"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c21",
+      "type": "basic",
+      "front": "Where does cleanup code go if you clean at the start of each test, and in what order?",
+      "back": "In the arrange phase, usually via a shared base class, so there's no separate teardown. Delete rows in an order that respects foreign keys.",
+      "keyIdeaId": "unit-testing-1e.10.k8",
+      "tags": [
+        "integration-testing",
+        "test-data"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c22",
+      "type": "basic",
+      "front": "Why avoid in-memory databases like SQLite as a stand-in for your production database?",
+      "back": "They behave differently, which gives false positives and, worse, false negatives. Use the same vendor as production; a different version or edition is usually fine.",
+      "keyIdeaId": "unit-testing-1e.10.k9",
+      "tags": [
+        "integration-testing",
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c23",
+      "type": "basic",
+      "front": "What is the Object Mother pattern, and why prefer it to a Test Data Builder?",
+      "back": "A factory method or class that builds test fixtures, ideally with default arguments so a test names only what matters. A Test Data Builder offers a fluent interface but needs much more boilerplate.",
+      "keyIdeaId": "unit-testing-1e.10.k10",
+      "tags": [
+        "test-fixtures",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c24",
+      "type": "code",
+      "front": "How do default arguments help this factory method?\n```python\ndef make_user(s, email=\"u@corp.com\",\n              kind=Kind.EMPLOYEE):\n    ...\n\nuser = make_user(s, email=\"a@gmail.com\")\n```",
+      "back": "Tests pass only the arguments relevant to the scenario, which shortens them and highlights what matters, like the email here.",
+      "keyIdeaId": "unit-testing-1e.10.k10",
+      "tags": [
+        "test-fixtures"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c25",
+      "type": "basic",
+      "front": "Where should integration-test factory methods live?",
+      "back": "Start in the test class itself. Move them into helper classes only when duplication becomes a real problem. Keep the base class for things every test must run, like data cleanup.",
+      "keyIdeaId": "unit-testing-1e.10.k10",
+      "tags": [
+        "test-fixtures"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c26",
+      "type": "basic",
+      "front": "How can you shorten an integration test's act and assert sections?",
+      "back": "Wrap the controller call in a decorator that creates its own unit of work. For assert, add query helpers and a fluent assertion interface over the results.",
+      "keyIdeaId": "unit-testing-1e.10.k10",
+      "tags": [
+        "integration-testing",
+        "readability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c27",
+      "type": "compare",
+      "front": "Writes vs reads: which deserve thorough tests, and why?",
+      "back": "Writes, since mistakes corrupt data and can spread to other systems. Reads have a higher bar: test only complex or important ones, and only with integration tests, since reads need no domain model.",
+      "keyIdeaId": "unit-testing-1e.10.k11",
+      "tags": [
+        "integration-testing",
+        "databases"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.10.c28",
+      "type": "basic",
+      "front": "Should you write separate tests for repositories or the event dispatcher?",
+      "back": "No. They're controllers-quadrant code with little logic; their tests cost as much as integration tests while adding little protection. Cover them through the main integration tests, and extract any complex mapping into a testable function.",
+      "keyIdeaId": "unit-testing-1e.10.k11",
+      "tags": [
+        "integration-testing",
+        "test-value"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.10.q1",
+      "type": "mcq",
+      "question": "Your app has been live for a year, and you need to split a full-name column into first and last names. Which delivery approach handles this best?",
+      "options": [
+        "State-based, since the tool computes the diff",
+        "Migration-based, since you write the data transformation yourself",
+        "Either; they're equivalent",
+        "Neither; edit the production rows by hand"
+      ],
+      "answer": "Migration-based, since you write the data transformation yourself",
+      "explanation": "Comparison tools can change the schema but can't decide how to split existing names; that needs domain rules in an explicit migration."
+    },
+    {
+      "id": "unit-testing-1e.10.q2",
+      "type": "short",
+      "question": "A test cleans up its rows at the end. Occasionally a run is killed midway and later tests fail mysteriously. What should change?",
+      "answer": "Clean up at the start of each test instead, as part of arranging. A crashed or aborted run then can't leave data that breaks the next one, and no teardown is needed.",
+      "explanation": "Start-of-test cleanup is fast, consistent with production, and can't be skipped."
+    },
+    {
+      "id": "unit-testing-1e.10.q3",
+      "type": "mcq",
+      "question": "Why should an integration test not reuse one unit of work across arrange, act and assert?",
+      "options": [
+        "It's slower",
+        "It doesn't match production, where each operation has its own, and the assert may read cached data",
+        "Units of work can't be reused at all",
+        "It breaks foreign keys"
+      ],
+      "answer": "It doesn't match production, where each operation has its own, and the assert may read cached data",
+      "explanation": "Separate units of work make the act behave as in production and the assert read the database's actual state."
+    },
+    {
+      "id": "unit-testing-1e.10.q4",
+      "type": "short",
+      "question": "A teammate proposes switching integration tests to an in-memory database for speed. Make the case against it.",
+      "answer": "An in-memory database behaves differently from your real one, so tests can fail on things that work in production, or pass on things that break there. You'd lose the protection that's the point of integration tests. Use the same vendor, run tests sequentially, and clean data at the start.",
+      "explanation": "Matching the production vendor matters more than raw test speed."
+    },
+    {
+      "id": "unit-testing-1e.10.q5",
+      "type": "mcq",
+      "question": "Which database operations deserve the most testing effort?",
+      "options": [
+        "Every repository method in isolation",
+        "All read queries",
+        "Write operations",
+        "The event dispatcher"
+      ],
+      "answer": "Write operations",
+      "explanation": "Bugs in writes corrupt data, sometimes across systems. Reads have a higher bar, and repositories are covered by integration tests."
+    }
+  ],
+  "applyPrompts": [
+    "Where does your project's database schema actually live? Could a new developer build a working database from source control alone?",
+    "Pick a business operation in your system that writes to more than one table. Is it atomic? What happens if the second write fails?",
+    "How do your integration tests handle leftover data and transactions? Compare that with the start-of-test cleanup and one-unit-of-work-per-section guidelines."
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.10.t1",
+      "title": "Ways to clear test data",
+      "columns": [
+        "Speed",
+        "Survives a crashed run",
+        "Matches production"
+      ],
+      "rows": [
+        {
+          "label": "Restore a backup each test",
+          "cells": [
+            "Slow",
+            "Yes",
+            "Yes"
+          ]
+        },
+        {
+          "label": "Clean up at the end",
+          "cells": [
+            "Fast",
+            "No",
+            "Yes"
+          ]
+        },
+        {
+          "label": "Wrap in a rolled-back transaction",
+          "cells": [
+            "Fast",
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "label": "Clean up at the start",
+          "cells": [
+            "Fast",
+            "Yes",
+            "Yes"
+          ]
+        }
+      ]
+    }
+  ]
+}

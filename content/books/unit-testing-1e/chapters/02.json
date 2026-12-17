@@ -1,0 +1,541 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "preview": "Everyone agrees a unit test is small, fast and isolated, but people disagree sharply about what \"isolated\" means. That one disagreement split the testing world into two schools with very different habits around mocks, what counts as a unit, and even what an integration test is. This chapter lays out both positions, weighs the arguments for each, and settles on the definitions the rest of the book uses.",
+  "summary": "A unit test checks a small piece of code, runs quickly, and runs in isolation. The first two parts are uncontroversial; isolation is where the two schools split.\n\nThe London (mockist) school isolates the code under test from its collaborators. Every mutable dependency gets a test double, so a unit is one class and tests check the calls it makes; immutable values like a product code are used as-is. The classical (Detroit) school isolates tests from each other so they can run in any order or in parallel. Only shared dependencies, through which tests could affect each other (a database, a static mutable field), get replaced, and a unit can span several classes.\n\nThe terms matter. A shared dependency is reused across tests; a private one isn't. An out-of-process dependency runs outside the application and is usually, but not always, shared: a read-only API isn't. A volatile dependency needs extra setup or is nondeterministic. A collaborator is shared or mutable; immutable dependencies are value objects.\n\nThe London school promises fine-grained tests, easy setup for large object graphs, and failures that point to one class. None hold up well. Tests should check units of behavior meaningful to the business, not units of code. Mocking a huge object graph hides a design problem. Cascading failures are easy to trace if you run tests after every change. London style also drives outside-in TDD where classical suits inside-out, but the decisive issue is that mocking collaborators couples tests to implementation details.\n\nUnder the classical reading, a unit test checks one unit of behavior, quickly, in isolation from other tests. Any test failing one of those is an integration test, and end-to-end tests are integration tests that include all or nearly all out-of-process dependencies.",
+  "preReadingQuestions": [
+    "If you replace every dependency of a class with a mock, what exactly does a passing test prove?",
+    "Should a test ever exercise more than one class? What would \"isolated\" have to mean for that to be fine?",
+    "Why might you not bother replacing a value like a product code or the number 5 with a double?",
+    "When a single bug makes forty tests fail, is that a problem or useful information?",
+    "Where's the line between a unit test, an integration test and an end-to-end test?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.02.k1",
+      "text": "A unit test checks a small piece of code, quickly and in isolation, and the meaning of isolation is the root of every difference between the London and classical schools."
+    },
+    {
+      "id": "unit-testing-1e.02.k2",
+      "text": "The London school isolates the class under test from its collaborators, replacing every mutable dependency with a test double, so a unit is a single class."
+    },
+    {
+      "id": "unit-testing-1e.02.k3",
+      "text": "The classical school isolates tests from each other, replacing only shared dependencies, so a unit can span several classes."
+    },
+    {
+      "id": "unit-testing-1e.02.k4",
+      "text": "A shared dependency lets tests affect each other's outcome; it's usually out-of-process, but an out-of-process dependency that tests can't change, such as a read-only API, isn't shared."
+    },
+    {
+      "id": "unit-testing-1e.02.k5",
+      "text": "A volatile dependency needs extra runtime setup or behaves nondeterministically, which overlaps with being shared but isn't the same thing."
+    },
+    {
+      "id": "unit-testing-1e.02.k6",
+      "text": "Immutable dependencies are value objects and never need replacing; collaborators are dependencies that are shared or mutable."
+    },
+    {
+      "id": "unit-testing-1e.02.k7",
+      "text": "Tests should verify units of behavior that make sense to the business, not units of code, so aiming for one class per test is the wrong kind of granularity."
+    },
+    {
+      "id": "unit-testing-1e.02.k8",
+      "text": "Needing mocks to test a large graph of interconnected classes points to a design problem; the mocks hide it rather than fix it."
+    },
+    {
+      "id": "unit-testing-1e.02.k9",
+      "text": "Cascading failures from classical tests rarely make bugs hard to find if you run tests after every change, and they show which code the system depends on most."
+    },
+    {
+      "id": "unit-testing-1e.02.k10",
+      "text": "The London school leans toward outside-in TDD and the classical school toward inside-out, but the decisive difference is that London-style tests overspecify implementation details more often."
+    },
+    {
+      "id": "unit-testing-1e.02.k11",
+      "text": "Under the classical definition, a test that fails any of the unit-test criteria is an integration test, and end-to-end tests are integration tests that include all or nearly all out-of-process dependencies."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Unit test (classical definition)",
+      "definition": "An automated test that checks one unit of behavior, runs fast, and can't interfere with other tests."
+    },
+    {
+      "term": "London school",
+      "definition": "The approach that isolates the class under test from its collaborators, replacing all mutable dependencies with test doubles; also called mockist."
+    },
+    {
+      "term": "Classical school",
+      "definition": "The approach that isolates tests from each other and replaces only shared dependencies; also called the Detroit school."
+    },
+    {
+      "term": "System under test (SUT)",
+      "definition": "The class or code a test exercises; the method it calls is the method under test."
+    },
+    {
+      "term": "Shared dependency",
+      "definition": "A dependency reused across tests, through which tests can affect each other's results, such as a database or a static mutable field."
+    },
+    {
+      "term": "Private dependency",
+      "definition": "A dependency that isn't shared between tests, so each test can get its own instance."
+    },
+    {
+      "term": "Out-of-process dependency",
+      "definition": "A dependency that runs outside the application's process, such as a database, message bus or file system."
+    },
+    {
+      "term": "Volatile dependency",
+      "definition": "A dependency that needs runtime setup beyond a default developer machine, or that behaves nondeterministically, like the clock or a random number generator."
+    },
+    {
+      "term": "Value object",
+      "definition": "An immutable object identified only by its content, so any two with the same content are interchangeable."
+    },
+    {
+      "term": "Collaborator",
+      "definition": "A dependency that is shared or mutable, as opposed to a value."
+    },
+    {
+      "term": "Test-driven development (TDD)",
+      "definition": "A cycle of writing a failing test, writing just enough code to pass it, then refactoring under the test's protection."
+    },
+    {
+      "term": "Integration test",
+      "definition": "A test that fails at least one unit-test criterion, usually by touching a shared or out-of-process dependency."
+    },
+    {
+      "term": "End-to-end test",
+      "definition": "An integration test that includes all or nearly all of the application's out-of-process dependencies, checking the system from the user's point of view."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.02.c1",
+      "type": "basic",
+      "front": "What three attributes define a unit test?",
+      "back": "It verifies a small piece of code, it runs quickly, and it runs in isolation. Everyone accepts the first two; the meaning of isolation is what's disputed.",
+      "keyIdeaId": "unit-testing-1e.02.k1",
+      "tags": [
+        "unit-test-definition"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c2",
+      "type": "basic",
+      "front": "What single disagreement separates the London and classical schools of unit testing?",
+      "back": "What isolation means. London isolates the code under test from its collaborators; classical isolates tests from each other. The other differences follow from that.",
+      "keyIdeaId": "unit-testing-1e.02.k1",
+      "tags": [
+        "london-school",
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c3",
+      "type": "basic",
+      "front": "What is the London school of unit testing?",
+      "back": "An approach that isolates each class from its collaborators by replacing every mutable dependency with a test double, so the unit under test is one class. Also called the mockist style.",
+      "keyIdeaId": "unit-testing-1e.02.k2",
+      "tags": [
+        "london-school",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c4",
+      "type": "code",
+      "front": "Which school does this test follow, and what does it check?\n```python\ndef test_purchase_succeeds():\n    store = Mock()\n    store.has_stock.return_value = True\n    ok = Customer().buy(store, \"soap\", 5)\n    assert ok\n    store.remove_stock.assert_called_once_with(\"soap\", 5)\n```",
+      "back": "The London school: the store is replaced with a mock, and the test checks the call the customer made on it rather than the store's resulting state.",
+      "keyIdeaId": "unit-testing-1e.02.k2",
+      "tags": [
+        "london-school",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c5",
+      "type": "basic",
+      "front": "What is the classical school of unit testing?",
+      "back": "An approach that isolates tests from one another so they can run in any order or in parallel. Only shared dependencies get test doubles, and a unit can span several classes. Also called the Detroit school.",
+      "keyIdeaId": "unit-testing-1e.02.k3",
+      "tags": [
+        "classical-school",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c6",
+      "type": "code",
+      "front": "Which school does this test follow, and what does it check?\n```python\ndef test_purchase_succeeds():\n    store = Store()\n    store.add_stock(\"soap\", 10)\n    ok = Customer().buy(store, \"soap\", 5)\n    assert ok\n    assert store.stock(\"soap\") == 5\n```",
+      "back": "Classical: it uses a real store and checks the store's resulting state. It exercises both Customer and Store, which is fine because neither is shared between tests.",
+      "keyIdeaId": "unit-testing-1e.02.k3",
+      "tags": [
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c7",
+      "type": "compare",
+      "front": "London vs classical school: which dependencies does each replace with test doubles?",
+      "back": "London replaces every mutable dependency (everything but values). Classical replaces only shared dependencies, the ones through which tests could interfere with each other.",
+      "keyIdeaId": "unit-testing-1e.02.k3",
+      "tags": [
+        "london-school",
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c8",
+      "type": "basic",
+      "front": "What is the system under test (SUT)?",
+      "back": "The class or piece of code a test exercises. The specific method the test calls is the method under test (MUT).",
+      "keyIdeaId": "unit-testing-1e.02.k1",
+      "tags": [
+        "unit-test-definition",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c9",
+      "type": "basic",
+      "front": "What is a shared dependency?",
+      "back": "A dependency reused across tests, which gives them a way to affect each other's outcome. A database and a static mutable field are typical examples.",
+      "keyIdeaId": "unit-testing-1e.02.k4",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c10",
+      "type": "basic",
+      "front": "What is a private dependency?",
+      "back": "A dependency that isn't shared between tests: each test can get a fresh instance of it.",
+      "keyIdeaId": "unit-testing-1e.02.k4",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c11",
+      "type": "basic",
+      "front": "What is an out-of-process dependency?",
+      "back": "A dependency that runs outside your application's process, such as a database, a message bus or the file system.",
+      "keyIdeaId": "unit-testing-1e.02.k4",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c12",
+      "type": "basic",
+      "front": "Is every out-of-process dependency shared? Give an example either way.",
+      "back": "No. A read-only API is out-of-process, but tests can't change it, so they can't interfere through it. A database launched fresh per test run is out-of-process but not shared either.",
+      "keyIdeaId": "unit-testing-1e.02.k4",
+      "tags": [
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c13",
+      "type": "basic",
+      "front": "A config class is a singleton in production. Is it a shared dependency in tests?",
+      "back": "Not if it's injected, say via the constructor, so each test can create its own instance. Shared means shared between tests, not between production classes.",
+      "keyIdeaId": "unit-testing-1e.02.k4",
+      "tags": [
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c14",
+      "type": "basic",
+      "front": "What is a volatile dependency?",
+      "back": "One that needs runtime setup beyond what a developer machine has by default (a database, an external API), or that behaves nondeterministically (the clock, a random number generator).",
+      "keyIdeaId": "unit-testing-1e.02.k5",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c15",
+      "type": "compare",
+      "front": "The file system vs a random number generator: which is shared and which is volatile?",
+      "back": "The file system is shared (tests can interfere through it) but not volatile (it's always installed and deterministic). A random number generator is volatile (nondeterministic) but not shared, since each test can get its own.",
+      "keyIdeaId": "unit-testing-1e.02.k5",
+      "tags": [
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c16",
+      "type": "basic",
+      "front": "What is a value object?",
+      "back": "An immutable object identified only by its content, so any two with the same content are interchangeable, like the number 5 or a product code.",
+      "keyIdeaId": "unit-testing-1e.02.k6",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c17",
+      "type": "basic",
+      "front": "What is a collaborator?",
+      "back": "A dependency that is shared or mutable. A store whose stock changes is a collaborator; a product code or the number 5 is just a value.",
+      "keyIdeaId": "unit-testing-1e.02.k6",
+      "tags": [
+        "dependencies",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c18",
+      "type": "cloze",
+      "front": "Even the London school uses {{c1::immutable}} dependencies as-is, since there's nothing a test double could add.",
+      "back": "You wouldn't mock the number 5, and the same goes for any value object.",
+      "keyIdeaId": "unit-testing-1e.02.k6",
+      "tags": [
+        "london-school",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c19",
+      "type": "basic",
+      "front": "Why is \"one test class per production class\" the wrong kind of granularity?",
+      "back": "Tests should check units of behavior that are meaningful to the business, however many classes implement them. Testing classes in isolation produces tests that don't tell a coherent story about the problem.",
+      "keyIdeaId": "unit-testing-1e.02.k7",
+      "tags": [
+        "unit-test-definition",
+        "test-design"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c20",
+      "type": "cloze",
+      "front": "A good test verifies a unit of {{c1::behavior}}, not a unit of code.",
+      "back": "The behavior might span several classes or just one small method; the class count is irrelevant.",
+      "keyIdeaId": "unit-testing-1e.02.k7",
+      "tags": [
+        "unit-test-definition"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c21",
+      "type": "basic",
+      "front": "Testing a class means building a huge object graph unless you mock. What's the better response than mocking?",
+      "back": "Treat it as a design signal: a sprawling graph of interconnected classes is usually a design problem. Mocks hide the symptom, while redesigning removes the cause.",
+      "keyIdeaId": "unit-testing-1e.02.k8",
+      "tags": [
+        "testability",
+        "london-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c22",
+      "type": "basic",
+      "front": "Classical tests can fail in bulk when one class breaks. Why isn't that a serious drawback?",
+      "back": "If you run tests after each change, the cause is whatever you just edited, and fixing it fixes them all. Widespread failures also show the broken code is something the whole system relies on.",
+      "keyIdeaId": "unit-testing-1e.02.k9",
+      "tags": [
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c23",
+      "type": "compare",
+      "front": "Outside-in vs inside-out TDD: which school leads to which, and why?",
+      "back": "London leads to outside-in: mocks let you design from the top-level test down, one class at a time, before collaborators exist. Classical leads to inside-out: start with the domain model, then add layers on top.",
+      "keyIdeaId": "unit-testing-1e.02.k10",
+      "tags": [
+        "tdd",
+        "london-school",
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c24",
+      "type": "basic",
+      "front": "What is test-driven development (TDD)?",
+      "back": "A cycle repeated per test case: write a failing test, write just enough code to make it pass, then refactor while the test protects you.",
+      "keyIdeaId": "unit-testing-1e.02.k10",
+      "tags": [
+        "tdd",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c25",
+      "type": "basic",
+      "front": "What's the strongest objection to London-style unit tests?",
+      "back": "They overspecify: by checking calls between classes, they couple to implementation details and break when the internals are refactored, even though behavior is unchanged.",
+      "keyIdeaId": "unit-testing-1e.02.k10",
+      "tags": [
+        "london-school",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c26",
+      "type": "basic",
+      "front": "Under the classical definitions, what makes a test an integration test?",
+      "back": "Failing any of the unit-test criteria: it touches a shared dependency so can't run in isolation, it's slow because it goes out of process, or it checks more than one unit of behavior.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "integration-testing",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c27",
+      "type": "basic",
+      "front": "A London-school developer calls a classical test that uses a real Store an integration test. Why?",
+      "back": "To the London school, using any real collaborator makes a test an integration test. Under classical definitions it's still a unit test, since Store isn't shared and the test is fast.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "integration-testing",
+        "london-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c28",
+      "type": "basic",
+      "front": "What is an end-to-end test, and how does it relate to integration tests?",
+      "back": "An integration test that includes all or nearly all of the app's out-of-process dependencies, checking the system from the user's point of view. A typical integration test includes only one or two.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "integration-testing",
+        "end-to-end-testing",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c29",
+      "type": "basic",
+      "front": "An app depends on its own database, local disk storage and a third-party payment provider. Which would a typical integration test include, and why?",
+      "back": "The database and the file system, because you control them and can put them into any state. The payment gateway gets a test double, since setting up and cleaning up real charges is hard.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c30",
+      "type": "basic",
+      "front": "How does the classical school define a unit test?",
+      "back": "An automated test that checks one unit of behavior, runs fast, and can't interfere with other tests.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "unit-test-definition",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.02.c31",
+      "type": "cloze",
+      "front": "Because they're the costliest to maintain, {{c1::end-to-end tests}} should run late in the build, after unit and integration tests pass.",
+      "back": "Some teams run them only on the build server.",
+      "keyIdeaId": "unit-testing-1e.02.k11",
+      "tags": [
+        "end-to-end-testing"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.02.q1",
+      "type": "mcq",
+      "question": "A team mocks every class a service talks to except plain values. Which school is this, and what's its biggest risk?",
+      "options": [
+        "Classical; slow tests",
+        "London; tests coupled to implementation details",
+        "Classical; shared state between tests",
+        "London; too few tests per class"
+      ],
+      "answer": "London; tests coupled to implementation details",
+      "explanation": "Replacing all mutable collaborators is the London approach, and verifying calls between classes ties tests to how the code works rather than what it does."
+    },
+    {
+      "id": "unit-testing-1e.02.q2",
+      "type": "mcq",
+      "question": "Which of these is a shared dependency in tests?",
+      "options": [
+        "A product enum passed to a method",
+        "A config object each test creates itself",
+        "A static mutable cache the code under test writes to",
+        "A read-only reference-data API"
+      ],
+      "answer": "A static mutable cache the code under test writes to",
+      "explanation": "A static mutable field is visible to every test in the process, so one test's writes can change another's results. The others either can't be changed or aren't reused."
+    },
+    {
+      "id": "unit-testing-1e.02.q3",
+      "type": "short",
+      "question": "Your manager wants every class to have its own test class, with all its collaborators mocked, \"so failures point to the exact class.\" How would you respond?",
+      "answer": "Precise failure location matters little when you run tests after each change: the cause is what you just edited. The cost is high: tests that check units of code instead of behavior, hidden design problems, and coupling to implementation details. Test units of behavior and mock only shared dependencies.",
+      "explanation": "The London school's benefits are real but small, and they come at the price of fragility."
+    },
+    {
+      "id": "unit-testing-1e.02.q4",
+      "type": "mcq",
+      "question": "A test calls an in-memory pricing engine through three real classes and runs in a few milliseconds. Is it a unit test under the classical definition?",
+      "options": [
+        "No, because it touches more than one class",
+        "Yes, as long as it checks one unit of behavior and shares nothing with other tests",
+        "No, because it doesn't use mocks",
+        "Only if each class also has its own test"
+      ],
+      "answer": "Yes, as long as it checks one unit of behavior and shares nothing with other tests",
+      "explanation": "Under the classical view, a unit is a unit of behavior, and isolation means tests don't interfere with each other. The number of classes doesn't matter."
+    },
+    {
+      "id": "unit-testing-1e.02.q5",
+      "type": "short",
+      "question": "Why is a read-only product catalogue API not a shared dependency, and should you still call it from unit tests?",
+      "answer": "Tests can't change its data, so they can't affect each other through it, which means it's not shared. It's still out-of-process and volatile, so you usually replace it to keep tests fast, unless it's quick and stable.",
+      "explanation": "Shared and out-of-process overlap but aren't the same; speed is a separate reason to substitute."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a test file in your codebase. Is it written closer to the London or the classical style? What do its mocks actually verify?",
+    "List the dependencies of one service you know well. Classify each as shared or private, in-process or out-of-process, and volatile or not.",
+    "Find a class that needs a long setup to test. Is the size of that object graph telling you something about the design?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.02.t1",
+      "title": "London vs classical school",
+      "columns": [
+        "Isolates",
+        "A unit is",
+        "Test doubles for",
+        "Typical TDD style"
+      ],
+      "rows": [
+        {
+          "label": "London",
+          "cells": [
+            "The class from its collaborators",
+            "One class",
+            "All mutable dependencies",
+            "Outside-in"
+          ]
+        },
+        {
+          "label": "Classical",
+          "cells": [
+            "Tests from each other",
+            "A unit of behavior, one or more classes",
+            "Shared dependencies only",
+            "Inside-out"
+          ]
+        }
+      ]
+    }
+  ]
+}
