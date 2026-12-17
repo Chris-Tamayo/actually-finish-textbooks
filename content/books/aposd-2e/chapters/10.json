@@ -1,0 +1,379 @@
+{
+  "chapterId": "10",
+  "weight": "core",
+  "preview": "Error handling is where a lot of a system's complexity hides: it is hard to write, hard to test, and it tends to spread through every caller. This chapter argues that the goal isn't better handlers but fewer places that need one. It walks through a handful of techniques for getting there, from redefining an operation so the error can't happen, to deciding some errors simply aren't worth handling, and it warns where hiding errors goes too far.",
+  "summary": "Exceptions, meaning any unusual condition that diverts normal control flow (thrown exceptions or special return values), add complexity out of proportion to their size. Handling one means either recovering and carrying on, or aborting and restoring a consistent state, and both can trigger secondary errors: a resent packet may arrive twice, a backup copy may also be gone. Try/catch syntax buries the normal path, and since handlers rarely run they are rarely tested, so they often fail exactly when needed.\n\nDevelopers make this worse by throwing too eagerly, either out of a belief that more checks mean safer code, or to push a hard decision onto the caller, who usually knows no better. Exceptions are part of a class's interface and travel up the stack, so each one makes the module shallower. The aim is to reduce the number of places exceptions must be handled, using four techniques.\n\nFirst, define errors out of existence: choose semantics where the normal behaviour covers the case, such as a delete that ensures something is absent, Unix letting open files be deleted, or a substring call that clamps its range. Second, mask the exception at a low level, as TCP does with retransmission. Third, aggregate: let many exceptions propagate to one handler high up, like a request dispatcher, or promote rare small errors into one general recovery path. Fourth, for errors that are rare and hopeless, such as running out of memory, just crash with a clear message.\n\nThe limit: only hide an error if nobody outside the module needs to know about it. A network layer that silently swallows failures makes robust applications impossible.",
+  "preReadingQuestions": [
+    "Why might code that handles errors be buggier than the code it protects?",
+    "What would it mean to make an error impossible rather than handling it?",
+    "When is it better for a library to retry quietly forever than to report a failure?",
+    "If a server finds one corrupted object, why might crashing the whole server be the simpler choice?",
+    "When is crashing the right way to handle an error?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.10.k1",
+      "text": "Exception handling adds disproportionate complexity because both recovering and aborting are hard, recovery can raise secondary exceptions, and the handler syntax obscures the normal path."
+    },
+    {
+      "id": "aposd-2e.10.k2",
+      "text": "Error-handling code rarely runs and is hard to trigger in tests, so it is often broken when it is finally needed."
+    },
+    {
+      "id": "aposd-2e.10.k3",
+      "text": "Throwing exceptions defensively, or to avoid deciding how to handle a hard case, multiplies the handlers callers must write without making the system safer."
+    },
+    {
+      "id": "aposd-2e.10.k4",
+      "text": "Exceptions are part of a module's interface and propagate through several callers, so every exception a class throws makes it shallower."
+    },
+    {
+      "id": "aposd-2e.10.k5",
+      "text": "The best way to reduce exception complexity is to reduce the number of places where exceptions have to be handled."
+    },
+    {
+      "id": "aposd-2e.10.k6",
+      "text": "Defining errors out of existence means choosing an operation's semantics so the troublesome case is just normal behaviour, which simplifies the API and often makes it more useful."
+    },
+    {
+      "id": "aposd-2e.10.k7",
+      "text": "An error-heavy API doesn't reliably catch more bugs: the extra code callers write to avoid or ignore errors brings its own bugs, and simpler software has fewer."
+    },
+    {
+      "id": "aposd-2e.10.k8",
+      "text": "Exception masking handles a condition at a low level so higher layers never see it, making the module deeper by pulling complexity downward."
+    },
+    {
+      "id": "aposd-2e.10.k9",
+      "text": "Exception aggregation lets many exceptions propagate to a single handler high in the stack, such as one per-request handler in a server's dispatch loop."
+    },
+    {
+      "id": "aposd-2e.10.k10",
+      "text": "Masking works best low in the stack and aggregation works best high, but both put the handler where it covers the most exceptions."
+    },
+    {
+      "id": "aposd-2e.10.k11",
+      "text": "Promoting rare, small errors into a larger one that already has a recovery path means fewer recovery mechanisms, and the shared one gets exercised and debugged more often."
+    },
+    {
+      "id": "aposd-2e.10.k12",
+      "text": "For errors that are rare and nearly impossible to recover from, such as running out of memory, crashing with a clear message beats handling them, though what counts as unrecoverable depends on the application."
+    },
+    {
+      "id": "aposd-2e.10.k13",
+      "text": "Hiding or defining away an error is only right if no one outside the module needs that information; when it matters, the module must expose it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Exception",
+      "definition": "Any uncommon condition that changes a program's normal flow of control, whether signalled by a thrown exception or by a special return value."
+    },
+    {
+      "term": "Defining errors out of existence",
+      "definition": "Designing an operation's semantics so a condition that would have been an error is handled by its normal behaviour."
+    },
+    {
+      "term": "Exception masking",
+      "definition": "Detecting and handling an exceptional condition at a low level so higher layers are never aware of it."
+    },
+    {
+      "term": "Exception aggregation",
+      "definition": "Handling many exceptions, from many places, with one handler, usually high in the call stack."
+    },
+    {
+      "term": "Error promotion",
+      "definition": "Turning a small, rare error into a bigger one that an existing general recovery mechanism already handles."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.10.c1",
+      "type": "basic",
+      "front": "In this book's sense, what counts as an exception?",
+      "back": "Any uncommon condition that alters a program's normal flow of control. A thrown exception counts, but so does a method returning a special value to say it couldn't do its job.",
+      "keyIdeaId": "aposd-2e.10.k1",
+      "tags": ["exceptions", "error-handling", "term"]
+    },
+    {
+      "id": "aposd-2e.10.c2",
+      "type": "basic",
+      "front": "When an exception occurs, what are the two basic ways to deal with it, and what makes the second one hard?",
+      "back": "Recover and finish the work anyway (resend, use a backup), or abort and report upward. Aborting is hard because the error may strike with state half-updated, so the handler has to restore consistency first.",
+      "keyIdeaId": "aposd-2e.10.k1",
+      "tags": ["exceptions", "error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c3",
+      "type": "basic",
+      "front": "You retransmit a network packet you think was lost. What new exceptional condition might you have just created?",
+      "back": "If the packet was only delayed, the peer now receives a duplicate and must handle that. Recovery code often creates secondary exceptions that are subtler than the original.",
+      "keyIdeaId": "aposd-2e.10.k1",
+      "tags": ["exceptions", "error-handling", "distributed-systems"]
+    },
+    {
+      "id": "aposd-2e.10.c4",
+      "type": "basic",
+      "front": "Why is exception-handling code more likely than normal-path code to fail when it's finally needed?",
+      "back": "It rarely runs in production and many failures (such as I/O errors) are hard to trigger in tests, so its bugs go unnoticed for a long time. Code that has never run usually doesn't work. A study of distributed systems traced most catastrophic failures to bad error handling.",
+      "keyIdeaId": "aposd-2e.10.k2",
+      "tags": ["error-handling", "testing"]
+    },
+    {
+      "id": "aposd-2e.10.c5",
+      "type": "basic",
+      "front": "A developer says: \"I'm not sure what to do here, so I'll throw and let the caller decide.\" What's the problem?",
+      "back": "If you can't work out the right handling, the caller probably can't either. The throw just passes the problem on and adds an exception every caller must deal with.",
+      "keyIdeaId": "aposd-2e.10.k3",
+      "tags": ["exceptions", "api-design"]
+    },
+    {
+      "id": "aposd-2e.10.c6",
+      "type": "cloze",
+      "front": "Rejecting anything slightly suspicious with an exception is an {{c1::over-defensive}} style that multiplies handlers without making the system safer.",
+      "back": "It comes from treating \"detect and report errors\" as \"the more errors detected, the better.\"",
+      "keyIdeaId": "aposd-2e.10.k3",
+      "tags": ["exceptions", "api-design"]
+    },
+    {
+      "id": "aposd-2e.10.c7",
+      "type": "basic",
+      "front": "Why does each exception a class throws make it shallower?",
+      "back": "Exceptions are part of the interface: callers have to know about and handle them. They can also propagate past the immediate caller, adding to the interfaces of higher layers too.",
+      "keyIdeaId": "aposd-2e.10.k4",
+      "tags": ["exceptions", "deep-modules", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.10.c8",
+      "type": "cloze",
+      "front": "Throwing exceptions is easy and handling them is hard, so the main goal is to reduce {{c1::the number of places where exceptions must be handled}}.",
+      "back": "The chapter's four techniques (define away, mask, aggregate, crash) are all ways of cutting the number of handlers.",
+      "keyIdeaId": "aposd-2e.10.k5",
+      "tags": ["exceptions", "error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c9",
+      "type": "basic",
+      "front": "What does it mean to define an error out of existence?",
+      "back": "To choose an operation's semantics so the case that would have been an error is just part of its normal behaviour, leaving nothing to report.",
+      "keyIdeaId": "aposd-2e.10.k6",
+      "tags": ["exceptions", "api-design", "term"]
+    },
+    {
+      "id": "aposd-2e.10.c10",
+      "type": "basic",
+      "front": "A command to remove a variable throws if the variable doesn't exist, so callers cleaning up after a failed operation wrap every call in a catch. How would you redefine the command?",
+      "back": "Define it as \"make sure this variable doesn't exist\" instead of \"delete this variable.\" If it's already gone, the job is done and it simply returns. (Ousterhout calls the original Tcl unset one of his biggest design mistakes.)",
+      "keyIdeaId": "aposd-2e.10.k6",
+      "tags": ["exceptions", "api-design"]
+    },
+    {
+      "id": "aposd-2e.10.c11",
+      "type": "compare",
+      "front": "Deleting a file that another process has open: refuse with an error, or remove the name now and free the data when the last user closes it?",
+      "back": "Remove the name and defer freeing the data (the Unix behaviour). The delete succeeds and processes already using the file carry on normally, so neither side has an error to handle. Refusing (as Windows does) leaves users hunting for the process holding the file.",
+      "keyIdeaId": "aposd-2e.10.k6",
+      "tags": ["exceptions", "api-design", "operating-systems"]
+    },
+    {
+      "id": "aposd-2e.10.c12",
+      "type": "code",
+      "front": "This helper replaces a substring method that throws on out-of-range indexes. What error has it defined away, and is the API worse for it?\n```python\ndef chars_between(s, begin, end):\n    begin = max(0, min(begin, len(s)))\n    end = max(begin, min(end, len(s)))\n    return s[begin:end]\n```",
+      "back": "The index-out-of-bounds error. It returns whichever characters fall inside the range, possibly none. The API is simpler and more useful, so the method is deeper; callers no longer write their own clamping code. (Python slices already behave this way.)",
+      "keyIdeaId": "aposd-2e.10.k6",
+      "tags": ["exceptions", "api-design", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.10.c13",
+      "type": "basic",
+      "front": "Someone objects: \"If we define errors away, we'll stop catching bugs.\" What's the counterargument?",
+      "back": "Error-heavy APIs force callers to write extra code to avoid or ignore errors, and that code has bugs of its own; callers who forget it get surprise exceptions. Simpler APIs mean less code, and simpler software has fewer bugs overall.",
+      "keyIdeaId": "aposd-2e.10.k7",
+      "tags": ["exceptions", "api-design"]
+    },
+    {
+      "id": "aposd-2e.10.c14",
+      "type": "basic",
+      "front": "What is exception masking?",
+      "back": "Detecting and handling an exceptional condition at a low level so higher layers never know it happened, such as TCP resending dropped packets inside the protocol.",
+      "keyIdeaId": "aposd-2e.10.k8",
+      "tags": ["exceptions", "error-handling", "term"]
+    },
+    {
+      "id": "aposd-2e.10.c15",
+      "type": "basic",
+      "front": "A network file server stops responding. Why can it be better for the client file system to keep retrying, hanging the app, than to return an error?",
+      "back": "Apps can't do much without their files: they would either retry themselves (still hanging, with the retry duplicated in every app) or abort, taking the user's whole environment down. Retrying in one low layer lets apps resume when the server returns. Users can still kill an app if they tire of waiting. (This is how NFS behaves.)",
+      "keyIdeaId": "aposd-2e.10.k8",
+      "tags": ["exceptions", "error-handling", "distributed-systems"]
+    },
+    {
+      "id": "aposd-2e.10.c16",
+      "type": "cloze",
+      "front": "Exception masking makes a module deeper: its interface loses an exception and it gains the masking code. This is an example of {{c1::pulling complexity downward}}.",
+      "back": "The module takes on the work so its many callers don't have to.",
+      "keyIdeaId": "aposd-2e.10.k8",
+      "tags": ["exceptions", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.10.c17",
+      "type": "basic",
+      "front": "What is exception aggregation?",
+      "back": "Handling many exceptions with a single handler, instead of a separate handler at each place they can occur, usually by letting them propagate to one spot high in the stack.",
+      "keyIdeaId": "aposd-2e.10.k9",
+      "tags": ["exceptions", "error-handling", "term"]
+    },
+    {
+      "id": "aposd-2e.10.c18",
+      "type": "code",
+      "front": "Every request handler in a web server looks like this. How would you restructure the error handling?\n```python\ndef handle_photo(req):\n    try:\n        photo_id = get_param(req, \"photo_id\")\n    except MissingParam:\n        return error_response(\"photo_id missing\")\n    try:\n        size = get_param(req, \"size\")\n    except MissingParam:\n        return error_response(\"size missing\")\n    ...\n```",
+      "back": "Drop the per-call try blocks and let the exception propagate to the dispatcher, where one handler turns any request error into an error response. Have `get_param` put a readable message in the exception so the handler stays generic.",
+      "keyIdeaId": "aposd-2e.10.k9",
+      "tags": ["exceptions", "error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c19",
+      "type": "basic",
+      "front": "In an aggregated scheme, why should the code that throws the exception write the error message, rather than the top-level handler?",
+      "back": "The thrower knows what went wrong (\"parameter quantity not present\"), and the handler only knows how to build an error response. Each keeps its own knowledge, and new methods that throw the same exception type plug in with no handler changes.",
+      "keyIdeaId": "aposd-2e.10.k9",
+      "tags": ["exceptions", "information-hiding"]
+    },
+    {
+      "id": "aposd-2e.10.c20",
+      "type": "basic",
+      "front": "A system processes a stream of requests. What single exception type is worth defining, and where is it caught?",
+      "back": "One that aborts the current request, cleans up its state and moves on to the next request, caught once near the top of the request loop. Subclasses can cover different causes. Keep it clearly separate from exceptions that are fatal to the whole system.",
+      "keyIdeaId": "aposd-2e.10.k9",
+      "tags": ["exceptions", "error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c21",
+      "type": "compare",
+      "front": "Masking vs aggregation: where in the call stack does each work best, and what do they have in common?",
+      "back": "Masking works best low, in a widely used library method, so the error doesn't spread to all its callers. Aggregation works best high, after the exception has risen several levels, so one handler covers more sources. Both place the handler where it catches the most exceptions.",
+      "keyIdeaId": "aposd-2e.10.k10",
+      "tags": ["exceptions", "error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c22",
+      "type": "basic",
+      "front": "A storage server that keeps replicas finds one corrupted object. Why might it deliberately crash itself instead of repairing that object?",
+      "back": "Crash recovery has to exist anyway and is complex, so reusing it avoids building a second recovery mechanism. It also means crash recovery runs more often, so its bugs get found. This only makes sense because corruption is rare. (RAMCloud does this.)",
+      "keyIdeaId": "aposd-2e.10.k11",
+      "tags": ["exceptions", "error-handling", "distributed-systems"]
+    },
+    {
+      "id": "aposd-2e.10.c23",
+      "type": "basic",
+      "front": "What is error promotion, and when does it stop making sense?",
+      "back": "Turning a small error into a bigger one that an existing general recovery path already handles. It stops making sense for frequent errors, because the bigger recovery is costly: you wouldn't crash a server every time a packet is lost.",
+      "keyIdeaId": "aposd-2e.10.k11",
+      "tags": ["exceptions", "error-handling", "term"]
+    },
+    {
+      "id": "aposd-2e.10.c24",
+      "type": "code",
+      "front": "Why is wrapping allocation like this a reasonable way to handle out-of-memory errors in most programs?\n```c\nvoid *xmalloc(size_t n) {\n    void *p = malloc(n);\n    if (p == NULL) {\n        fprintf(stderr, \"out of memory (%zu bytes)\\n\", n);\n        abort();\n    }\n    return p;\n}\n```",
+      "back": "Checking every malloc call adds complexity, and a forgotten check leads to a confusing null-pointer crash later. There's little an app can do when memory runs out (and it usually means a bug), so crashing at once with a clear message is simpler and more honest. (The book's version is called ckalloc.)",
+      "keyIdeaId": "aposd-2e.10.k12",
+      "tags": ["error-handling", "c"]
+    },
+    {
+      "id": "aposd-2e.10.c25",
+      "type": "basic",
+      "front": "Crashing on a disk I/O error is fine for most programs. When is it not?",
+      "back": "When recovering from that error is the point of the system, as in a replicated storage system, which must rebuild lost data from replicas. Whether crashing is acceptable depends on the application.",
+      "keyIdeaId": "aposd-2e.10.k12",
+      "tags": ["error-handling"]
+    },
+    {
+      "id": "aposd-2e.10.c26",
+      "type": "basic",
+      "front": "A team's networking module catches and discards every network error and carries on. What's wrong with that?",
+      "back": "Applications can't tell that messages were lost or a peer failed, so they can't be made robust. Masking or defining away is only right when no one outside the module needs the information; here they do, so the module must expose it.",
+      "keyIdeaId": "aposd-2e.10.k13",
+      "tags": ["exceptions", "error-handling", "taking-it-too-far"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.10.q1",
+      "type": "mcq",
+      "question": "Which change defines an error out of existence rather than masking it?",
+      "options": [
+        "A database driver silently retries a dropped connection",
+        "A cache's remove(key) returns normally when the key isn't present",
+        "A web server catches all request errors in its dispatcher",
+        "A program aborts with a message when memory runs out"
+      ],
+      "answer": "A cache's remove(key) returns normally when the key isn't present",
+      "explanation": "Defining \"remove\" as \"ensure the key is absent\" means a missing key is normal behaviour, so there's no error at all. Retrying is masking, a dispatcher handler is aggregation, and aborting is crashing."
+    },
+    {
+      "id": "aposd-2e.10.q2",
+      "type": "short",
+      "question": "Why does adding more error checks and exceptions to an API not necessarily lead to fewer bugs?",
+      "answer": "Every exception forces callers to write code that avoids or handles it. That code is rarely run or tested and has its own bugs, and callers who skip it get unexpected failures. The added complexity creates more bugs than the checks catch.",
+      "explanation": "The book's position is that the most reliable way to reduce bugs is to make the software simpler, and fewer exceptions in an interface is one way to do that."
+    },
+    {
+      "id": "aposd-2e.10.q3",
+      "type": "mcq",
+      "question": "You have an exception thrown inside a small utility called from hundreds of places. Which technique most reduces the number of handlers?",
+      "options": [
+        "Aggregation at the top of the program",
+        "Masking it inside the utility",
+        "Wrapping each call site in a try block",
+        "Converting it to a special return value"
+      ],
+      "answer": "Masking it inside the utility",
+      "explanation": "Masking works best low in the stack in a widely used method: one handler inside the utility replaces hundreds at call sites. A special return value is still an exception every caller must check."
+    },
+    {
+      "id": "aposd-2e.10.q4",
+      "type": "short",
+      "question": "Explain when masking an error is the wrong choice, with an example.",
+      "answer": "When code outside the module needs to know the error happened to behave correctly. A network module that discards all errors leaves applications unable to detect lost messages or dead peers, so they can't recover or fail over.",
+      "explanation": "Hide what's unimportant to callers, as much of it as you can, but expose what matters, even though it adds to the interface."
+    },
+    {
+      "id": "aposd-2e.10.q5",
+      "type": "mcq",
+      "question": "Why does promoting rare errors into a server crash make crash recovery more reliable?",
+      "options": [
+        "Crashes are faster than targeted repairs",
+        "Crash recovery code runs more often, so its bugs are found and fixed",
+        "It removes the need for replicas",
+        "It lets each error have a dedicated handler"
+      ],
+      "answer": "Crash recovery code runs more often, so its bugs are found and fixed",
+      "explanation": "Rarely executed recovery code tends to be broken. Funnelling several error kinds into one mechanism means less recovery code overall and more exercise for the code that remains."
+    },
+    {
+      "id": "aposd-2e.10.q6",
+      "type": "short",
+      "question": "When is it reasonable to simply crash instead of handling an error?",
+      "answer": "When the error is rare, hard or impossible to recover from meaningfully, and recovering isn't part of what the application promises, such as out-of-memory or an internal data structure found inconsistent. Print clear diagnostics and abort.",
+      "explanation": "Handling these errors adds a lot of complexity for little benefit. The judgement depends on the application: a replicated store must recover from I/O errors because that is its job."
+    }
+  ],
+  "applyPrompts": [
+    "Find an API you own that throws or returns an error for a case callers routinely work around. Could you redefine its semantics so that case is normal behaviour?",
+    "Look at how your service handles a malformed request. How many places generate an error response? Could one handler at the top do it?",
+    "Which errors in your system are handled with elaborate recovery code that has probably never run? Would crashing or promoting them to an existing recovery path be simpler and safer?"
+  ],
+  "compareTables": [
+    {
+      "id": "aposd-2e.10.t1",
+      "title": "Four ways to reduce exception handlers",
+      "columns": ["Where it acts", "Best for", "Watch out for"],
+      "rows": [
+        { "label": "Define errors out of existence", "cells": ["The API's semantics", "Cases callers routinely work around", "Callers who genuinely need to know"] },
+        { "label": "Mask", "cells": ["Low, inside a widely used module", "Conditions the module can fix itself", "Swallowing errors callers must see"] },
+        { "label": "Aggregate", "cells": ["High, one handler for many sources", "Per-request errors in a server loop", "Mixing request errors with fatal ones"] },
+        { "label": "Just crash", "cells": ["The whole application", "Rare, unrecoverable errors", "Systems whose job is recovery"] }
+      ]
+    }
+  ]
+}

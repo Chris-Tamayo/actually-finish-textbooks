@@ -1,0 +1,185 @@
+{
+  "chapterId": "01",
+  "weight": "light",
+  "preview": "Programming has almost no physical limits, so the real ceiling on what we can build is how well we can understand our own systems. This short opening chapter names the enemy the whole book is about, complexity, and sketches the two broad ways to fight it. It also explains why design is never finished in software, and how to read the rest of the book: as a set of principles and warning signs, not a recipe.",
+  "summary": "Software isn't bound by physics or physical skill, so the limit on what you can build is your ability to understand the system you're building. As programs grow and more people work on them, dependencies pile up, it gets harder to hold everything in your head, and development slows while bugs multiply. Tools help, but only so much: the lasting fix is simpler designs, which let a system grow much larger before complexity swamps it.\n\nThere are two ways to fight complexity. You can remove it, by making code simpler and more obvious (for example by getting rid of special cases). Or you can encapsulate it, through modular design, so a programmer can work on one module without knowing the details of the others.\n\nBecause software is malleable, design isn't a phase you finish before coding, as in the waterfall model. Incremental approaches such as agile design a small slice, build it, learn from it and redesign, so problems are found while the system is still small. That means design happens continuously and you should expect to keep spending some of your time improving it, which in turn means always thinking about complexity.\n\nThe book offers principles rather than rules, and red flags: symptoms that a piece of code is more complicated than it needs to be. They are easiest to practise on other people's code in review. Every principle has limits, so several chapters close with a \"taking it too far\" section. The examples are mostly classes in Java and C++, but the ideas apply equally to functions, subsystems and services.",
+  "preReadingQuestions": [
+    "If software has no physical limits, what actually stops a team from building ever bigger systems?",
+    "What are the two fundamentally different ways to deal with complexity in a codebase?",
+    "Why does the waterfall model fit bridges much better than it fits software?",
+    "Why might it be easier to learn design by reviewing someone else's code than by writing your own?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.01.k1",
+      "text": "The main limit on building software is our ability to understand the systems we create, and that understanding erodes as complexity accumulates."
+    },
+    {
+      "id": "aposd-2e.01.k2",
+      "text": "Complexity can be fought in two ways: eliminate it by making code simpler and more obvious, or encapsulate it with modular design so it can be ignored most of the time."
+    },
+    {
+      "id": "aposd-2e.01.k3",
+      "text": "Software design fails as an up-front phase because large systems are too complex to visualize fully before building, so design problems only surface during implementation."
+    },
+    {
+      "id": "aposd-2e.01.k4",
+      "text": "Incremental development makes design continuous: every iteration exposes flaws to fix, so a developer should always be looking for design improvements and budgeting time for them."
+    },
+    {
+      "id": "aposd-2e.01.k5",
+      "text": "Red flags, symptoms that code is more complicated than it needs to be, are a practical way to spot design problems and a cue to try alternative designs until the flag goes away."
+    },
+    {
+      "id": "aposd-2e.01.k6",
+      "text": "Design principles need moderation: any idea pushed to its extreme produces a bad design, so good designs balance competing principles."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Modular design",
+      "definition": "Dividing a system into relatively independent modules so a developer can work on one without understanding the details of the others."
+    },
+    {
+      "term": "Waterfall model",
+      "definition": "A process where requirements, design, coding, testing and maintenance happen as separate phases, each finished before the next starts, with the design frozen early."
+    },
+    {
+      "term": "Incremental development",
+      "definition": "Designing, building and evaluating a small subset of features at a time, fixing design problems found in each round before adding more."
+    },
+    {
+      "term": "Red flag",
+      "definition": "A recognizable symptom in code suggesting a design is more complicated than it needs to be."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.01.c1",
+      "type": "basic",
+      "front": "Programming isn't limited by physics or manual skill. So what is the main limit on the systems we can build?",
+      "back": "Our ability to understand them. As a system grows, complexity accumulates until developers can no longer keep the relevant factors in their heads, which slows work and breeds bugs.",
+      "keyIdeaId": "aposd-2e.01.k1",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.01.c2",
+      "type": "basic",
+      "front": "Better tools help manage complexity. Why aren't they enough on their own?",
+      "back": "Tools only soften the symptoms. Complexity still grows with every feature, and only simpler designs let a system get much bigger before it becomes overwhelming.",
+      "keyIdeaId": "aposd-2e.01.k1",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.01.c3",
+      "type": "compare",
+      "front": "Eliminating complexity vs encapsulating it: which approach is removing a special case, and which is splitting code into modules?",
+      "back": "Removing a special case eliminates complexity, making the code simpler and more obvious. Splitting into modules encapsulates it, so others can work without seeing it. A good design uses both.",
+      "keyIdeaId": "aposd-2e.01.k2",
+      "tags": ["complexity", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.01.c4",
+      "type": "basic",
+      "front": "What is modular design?",
+      "back": "Dividing a system into relatively independent modules, such as classes or services, so a developer can work on one without knowing the details of the others.",
+      "keyIdeaId": "aposd-2e.01.k2",
+      "tags": ["modular-design", "term"]
+    },
+    {
+      "id": "aposd-2e.01.c5",
+      "type": "basic",
+      "front": "Why does the waterfall model tend to produce an explosion of complexity in software projects?",
+      "back": "No one can fully picture a large software design before building it, so flaws appear during implementation. The design is already frozen by then, so developers patch around the flaws instead of fixing the design.",
+      "keyIdeaId": "aposd-2e.01.k3",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.01.c6",
+      "type": "basic",
+      "front": "What is the waterfall model?",
+      "back": "A process split into separate phases (requirements, design, coding, testing, maintenance), each finished before the next starts, with the design fixed at the end of its phase.",
+      "keyIdeaId": "aposd-2e.01.k3",
+      "tags": ["design-process", "term"]
+    },
+    {
+      "id": "aposd-2e.01.c7",
+      "type": "cloze",
+      "front": "Because software is malleable enough to change mid-build, {{c1::incremental development}} designs and builds a small slice, evaluates it, and fixes the design before adding more.",
+      "back": "Agile is the common example. Problems are found while the system is small, and later features benefit from what earlier ones taught you.",
+      "keyIdeaId": "aposd-2e.01.k4",
+      "tags": ["design-process", "term"]
+    },
+    {
+      "id": "aposd-2e.01.c8",
+      "type": "basic",
+      "front": "If you work in an incremental process, when does design happen?",
+      "back": "All the time, over the whole life of the system. The first design is almost never the best, so you should keep looking for improvements and plan to spend part of your time on them.",
+      "keyIdeaId": "aposd-2e.01.k4",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.01.c9",
+      "type": "basic",
+      "front": "What is a red flag, and what should you do when you see one in your own code?",
+      "back": "A symptom that code is more complicated than it needs to be. Stop and try alternative designs until you find one without the flag; the more alternatives you try, the more you learn.",
+      "keyIdeaId": "aposd-2e.01.k5",
+      "tags": ["red-flags", "term"]
+    },
+    {
+      "id": "aposd-2e.01.c10",
+      "type": "basic",
+      "front": "Why is code review a good place to practise spotting design problems?",
+      "back": "Design problems are easier to see in someone else's code than in your own, and reviewing also exposes you to approaches you wouldn't have thought of.",
+      "keyIdeaId": "aposd-2e.01.k5",
+      "tags": ["red-flags", "code-review"]
+    },
+    {
+      "id": "aposd-2e.01.c11",
+      "type": "basic",
+      "front": "Why do several chapters of this book end with a section on taking the idea too far?",
+      "back": "Every principle has limits, and pushing any one to its extreme leads to a bad design. Good designs balance competing ideas.",
+      "keyIdeaId": "aposd-2e.01.k6",
+      "tags": ["design-principles"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.01.q1",
+      "type": "mcq",
+      "question": "A team replaces a tangle of special cases in a parser with one uniform rule. Which approach to complexity is that?",
+      "options": [
+        "Encapsulating complexity through modular design",
+        "Eliminating complexity by making the code simpler",
+        "Moving complexity into better tools",
+        "Freezing the design to stop complexity growing"
+      ],
+      "answer": "Eliminating complexity by making the code simpler",
+      "explanation": "Removing special cases makes the code itself simpler and more obvious. Encapsulation would leave the complexity in place but hide it behind a module boundary."
+    },
+    {
+      "id": "aposd-2e.01.q2",
+      "type": "short",
+      "question": "Why is a major design change mid-build practical for software but not for a bridge, and what does that imply for how software should be designed?",
+      "answer": "Software is malleable, so its structure can be changed after building has started, while a bridge's towers can't be moved halfway through. That makes incremental design possible: build a small part, learn from it, redesign, and treat design as continuous over the system's life.",
+      "explanation": "The waterfall model borrowed from physical engineering assumes the design must be right up front. Software doesn't need that assumption, and can't meet it, because large designs can't be fully visualized in advance."
+    },
+    {
+      "id": "aposd-2e.01.q3",
+      "type": "mcq",
+      "question": "What does the book offer in place of a recipe for good design?",
+      "options": [
+        "A fixed set of coding standards",
+        "Design patterns to copy",
+        "Higher-level principles and red flags for comparing alternatives",
+        "Metrics that score each class"
+      ],
+      "answer": "Higher-level principles and red flags for comparing alternatives",
+      "explanation": "There is no recipe that guarantees good design. The principles and red flags help you judge alternatives and guide your exploration, not pick the answer for you."
+    }
+  ],
+  "applyPrompts": [
+    "In a codebase you work on, pick one area everyone avoids changing. Is its complexity something that could be eliminated, or something that should be encapsulated better?",
+    "How much of your team's time goes to improving design rather than adding features? Is that share deliberate, or whatever is left over?"
+  ]
+}
