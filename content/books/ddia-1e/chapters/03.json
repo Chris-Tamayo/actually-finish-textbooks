@@ -1,0 +1,1162 @@
+{
+  "chapterId": "03",
+  "weight": "core",
+  "summary": "You will rarely write a storage engine, but you pick and tune one, so you need a rough model of what it does. The simplest store appends records to a log: writes are as cheap as they get, but every read scans the file. Indexes fix reads at the cost of slower writes, which is why you choose them by query pattern rather than indexing everything.\n\nTransactional engines come from two schools. The log-structured school never modifies a written file. A hash index maps keys to offsets but needs every key in memory and can't do range scans. Sorting each segment by key gives SSTables, and an LSM-tree buffers writes in a sorted in-memory memtable, flushes them as SSTables and merges them in the background. That turns random writes into sequential ones, giving high write throughput and compact files, but reads check several structures and compaction can cause latency spikes or fall behind. The update-in-place school is the B-tree: fixed-size pages in a balanced tree, overwritten in place, with a write-ahead log for crash safety. B-trees are mature, predictable, and keep each key in one place, which suits transactional locking. Benchmark your own workload rather than trusting a rule of thumb.\n\nAround these sit secondary, clustered and covering indexes, multi-column and spatial indexes, fuzzy text indexes, and in-memory databases, whose speed comes from skipping disk encoding rather than disk reads.\n\nAnalytics is a different workload: few queries, each scanning millions of rows but only a few columns. It runs in a separate warehouse loaded by ETL, usually laid out as a star schema. Column-oriented storage reads only the needed columns, compresses them well, benefits from sort order and vectorized processing, and handles writes LSM-style. Materialized views and data cubes precompute common aggregates at the cost of flexibility.",
+  "preReadingQuestions": [
+    "What is the fastest possible way for a database to write data, and why don't databases stop there?",
+    "Why might a database that never overwrites anything on disk be faster at writes than one that does?",
+    "If a storage engine writes your data once, why might the disk see it written five or ten times?",
+    "Why would an analytics database store each column of a table in its own file?",
+    "If an in-memory database still writes to disk, why is it faster at all?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.03.k1",
+      "text": "Appending to a log is the cheapest possible write but makes reads scan everything, and every index that speeds up reads slows down writes, so indexes are chosen by query pattern rather than added everywhere."
+    },
+    {
+      "id": "ddia-1e.03.k2",
+      "text": "A hash index keeps an in-memory map from each key to its offset in the log, which is fast when keys are updated often, but every key must fit in memory and range queries are inefficient."
+    },
+    {
+      "id": "ddia-1e.03.k3",
+      "text": "Log-structured engines never modify a written segment: they compact and merge segments in the background, which keeps writes sequential and makes crash recovery and concurrency simpler."
+    },
+    {
+      "id": "ddia-1e.03.k4",
+      "text": "Keeping each segment sorted by key (an SSTable) lets segments larger than memory be merged like mergesort, lets a sparse in-memory index find any key, and allows blocks to be compressed."
+    },
+    {
+      "id": "ddia-1e.03.k5",
+      "text": "An LSM-tree buffers writes in a sorted in-memory memtable, flushes it as an SSTable, protects it with an append-only log, and reads check the memtable then segments from newest to oldest."
+    },
+    {
+      "id": "ddia-1e.03.k6",
+      "text": "A B-tree splits data into fixed-size pages arranged in a balanced tree and overwrites pages in place, so multi-page changes such as page splits need a write-ahead log for crash safety and latches for concurrency."
+    },
+    {
+      "id": "ddia-1e.03.k7",
+      "text": "LSM-trees usually sustain higher write throughput and smaller files because they write compact sorted files sequentially, while B-trees are usually faster to read because a key lives in one place, but only a benchmark on your workload settles it."
+    },
+    {
+      "id": "ddia-1e.03.k8",
+      "text": "Compaction can slow LSM reads and writes at high percentiles and can fall behind under heavy writes, while B-trees give more predictable latency and keep each key in exactly one place, which suits range locks for transactions."
+    },
+    {
+      "id": "ddia-1e.03.k9",
+      "text": "An index can point to rows in a heap file or hold the row itself (clustered) or some columns (covering), trading an extra read hop against duplicated data and slower writes."
+    },
+    {
+      "id": "ddia-1e.03.k10",
+      "text": "A concatenated index only helps queries on its leading columns, and a query that ranges over several dimensions at once needs a multi-dimensional index such as an R-tree."
+    },
+    {
+      "id": "ddia-1e.03.k11",
+      "text": "Full-text search reuses the sorted-file idea (term mapped to a list of documents) but needs extra structures, such as an automaton over key characters, to find similar rather than exact keys."
+    },
+    {
+      "id": "ddia-1e.03.k12",
+      "text": "In-memory databases are fast mainly because they avoid encoding data structures for disk, not because they avoid disk reads, and they can stay durable with logs, snapshots or replication."
+    },
+    {
+      "id": "ddia-1e.03.k13",
+      "text": "Transaction processing reads and writes a few records by key, while analytics scans and aggregates huge numbers of records, so analytics runs in a separate data warehouse loaded by ETL."
+    },
+    {
+      "id": "ddia-1e.03.k14",
+      "text": "Most data warehouses use a star schema: a huge fact table of events whose foreign keys point to dimension tables describing who, what, where and when."
+    },
+    {
+      "id": "ddia-1e.03.k15",
+      "text": "Column-oriented storage keeps each column's values together, so a query reads only the few columns it uses, and rows are rebuilt by taking the same position from each column."
+    },
+    {
+      "id": "ddia-1e.03.k16",
+      "text": "Columns compress very well, for example as bitmaps with run-length encoding, and compact column chunks let the CPU process data in tight vectorized loops."
+    },
+    {
+      "id": "ddia-1e.03.k17",
+      "text": "A column store sorts whole rows by chosen sort keys, which speeds up range scans and makes the first sort column compress extremely well, and replicas can each use a different sort order."
+    },
+    {
+      "id": "ddia-1e.03.k18",
+      "text": "Compressed, sorted column files can't be updated in place, so column stores take writes LSM-style: buffer in memory, then merge into new column files in bulk."
+    },
+    {
+      "id": "ddia-1e.03.k19",
+      "text": "Materialized views and data cubes precompute common aggregates, which makes those queries fast but costs write effort and loses the flexibility of querying raw data."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Hash index",
+      "definition": "An in-memory hash map from each key to the byte offset of its latest value in a data file."
+    },
+    {
+      "term": "Compaction",
+      "definition": "Rewriting log segments to keep only the most recent value for each key, often merging several segments into one."
+    },
+    {
+      "term": "Tombstone",
+      "definition": "A special record marking a key as deleted, so merges discard its earlier values."
+    },
+    {
+      "term": "SSTable (Sorted String Table)",
+      "definition": "A segment file of key-value pairs sorted by key, with each key appearing at most once."
+    },
+    {
+      "term": "Memtable",
+      "definition": "The in-memory sorted tree that collects incoming writes before they are written out as an SSTable."
+    },
+    {
+      "term": "LSM-tree (log-structured merge-tree)",
+      "definition": "A storage engine design that keeps a cascade of sorted files and merges them in the background."
+    },
+    {
+      "term": "Bloom filter",
+      "definition": "A compact in-memory structure that approximates a set and can say for certain that a key is absent."
+    },
+    {
+      "term": "Size-tiered vs leveled compaction",
+      "definition": "Merging newer, smaller SSTables into older, larger ones, versus splitting the key range into small SSTables organized in levels."
+    },
+    {
+      "term": "B-tree",
+      "definition": "A balanced tree of fixed-size pages, each covering a key range, that is updated by overwriting pages in place."
+    },
+    {
+      "term": "Branching factor",
+      "definition": "The number of references to child pages held in one B-tree page."
+    },
+    {
+      "term": "Write-ahead log (WAL)",
+      "definition": "An append-only file to which every change is written before it is applied to the data structure, used to recover after a crash."
+    },
+    {
+      "term": "Latch",
+      "definition": "A lightweight lock that protects an in-memory or on-disk data structure, such as B-tree pages, from concurrent threads."
+    },
+    {
+      "term": "Write amplification",
+      "definition": "One logical write to the database causing several physical writes to disk over the data's lifetime."
+    },
+    {
+      "term": "Secondary index",
+      "definition": "An extra index on a field other than the primary key, whose keys need not be unique."
+    },
+    {
+      "term": "Heap file",
+      "definition": "An unordered file where rows are stored, with indexes holding references to locations in it."
+    },
+    {
+      "term": "Clustered index",
+      "definition": "An index that stores the full row inside the index instead of a reference to it."
+    },
+    {
+      "term": "Covering index",
+      "definition": "An index that stores some of a table's columns, so certain queries can be answered from the index alone."
+    },
+    {
+      "term": "Concatenated index",
+      "definition": "A multi-column index whose key is several fields appended in a fixed order."
+    },
+    {
+      "term": "Multi-dimensional index",
+      "definition": "An index, such as an R-tree, that can narrow a query on several columns at once, as with latitude and longitude."
+    },
+    {
+      "term": "In-memory database",
+      "definition": "A database that serves all reads from memory, using disk, if at all, only as an append-only log or snapshot for durability."
+    },
+    {
+      "term": "Anti-caching",
+      "definition": "Letting an in-memory database evict least recently used records to disk and load them back when accessed."
+    },
+    {
+      "term": "OLTP / OLAP",
+      "definition": "Online transaction processing (interactive, few records by key) versus online analytic processing (scans and aggregates over many records)."
+    },
+    {
+      "term": "Data warehouse",
+      "definition": "A separate, read-only copy of data from many OLTP systems, organized for analysts to query."
+    },
+    {
+      "term": "ETL (extract, transform, load)",
+      "definition": "The process of pulling data out of OLTP systems, reshaping and cleaning it, and loading it into a warehouse."
+    },
+    {
+      "term": "Fact table / dimension table",
+      "definition": "The central table where each row is an event, and the tables its foreign keys point to that describe the event's who, what, where and when."
+    },
+    {
+      "term": "Star schema / snowflake schema",
+      "definition": "A fact table surrounded by dimension tables, versus a variant where dimensions are further normalized into subdimensions."
+    },
+    {
+      "term": "Column-oriented storage",
+      "definition": "Storing all values of each column together rather than all values of each row together."
+    },
+    {
+      "term": "Bitmap encoding",
+      "definition": "Representing a column as one bitmap per distinct value, with one bit per row, often run-length encoded."
+    },
+    {
+      "term": "Vectorized processing",
+      "definition": "Running operators in tight loops over chunks of compressed column data that fit in the CPU cache."
+    },
+    {
+      "term": "Materialized view",
+      "definition": "A query result actually written to disk and kept up to date, unlike a virtual view, which is expanded into its query on every read."
+    },
+    {
+      "term": "Data cube (OLAP cube)",
+      "definition": "A materialized grid of aggregates grouped along several dimensions, such as total sales by date and product."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.03.c1",
+      "type": "code",
+      "front": "What do put and get cost here as the file grows, and why?\n\n```python\ndef put(key, value):\n    with open(\"data.log\", \"a\") as f:\n        f.write(f\"{key},{value}\\n\")\n\ndef get(key):\n    found = None\n    for line in open(\"data.log\"):\n        k, v = line.rstrip(\"\\n\").split(\",\", 1)\n        if k == key:\n            found = v\n    return found\n```",
+      "back": "put is a cheap append, about the fastest write possible. get scans the whole file every time, O(n), keeping the last match. Fixing that is what an index is for.",
+      "keyIdeaId": "ddia-1e.03.k1",
+      "tags": [
+        "storage-engines",
+        "indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c2",
+      "type": "basic",
+      "front": "Why don't databases index every column by default?",
+      "back": "Every index has to be updated on every write, so each one slows writes down. You pick the indexes your query patterns actually need.",
+      "keyIdeaId": "ddia-1e.03.k1",
+      "tags": [
+        "indexes",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c3",
+      "type": "basic",
+      "front": "How does the simplest hash index over an append-only data file work?",
+      "back": "An in-memory hash map points each key at the byte offset of its latest value. Each append updates the map; a read looks up the offset, seeks there and reads the value.",
+      "keyIdeaId": "ddia-1e.03.k2",
+      "tags": [
+        "indexes",
+        "hash-index",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c4",
+      "type": "compare",
+      "front": "You store play counts for videos: constant increments, but the set of video ids fits easily in RAM, and you never scan ranges. Hash-indexed log or B-tree?",
+      "back": "Hash-indexed log (Bitcask-style). Many writes per key and few distinct keys is its sweet spot: appends are cheap, and any value is one seek away.",
+      "keyIdeaId": "ddia-1e.03.k2",
+      "tags": [
+        "hash-index",
+        "storage-engines"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c5",
+      "type": "code",
+      "front": "What's wrong with this range scan over a hash index?\n\n```python\n# index: dict of key -> offset in the data file\ndef scan(start, end):\n    return [read_at(off) for k, off in index.items()\n            if start <= k <= end]\n```",
+      "back": "A hash map has no key order, so it must check every key in the index to find the range. Range queries are a weak point of hash indexes; sorted structures handle them well.",
+      "keyIdeaId": "ddia-1e.03.k2",
+      "tags": [
+        "hash-index",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c6",
+      "type": "basic",
+      "front": "How does a log-structured store stop its log from growing forever?",
+      "back": "It closes the log into fixed-size segments, then in the background compacts them (keeping only the latest value per key) and merges them into a new file. Reads switch to the new file and the old segments are deleted.",
+      "keyIdeaId": "ddia-1e.03.k3",
+      "tags": [
+        "log-structured",
+        "compaction",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c7",
+      "type": "cloze",
+      "front": "To delete a key in a log-structured store, you append a {{c1::tombstone}}, a record that tells the merge process to discard earlier values for that key.",
+      "back": "You can't erase the old record in place because segments are never modified.",
+      "keyIdeaId": "ddia-1e.03.k3",
+      "tags": [
+        "log-structured",
+        "tombstones",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c8",
+      "type": "basic",
+      "front": "Appending new values instead of overwriting old ones looks wasteful. Why is it often faster?",
+      "back": "Appends and segment merges are sequential writes, which are much faster than random writes on spinning disks and still preferable on SSDs.",
+      "keyIdeaId": "ddia-1e.03.k3",
+      "tags": [
+        "log-structured",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c9",
+      "type": "basic",
+      "front": "What crash scenario can't happen with immutable, append-only segments but can happen when overwriting values in place?",
+      "back": "A crash mid-overwrite leaving a value that is part old and part new. With append-only files, at worst the last record is incomplete.",
+      "keyIdeaId": "ddia-1e.03.k3",
+      "tags": [
+        "log-structured",
+        "crash-recovery"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c10",
+      "type": "cloze",
+      "front": "A crash halfway through appending a record is handled by storing {{c1::checksums}} with records, so the corrupted part of the log can be detected and ignored.",
+      "back": "Bitcask does this.",
+      "keyIdeaId": "ddia-1e.03.k3",
+      "tags": [
+        "log-structured",
+        "crash-recovery"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c11",
+      "type": "basic",
+      "front": "What is an SSTable?",
+      "back": "A log segment whose key-value pairs are sorted by key, with each key appearing at most once.",
+      "keyIdeaId": "ddia-1e.03.k4",
+      "tags": [
+        "sstables",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c12",
+      "type": "basic",
+      "front": "How can you merge SSTables that are bigger than memory?",
+      "back": "Like mergesort: read the files side by side and repeatedly copy the lowest key to the output. If a key appears in several inputs, keep the value from the newest segment.",
+      "keyIdeaId": "ddia-1e.03.k4",
+      "tags": [
+        "sstables",
+        "compaction"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c13",
+      "type": "code",
+      "front": "A sorted segment has this sparse index. To find \"orange\", where do you start reading, and why is a sparse index enough?\n\n```python\nsparse = [(\"apple\", 0), (\"melon\", 4096), (\"tomato\", 8192)]\n# key -> byte offset in the sorted segment\n```",
+      "back": "Start at offset 4096 (\"melon\") and scan forward until you hit \"orange\" or pass where it would be. Because keys are sorted, one entry every few kilobytes is enough: scanning a few KB is fast.",
+      "keyIdeaId": "ddia-1e.03.k4",
+      "tags": [
+        "sstables",
+        "indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c14",
+      "type": "cloze",
+      "front": "Since reads scan neighboring records anyway, an SSTable can group records into {{c1::compressed blocks}}, with each sparse index entry pointing at the start of a block.",
+      "back": "This saves disk space and I/O bandwidth.",
+      "keyIdeaId": "ddia-1e.03.k4",
+      "tags": [
+        "sstables",
+        "compression"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c15",
+      "type": "basic",
+      "front": "Writes arrive in random key order. How do they end up in sorted SSTables?",
+      "back": "Each write goes into an in-memory balanced tree, the memtable. When it passes a size threshold (a few MB) it is written out in key order as a new SSTable, while new writes go to a fresh memtable.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c16",
+      "type": "basic",
+      "front": "What would an LSM engine lose in a crash, and how does it prevent that?",
+      "back": "The writes still in the memtable. Every write is also appended to an unsorted log on disk, which is replayed on restart and thrown away once its memtable is flushed.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees",
+        "crash-recovery"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c17",
+      "type": "cloze",
+      "front": "An LSM-tree read checks {{c1::the memtable first, then the on-disk segments from newest to oldest}}, stopping at the first match.",
+      "back": "Newer data overrides older data, so the first value found is the current one.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c18",
+      "type": "basic",
+      "front": "Why are lookups for keys that don't exist slow in an LSM-tree, and what fixes it?",
+      "back": "You have to check the memtable and every segment back to the oldest before you know the key is absent. A Bloom filter can say a key is definitely not there, skipping those disk reads.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees",
+        "bloom-filters",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c19",
+      "type": "compare",
+      "front": "Size-tiered vs leveled compaction: which compacts more incrementally and uses less disk space, and how?",
+      "back": "Leveled. It splits the key range into small SSTables arranged in levels. Size-tiered merges newer, smaller SSTables into older, larger ones.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees",
+        "compaction",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c20",
+      "type": "basic",
+      "front": "What is an LSM-tree, and what does its design buy you?",
+      "back": "A storage engine that keeps a cascade of sorted files merged in the background. Sorted files allow efficient range queries, and sequential disk writes allow very high write throughput, even with data far larger than memory.",
+      "keyIdeaId": "ddia-1e.03.k5",
+      "tags": [
+        "lsm-trees",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c21",
+      "type": "basic",
+      "front": "How does a B-tree find a key?",
+      "back": "Start at the root page. Each page holds boundary keys and references to child pages, each child covering a range. Follow the child whose range contains the key until you reach a leaf page holding the value or a reference to it.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c22",
+      "type": "basic",
+      "front": "What happens when you insert a key into a B-tree page that is already full?",
+      "back": "The page splits into two half-full pages and the parent is updated to point at both. This keeps the tree balanced, with depth O(log n).",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c23",
+      "type": "cloze",
+      "front": "The number of child references in one B-tree page is called the {{c1::branching factor}}.",
+      "back": "It is typically several hundred, so most databases fit in a tree three or four levels deep.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c24",
+      "type": "compare",
+      "front": "LSM segments vs B-tree pages: how does each divide the data on disk, and which matches the hardware more closely?",
+      "back": "LSM engines write variable-size segments of megabytes, always sequentially. B-trees use fixed-size pages (traditionally 4 KB) read and written one at a time, which mirrors how disks are laid out in fixed blocks.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "lsm-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c25",
+      "type": "basic",
+      "front": "What is a write-ahead log?",
+      "back": "An append-only file to which every change is written before it is applied to the main structure. After a crash, replaying it brings the structure back to a consistent state.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "crash-recovery",
+        "wal",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c26",
+      "type": "code",
+      "front": "A B-tree splits a full leaf by writing these pages in order. What goes wrong if the machine dies after step 2, and what prevents it?\n\n```text\n1. overwrite page 17 with the left half\n2. write new page 52 with the right half\n3. overwrite parent page 3 to point at 52\n```",
+      "back": "Page 52 is orphaned and its keys are unreachable from the parent: the index is corrupted. A write-ahead log records the change first so recovery can finish or undo it.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "crash-recovery",
+        "wal"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c27",
+      "type": "cloze",
+      "front": "Because B-tree pages are updated in place, threads reading the tree concurrently must be protected with {{c1::latches}} (lightweight locks).",
+      "back": "Log-structured engines need less of this: merges run in the background and new segments are swapped in atomically.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "concurrency",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c28",
+      "type": "basic",
+      "front": "How does a copy-on-write B-tree (as in LMDB) stay crash-safe without overwriting pages?",
+      "back": "It writes each modified page to a new location and creates new versions of the parent pages pointing there, instead of overwriting pages and keeping a WAL. This also helps with concurrency control.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "crash-recovery"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c29",
+      "type": "compare",
+      "front": "A long scan over a key range in order: why can a B-tree need many disk seeks where an LSM-tree usually doesn't?",
+      "back": "B-tree pages can sit anywhere on disk, so each page may need a seek, and keeping leaves in order gets hard as the tree grows. LSM merges rewrite big segments at once, keeping neighboring keys together.",
+      "keyIdeaId": "ddia-1e.03.k6",
+      "tags": [
+        "b-trees",
+        "lsm-trees",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c30",
+      "type": "compare",
+      "front": "Write-heavy workload limited by disk bandwidth: LSM-tree or B-tree, and why?",
+      "back": "Usually the LSM-tree. It writes compact sorted files sequentially instead of overwriting several pages, and often has lower write amplification. Benchmark your own workload to be sure.",
+      "keyIdeaId": "ddia-1e.03.k7",
+      "tags": [
+        "lsm-trees",
+        "b-trees",
+        "write-amplification"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c31",
+      "type": "basic",
+      "front": "What is write amplification, and why does it matter?",
+      "back": "One logical write turning into several disk writes over time: a B-tree writes the WAL and the whole page; an LSM-tree rewrites data in compactions. When disk bandwidth is the bottleneck it directly cuts writes per second, and it wears out SSDs.",
+      "keyIdeaId": "ddia-1e.03.k7",
+      "tags": [
+        "write-amplification",
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c32",
+      "type": "basic",
+      "front": "Why do LSM-trees often take less disk space than B-trees?",
+      "back": "B-tree pages are left partly empty after splits (fragmentation). LSM-trees aren't page-based, compress better, and periodically rewrite files to drop fragmentation.",
+      "keyIdeaId": "ddia-1e.03.k7",
+      "tags": [
+        "lsm-trees",
+        "b-trees",
+        "compression"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c33",
+      "type": "basic",
+      "front": "Why are reads typically slower on an LSM-tree than on a B-tree?",
+      "back": "A read may have to check the memtable and several SSTables at different stages of compaction, while in a B-tree each key lives in exactly one place.",
+      "keyIdeaId": "ddia-1e.03.k7",
+      "tags": [
+        "lsm-trees",
+        "b-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c34",
+      "type": "basic",
+      "front": "An LSM-backed service has a fine average response time but occasional very slow requests. What's a likely cause?",
+      "back": "Compaction. A request can end up waiting while the disk is busy with an expensive merge. Throughput and averages barely move, but high percentiles suffer; B-trees are more predictable.",
+      "keyIdeaId": "ddia-1e.03.k8",
+      "tags": [
+        "lsm-trees",
+        "compaction",
+        "tail-latency"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c35",
+      "type": "basic",
+      "front": "What happens if an LSM engine's compaction can't keep up with incoming writes, and why do you need monitoring for it?",
+      "back": "Unmerged segments pile up until the disk fills, and reads slow down as they check more files. Engines usually don't throttle writes when this happens, so nothing stops it unless you notice.",
+      "keyIdeaId": "ddia-1e.03.k8",
+      "tags": [
+        "lsm-trees",
+        "compaction",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c36",
+      "type": "compare",
+      "front": "A database implements transaction isolation with locks on key ranges. B-tree or LSM-tree index, and why?",
+      "back": "B-tree. Each key exists in exactly one place, so range locks can be attached directly to the tree. An LSM engine may hold copies of a key in several segments.",
+      "keyIdeaId": "ddia-1e.03.k8",
+      "tags": [
+        "b-trees",
+        "transactions"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c37",
+      "type": "basic",
+      "front": "How is a secondary index different from a primary key index, and how does it handle duplicate keys?",
+      "back": "Its keys aren't unique. Either each index value is a list of matching row ids, or each key is made unique by appending a row id.",
+      "keyIdeaId": "ddia-1e.03.k9",
+      "tags": [
+        "indexes",
+        "secondary-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c38",
+      "type": "basic",
+      "front": "What is a heap file, and why is it a common place to keep rows?",
+      "back": "An unordered file holding the actual rows, with indexes storing references into it. With several secondary indexes, the row data lives in only one place instead of being duplicated.",
+      "keyIdeaId": "ddia-1e.03.k9",
+      "tags": [
+        "indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c39",
+      "type": "compare",
+      "front": "Clustered index vs index plus heap file: when is the clustered index worth it?",
+      "back": "When the extra hop from index to heap is too slow for reads. The row lives inside the index (InnoDB's primary key works this way), and secondary indexes refer to the primary key.",
+      "keyIdeaId": "ddia-1e.03.k9",
+      "tags": [
+        "indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c40",
+      "type": "cloze",
+      "front": "An index that stores some of a table's columns, so certain queries can be answered from the index alone, is a {{c1::covering index}}.",
+      "back": "It sits between clustered and nonclustered. Like any duplication, it speeds reads but costs storage and write overhead.",
+      "keyIdeaId": "ddia-1e.03.k9",
+      "tags": [
+        "indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c41",
+      "type": "code",
+      "front": "Can this query use the index efficiently? Why or why not?\n\n```sql\nCREATE INDEX people_name ON people (last_name, first_name);\n\nSELECT * FROM people WHERE first_name = 'Ada';\n```",
+      "back": "No. A concatenated index is sorted by last_name first, so rows with a given first_name are scattered throughout, like looking up a first name in a phone book.",
+      "keyIdeaId": "ddia-1e.03.k10",
+      "tags": [
+        "indexes",
+        "multi-column-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c42",
+      "type": "code",
+      "front": "Why can't an ordinary B-tree on lat, or on (lat, lon), answer this efficiently, and what would?\n\n```sql\nSELECT name FROM shops\nWHERE lat BETWEEN 48.85 AND 48.87\n  AND lon BETWEEN 2.33 AND 2.36;\n```",
+      "back": "A one-dimensional index narrows only one range: all shops in that latitude band at any longitude. A multi-dimensional index such as an R-tree (or mapping points onto a space-filling curve) narrows both at once.",
+      "keyIdeaId": "ddia-1e.03.k10",
+      "tags": [
+        "indexes",
+        "multi-column-indexes",
+        "geospatial"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c43",
+      "type": "basic",
+      "front": "What is a multi-dimensional index, and is it only for maps?",
+      "back": "An index that narrows a query on several columns at once. Not only maps: think products within a color range (red, green, blue) or weather readings by (date, temperature).",
+      "keyIdeaId": "ddia-1e.03.k10",
+      "tags": [
+        "indexes",
+        "multi-column-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c44",
+      "type": "basic",
+      "front": "How does a full-text index resemble a key-value index?",
+      "back": "The key is a term and the value is the postings list, the ids of all documents containing it. Lucene keeps this mapping in SSTable-like sorted files merged in the background.",
+      "keyIdeaId": "ddia-1e.03.k11",
+      "tags": [
+        "full-text-search",
+        "sstables"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c45",
+      "type": "basic",
+      "front": "Why can't an ordinary sorted index find misspelled words, and what does Lucene do instead?",
+      "back": "It only finds exact keys or key ranges. Lucene's in-memory term index is an automaton over the characters of keys, which can be turned into one that matches words within a given edit distance.",
+      "keyIdeaId": "ddia-1e.03.k11",
+      "tags": [
+        "full-text-search",
+        "fuzzy-search"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c46",
+      "type": "basic",
+      "front": "If the OS caches hot disk blocks in memory anyway, why are in-memory databases faster?",
+      "back": "Mainly because they skip encoding their data structures into a form that can be written to disk. Avoiding disk reads isn't the main win.",
+      "keyIdeaId": "ddia-1e.03.k12",
+      "tags": [
+        "in-memory",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c47",
+      "type": "basic",
+      "front": "Name two ways an in-memory database can survive a restart without losing data.",
+      "back": "Any two of: append a log of changes to disk, write periodic snapshots, replicate the state to other machines, or use battery-backed RAM. Reads are still served entirely from memory.",
+      "keyIdeaId": "ddia-1e.03.k12",
+      "tags": [
+        "in-memory",
+        "durability",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c48",
+      "type": "cloze",
+      "front": "An in-memory database that evicts least recently used records to disk and loads them back on access is using {{c1::anti-caching}}.",
+      "back": "Like OS swapping, but per record instead of per memory page, so it's more efficient. The indexes still have to fit in memory.",
+      "keyIdeaId": "ddia-1e.03.k12",
+      "tags": [
+        "in-memory",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c49",
+      "type": "compare",
+      "front": "Fetching one customer's open orders vs summing revenue per store over a year: which is OLTP and which OLAP, and what sets them apart?",
+      "back": "The first is OLTP: few records found by key, low latency, often user-facing. The second is OLAP: scans a huge number of records, reads few columns, and returns an aggregate for an analyst.",
+      "keyIdeaId": "ddia-1e.03.k13",
+      "tags": [
+        "oltp-olap",
+        "analytics",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c50",
+      "type": "basic",
+      "front": "Why run analytics in a separate data warehouse rather than against the production OLTP database?",
+      "back": "Big analytic scans would hurt the latency of concurrent transactions, and a separate system can be built for analytic access patterns, which OLTP indexes handle poorly.",
+      "keyIdeaId": "ddia-1e.03.k13",
+      "tags": [
+        "data-warehousing",
+        "analytics",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c51",
+      "type": "cloze",
+      "front": "Pulling data from OLTP systems, reshaping and cleaning it, then loading it into a warehouse is called {{c1::ETL (extract, transform, load)}}.",
+      "back": "It can run as periodic dumps or a continuous stream of updates.",
+      "keyIdeaId": "ddia-1e.03.k13",
+      "tags": [
+        "data-warehousing",
+        "etl",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c52",
+      "type": "basic",
+      "front": "A warehouse and an OLTP database both speak SQL. Why are they built so differently inside?",
+      "back": "They're tuned for opposite query patterns. Even products that offer both increasingly run two separate storage and query engines behind one SQL interface.",
+      "keyIdeaId": "ddia-1e.03.k13",
+      "tags": [
+        "data-warehousing",
+        "oltp-olap"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c53",
+      "type": "basic",
+      "front": "In a star schema, what does a fact table row represent, and what do the dimension tables hold?",
+      "back": "Each fact row is one event, such as a single purchase, with attributes like price. Its foreign keys point to dimension tables describing the who, what, where, when, how and why.",
+      "keyIdeaId": "ddia-1e.03.k14",
+      "tags": [
+        "data-warehousing",
+        "star-schema",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c54",
+      "type": "compare",
+      "front": "Star vs snowflake schema: which do analysts usually prefer, and why?",
+      "back": "Star. Snowflake breaks dimensions into subdimensions (brand and category tables under product), which is more normalized but harder to work with.",
+      "keyIdeaId": "ddia-1e.03.k14",
+      "tags": [
+        "data-warehousing",
+        "star-schema",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c55",
+      "type": "basic",
+      "front": "Why model dates as a dimension table instead of just storing a timestamp on each fact?",
+      "back": "A date dimension can carry extra attributes, such as whether the day was a public holiday, so queries can filter or group by them.",
+      "keyIdeaId": "ddia-1e.03.k14",
+      "tags": [
+        "data-warehousing",
+        "star-schema"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c56",
+      "type": "code",
+      "front": "The sales table has 150 columns and billions of rows. Why is this query far cheaper on column-oriented storage?\n\n```sql\nSELECT store_id, SUM(amount)\nFROM sales\nWHERE sale_date >= '2024-01-01'\nGROUP BY store_id;\n```",
+      "back": "It touches only three columns. A column store reads just those three files, while a row store must load and parse every full 150-column row that matches.",
+      "keyIdeaId": "ddia-1e.03.k15",
+      "tags": [
+        "column-storage",
+        "analytics"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c57",
+      "type": "basic",
+      "front": "In column-oriented storage, how do you put a whole row back together?",
+      "back": "Every column file stores rows in the same order, so the kth row is the kth entry of each column file.",
+      "keyIdeaId": "ddia-1e.03.k15",
+      "tags": [
+        "column-storage",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c58",
+      "type": "cloze",
+      "front": "Despite the name, the column families of Bigtable-style stores like Cassandra and HBase are {{c1::still mostly row-oriented}}.",
+      "back": "Within a family, all columns of a row are stored together with the row key, and there is no column compression.",
+      "keyIdeaId": "ddia-1e.03.k15",
+      "tags": [
+        "column-storage"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c59",
+      "type": "basic",
+      "front": "How does bitmap encoding compress a column with few distinct values?",
+      "back": "One bitmap per distinct value, with one bit per row set if the row has that value. When there are many distinct values the bitmaps are mostly zeros, so they're run-length encoded too.",
+      "keyIdeaId": "ddia-1e.03.k16",
+      "tags": [
+        "column-storage",
+        "compression",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c60",
+      "type": "code",
+      "front": "With bitmap-encoded columns, how is this filter evaluated, and why does it work?\n\n```sql\nWHERE product_id IN (30, 68) AND store_id = 3\n```",
+      "back": "OR the bitmaps for product 30 and 68, then AND the result with the bitmap for store 3. It works because every column stores rows in the same order, so bit k means the same row everywhere.",
+      "keyIdeaId": "ddia-1e.03.k16",
+      "tags": [
+        "column-storage",
+        "compression"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c61",
+      "type": "basic",
+      "front": "What is vectorized processing, and why do column stores enable it?",
+      "back": "Running operators in tight loops, without per-record function calls, over chunks of compressed column data that fit in the CPU's L1 cache. Compact columns put more rows in each chunk.",
+      "keyIdeaId": "ddia-1e.03.k16",
+      "tags": [
+        "column-storage",
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c62",
+      "type": "basic",
+      "front": "Why can't a column store sort each column independently?",
+      "back": "You'd no longer know which values belong to the same row. Rows are sorted as a whole by chosen sort keys, even though they're stored by column.",
+      "keyIdeaId": "ddia-1e.03.k17",
+      "tags": [
+        "column-storage",
+        "sort-order"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c63",
+      "type": "cloze",
+      "front": "In a sorted column store, compression gains are largest on {{c1::the first sort key}}, because sorting turns it into long runs of repeated values.",
+      "back": "Run-length encoding can shrink it to kilobytes even over billions of rows. Later sort keys are more jumbled and compress less.",
+      "keyIdeaId": "ddia-1e.03.k17",
+      "tags": [
+        "column-storage",
+        "sort-order",
+        "compression"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c64",
+      "type": "basic",
+      "front": "Why might a column store keep each replica sorted in a different order?",
+      "back": "You need replicas for fault tolerance anyway, so each can be sorted for a different query pattern and the query uses whichever fits. Unlike secondary indexes, there are no pointers, just columns of values.",
+      "keyIdeaId": "ddia-1e.03.k17",
+      "tags": [
+        "column-storage",
+        "sort-order",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c65",
+      "type": "compare",
+      "front": "Inserting rows into a sorted, compressed column store: update the files in place or buffer writes LSM-style? Which and why?",
+      "back": "LSM-style. Inserting in the middle would mean rewriting every column file. Writes go to an in-memory store and are merged into new column files in bulk; queries combine both, and the optimizer hides the split.",
+      "keyIdeaId": "ddia-1e.03.k18",
+      "tags": [
+        "column-storage",
+        "lsm-trees"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c66",
+      "type": "compare",
+      "front": "Materialized view vs virtual view: what's the difference, and why are materialized views rare in OLTP databases?",
+      "back": "A materialized view is a real copy of the query result on disk; a virtual view is expanded into its query on each read. Keeping the copy updated makes writes more expensive, which read-heavy warehouses tolerate better.",
+      "keyIdeaId": "ddia-1e.03.k19",
+      "tags": [
+        "materialized-views",
+        "data-warehousing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c67",
+      "type": "basic",
+      "front": "What is a data cube?",
+      "back": "A materialized grid of aggregates grouped by several dimensions, such as total sales for every date and product, which can be summed further along any dimension.",
+      "keyIdeaId": "ddia-1e.03.k19",
+      "tags": [
+        "materialized-views",
+        "data-warehousing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.03.c68",
+      "type": "basic",
+      "front": "If a data cube makes queries so fast, why do warehouses still keep the raw facts?",
+      "back": "A cube only answers questions along its dimensions. Something like \"what share of sales came from items over a certain price\" is impossible if price isn't a dimension.",
+      "keyIdeaId": "ddia-1e.03.k19",
+      "tags": [
+        "materialized-views",
+        "data-warehousing"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.03.q1",
+      "type": "mcq",
+      "question": "Which workload best suits an append-only log with an in-memory hash index?",
+      "options": [
+        "Billions of distinct keys with frequent range scans",
+        "A few million keys, each updated very often, read by exact key",
+        "Analytic queries summing one column over all rows",
+        "Searching product descriptions for misspelled words"
+      ],
+      "answer": "A few million keys, each updated very often, read by exact key",
+      "explanation": "Keys must fit in memory and range scans are inefficient, but many writes per key with exact lookups is exactly what it's good at."
+    },
+    {
+      "id": "ddia-1e.03.q2",
+      "type": "short",
+      "question": "An LSM-tree already writes sorted SSTables to disk. Why does it also need a separate append-only log?",
+      "answer": "Recent writes sit in the in-memory memtable until it's flushed. The log records every write as it arrives so the memtable can be rebuilt after a crash; it can be discarded once the memtable is written out.",
+      "explanation": "The log doesn't need to be sorted because its only job is recovery."
+    },
+    {
+      "id": "ddia-1e.03.q3",
+      "type": "mcq",
+      "question": "Why does a B-tree need a write-ahead log when log-structured segments don't need one for their own consistency?",
+      "options": [
+        "B-trees store more data per key",
+        "B-trees overwrite pages in place, and some changes span several pages that a crash could leave half-written",
+        "B-tree pages are compressed",
+        "B-trees keep all keys in memory"
+      ],
+      "answer": "B-trees overwrite pages in place, and some changes span several pages that a crash could leave half-written",
+      "explanation": "A page split touches the two halves and the parent. Segments are written once and never modified, so there's nothing to leave half-done."
+    },
+    {
+      "id": "ddia-1e.03.q4",
+      "type": "short",
+      "question": "Under a heavy write load, an LSM-backed database shows steady average latency, growing p999 latency, and disk usage that keeps rising. What's going on?",
+      "answer": "Compaction is competing with incoming writes for disk bandwidth. Requests sometimes wait behind expensive merges (tail latency), and compaction is falling behind, so unmerged segments pile up, using disk and making reads check more files.",
+      "explanation": "LSM engines typically don't throttle writes when compaction lags, so this needs explicit monitoring."
+    },
+    {
+      "id": "ddia-1e.03.q5",
+      "type": "mcq",
+      "question": "A table has an index on (country, city). Which query can use it efficiently?",
+      "options": [
+        "WHERE city = 'Lyon'",
+        "WHERE country = 'FR' AND city = 'Lyon'",
+        "WHERE city LIKE 'L%'",
+        "WHERE population > 100000"
+      ],
+      "answer": "WHERE country = 'FR' AND city = 'Lyon'",
+      "explanation": "A concatenated index is sorted by its leading column first. Without the country, matching cities are scattered through the index."
+    },
+    {
+      "id": "ddia-1e.03.q6",
+      "type": "mcq",
+      "question": "Why does column-oriented storage suit data warehouses so well?",
+      "options": [
+        "Analytic queries usually fetch single rows by primary key",
+        "Analytic queries read a few columns across a huge number of rows",
+        "Columns are easier to update in place",
+        "Warehouse tables are usually narrow"
+      ],
+      "answer": "Analytic queries read a few columns across a huge number of rows",
+      "explanation": "Reading only the needed columns, and compressing them, cuts the disk bandwidth that analytic scans are limited by."
+    },
+    {
+      "id": "ddia-1e.03.q7",
+      "type": "short",
+      "question": "Why do large companies move analytics into a separate data warehouse instead of querying their OLTP databases directly?",
+      "answer": "Analytic queries scan large parts of the data and would slow down latency-critical transactions. A separate warehouse can combine data from many OLTP systems through ETL and use storage designed for analytic scans, such as column storage.",
+      "explanation": "The indexes that work well for OLTP are poor at answering analytic queries."
+    },
+    {
+      "id": "ddia-1e.03.q8",
+      "type": "mcq",
+      "question": "A data cube stores total net price by date and product. Which question can it NOT answer?",
+      "options": [
+        "Total sales per product last year",
+        "Total sales per day across all products",
+        "What share of sales came from items priced over a given amount",
+        "Total sales of one product on one day"
+      ],
+      "answer": "What share of sales came from items priced over a given amount",
+      "explanation": "Price isn't a dimension of the cube, so the raw facts are needed. That's why warehouses keep raw data and use cubes only to speed up certain queries."
+    },
+    {
+      "id": "ddia-1e.03.q9",
+      "type": "short",
+      "question": "A colleague says in-memory databases are fast because they never read from disk. What's the better explanation?",
+      "answer": "A disk-based engine with enough RAM also rarely reads from disk, thanks to the OS page cache. In-memory databases win mainly by not having to encode their data structures into a disk-friendly format.",
+      "explanation": "They can also offer data structures, such as priority queues and sets, that are hard to build on disk."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, which storage engine sits under your main database: B-tree or log-structured? Name one workload change that would make the other choice better.",
+    "Pick a slow query you know. Would a secondary, covering or multi-column index help it, and what would each cost on writes?",
+    "Think of an analytics or reporting query that runs against a production database you know. How large would the data need to get before it should move to a separate warehouse or column store?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.03.t1",
+      "title": "B-trees vs LSM-trees",
+      "columns": [
+        "Write pattern",
+        "Write throughput",
+        "Reads",
+        "Latency predictability",
+        "Disk space",
+        "Transaction locks"
+      ],
+      "rows": [
+        {
+          "label": "B-tree",
+          "cells": [
+            "Overwrite fixed pages in place, plus WAL",
+            "Lower; several page writes per change",
+            "Usually faster; key in one place",
+            "More predictable",
+            "Some waste from half-empty pages",
+            "Easy; attach range locks to tree"
+          ]
+        },
+        {
+          "label": "LSM-tree",
+          "cells": [
+            "Append sorted files sequentially",
+            "Usually higher",
+            "Check memtable and several SSTables",
+            "Compaction can cause spikes",
+            "Compact, compresses well",
+            "Harder; key may be in several files"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddia-1e.03.t2",
+      "title": "Row-oriented vs column-oriented storage",
+      "columns": [
+        "Typical workload",
+        "What a query reads",
+        "Compression",
+        "Writes"
+      ],
+      "rows": [
+        {
+          "label": "Row-oriented",
+          "cells": [
+            "OLTP: few rows by key",
+            "Whole rows, all columns",
+            "Less repetitive data to exploit",
+            "Easy to insert or update in place"
+          ]
+        },
+        {
+          "label": "Column-oriented",
+          "cells": [
+            "OLAP: scans over many rows",
+            "Only the columns used",
+            "Very good, especially sorted columns",
+            "Buffered in memory, merged in bulk"
+          ]
+        }
+      ]
+    }
+  ]
+}

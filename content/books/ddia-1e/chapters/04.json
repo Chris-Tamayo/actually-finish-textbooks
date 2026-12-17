@@ -1,0 +1,1012 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "summary": "Applications change, and the data they store and send changes with them. You can't swap all code at once: servers roll out a few nodes at a time, and users update apps when they feel like it. So old and new code and old and new data coexist, and every encoding has to stay backward compatible (new code reads old data) and forward compatible (old code reads new data). Forward is the harder one, because old code has to skip over things it has never seen.\n\nLanguage-native serialization locks you into one language, invites remote code execution and ignores versioning. JSON, XML and CSV work across languages and are fine for exchange between organizations, but they are vague about numbers, have no binary strings and treat schemas as optional. Binary versions of JSON barely shrink anything because they still spell out every field name.\n\nSchema-driven binary formats do much better. Thrift and Protocol Buffers replace names with numeric field tags: you may rename fields and add new optional ones, but never change or reuse a tag. Avro has no tags at all. It decodes with the writer's schema and resolves it against the reader's schema by field name, so fields can only be added or removed if they have defaults, and the reader has to learn the writer's schema somehow. Schemas also act as documentation that can't go stale and allow compatibility checks before deploying.\n\nData flows between processes in three ways. Through databases, where data outlives code and old code must not drop fields it doesn't understand. Through services (REST or RPC), where pretending a network call is a local function breaks down on timeouts, retries and latency. And through message brokers and actors, which pass messages asynchronously. Each needs the same compatibility discipline.",
+  "preReadingQuestions": [
+    "During a rolling deploy, half your servers run the new version. What can go wrong when an old server reads a record written by a new one?",
+    "Why might a JavaScript client show the wrong ID for a record whose ID is a perfectly valid 64-bit integer?",
+    "How can a binary format let you rename a field without breaking any stored data?",
+    "If a remote call times out, did the action happen?",
+    "What does a message broker give you that a direct call to another service doesn't?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.04.k1",
+      "text": "Because rolling upgrades and slow client updates make old and new code run side by side, data must stay backward compatible (new code reads old data) and forward compatible (old code reads new data), and forward is harder because old code must ignore additions."
+    },
+    {
+      "id": "ddia-1e.04.k2",
+      "text": "Language-native serialization ties data to one language, can let an attacker instantiate arbitrary classes, and neglects versioning and efficiency, so it only suits very short-lived data."
+    },
+    {
+      "id": "ddia-1e.04.k3",
+      "text": "JSON, XML and CSV are good enough for exchange between organizations, but they are vague about numbers, can't hold binary strings without Base64, and leave schemas optional."
+    },
+    {
+      "id": "ddia-1e.04.k4",
+      "text": "Binary encodings of JSON save little space, because without a schema they still have to include every field name in the data."
+    },
+    {
+      "id": "ddia-1e.04.k5",
+      "text": "Thrift and Protocol Buffers identify fields by numeric tags, so you can rename fields and add optional ones, but you must never change or reuse a tag, and you can only remove optional fields."
+    },
+    {
+      "id": "ddia-1e.04.k6",
+      "text": "Changing a field's datatype risks losing data when old code reads new values, as when a 64-bit number is read into a 32-bit variable."
+    },
+    {
+      "id": "ddia-1e.04.k7",
+      "text": "Avro data carries no tags or types, so it is decoded with the writer's schema, which the library resolves against the reader's schema by field name, and only fields with defaults may be added or removed."
+    },
+    {
+      "id": "ddia-1e.04.k8",
+      "text": "An Avro reader has to learn the writer's schema, which is done once per file, by a version number on each record looked up in a store of schemas, or by negotiation when a connection opens."
+    },
+    {
+      "id": "ddia-1e.04.k9",
+      "text": "Because Avro schemas have no tag numbers, they can be generated automatically, for example from a database schema that keeps changing."
+    },
+    {
+      "id": "ddia-1e.04.k10",
+      "text": "Schema-driven binary formats give compact data, documentation that can't go out of date, compatibility checks before deployment and compile-time types, so they offer schema-on-read's flexibility with stronger guarantees."
+    },
+    {
+      "id": "ddia-1e.04.k11",
+      "text": "In databases data outlives code, so old records keep their old encoding and need schema evolution, and old code that rewrites a record must not drop fields it doesn't understand."
+    },
+    {
+      "id": "ddia-1e.04.k12",
+      "text": "Services expose a restricted API that teams deploy independently, so if servers are upgraded before clients, requests need backward compatibility and responses need forward compatibility, and public APIs may need old versions kept indefinitely."
+    },
+    {
+      "id": "ddia-1e.04.k13",
+      "text": "RPC's goal of making a network call look like a local function call is flawed, because network calls can be lost, time out with an unknown outcome, run twice on retry and vary wildly in latency."
+    },
+    {
+      "id": "ddia-1e.04.k14",
+      "text": "REST dominates public APIs because it is easy to debug and universally supported, while binary RPC frameworks are used inside one organization for performance and are now more explicit about network failure."
+    },
+    {
+      "id": "ddia-1e.04.k15",
+      "text": "Message brokers sit between RPC and databases: they deliver messages quickly but store them in between, which buffers, redelivers, decouples senders from receivers and allows fan-out, at the cost of one-way, asynchronous communication."
+    },
+    {
+      "id": "ddia-1e.04.k16",
+      "text": "Location transparency works better for actors than for RPC because the actor model already assumes messages can be lost, but distributed actor apps still need compatible encodings for rolling upgrades."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Encoding / decoding",
+      "definition": "Turning in-memory data structures into a self-contained byte sequence, and back; also called serialization or marshalling."
+    },
+    {
+      "term": "Rolling upgrade",
+      "definition": "Deploying a new version to a few nodes at a time, checking it works, and gradually moving through the rest without downtime."
+    },
+    {
+      "term": "Backward / forward compatibility",
+      "definition": "Newer code can read data written by older code, versus older code can read data written by newer code."
+    },
+    {
+      "term": "Schema evolution",
+      "definition": "Changing a schema over time while keeping data and code written against different versions compatible."
+    },
+    {
+      "term": "Field tag",
+      "definition": "The number that identifies a field in Thrift or Protocol Buffers encoded data, in place of its name."
+    },
+    {
+      "term": "Variable-length integer",
+      "definition": "An integer encoding that uses only as many bytes as the value needs, with a bit in each byte saying whether more follow."
+    },
+    {
+      "term": "Writer's schema / reader's schema",
+      "definition": "In Avro, the schema the data was encoded with, and the schema the decoding application expects."
+    },
+    {
+      "term": "Union type",
+      "definition": "An Avro type allowing a value to be one of several types, which is how a field is made nullable."
+    },
+    {
+      "term": "Object container file",
+      "definition": "Avro's file format, which stores the writer's schema once at the start followed by many records."
+    },
+    {
+      "term": "Data outlives code",
+      "definition": "The observation that stored data stays in old encodings long after the code that wrote it has been replaced."
+    },
+    {
+      "term": "Service (SOA / microservices)",
+      "definition": "A server exposing an application-specific API over the network, often one of many independently deployed services."
+    },
+    {
+      "term": "REST",
+      "definition": "A design philosophy for web APIs built on HTTP: simple data formats, URLs naming resources, and HTTP features for caching, authentication and content types."
+    },
+    {
+      "term": "SOAP and WSDL",
+      "definition": "An XML-based protocol for network API requests with a large family of related standards, and the XML language used to describe its APIs for code generation."
+    },
+    {
+      "term": "RPC and location transparency",
+      "definition": "A remote procedure call makes a request to a remote service look like calling a local function; hiding whether the other side is local or remote is called location transparency."
+    },
+    {
+      "term": "Idempotence",
+      "definition": "A property of an operation, or a deduplication mechanism, that makes performing it more than once have the same effect as once."
+    },
+    {
+      "term": "Service discovery",
+      "definition": "Letting a client find the IP address and port where a particular service is running."
+    },
+    {
+      "term": "Message broker",
+      "definition": "An intermediary that temporarily stores messages sent to a named queue or topic and delivers them to its consumers."
+    },
+    {
+      "term": "Actor model",
+      "definition": "A concurrency model where actors with private state process one asynchronous message at a time instead of sharing threads and locks."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.04.c1",
+      "type": "basic",
+      "front": "What is a rolling upgrade, and why does it force you to think about data compatibility?",
+      "back": "Deploying a new version to a few nodes at a time, so there's no downtime and bad releases are caught early. During it, old and new code run side by side and read each other's data.",
+      "keyIdeaId": "ddia-1e.04.k1",
+      "tags": [
+        "evolvability",
+        "deployment",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c2",
+      "type": "compare",
+      "front": "Backward vs forward compatibility: which one means old code can read data written by new code, and why is it the harder one?",
+      "back": "Forward compatibility. Old code has to cope with additions it has never seen, usually by ignoring them, while backward compatibility only asks new code to handle a format its authors already know.",
+      "keyIdeaId": "ddia-1e.04.k1",
+      "tags": [
+        "compatibility",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c3",
+      "type": "basic",
+      "front": "Why is backward compatibility usually the easy direction?",
+      "back": "Whoever writes the new code knows the old format and can handle it explicitly, even by keeping the old decoding code around.",
+      "keyIdeaId": "ddia-1e.04.k1",
+      "tags": [
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c4",
+      "type": "cloze",
+      "front": "Translating in-memory data structures into a self-contained sequence of bytes is called {{c1::encoding}}, also known as serialization or marshalling.",
+      "back": "It's needed because pointers mean nothing to another process. The book avoids \"serialization\" because it means something else for transactions.",
+      "keyIdeaId": "ddia-1e.04.k1",
+      "tags": [
+        "encoding",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c5",
+      "type": "code",
+      "front": "What's dangerous about this?\n\n```python\nimport pickle\n\ndef load_session(cookie_value: bytes):\n    return pickle.loads(cookie_value)\n```",
+      "back": "The bytes come from the client. Language-native decoding can instantiate arbitrary classes, so an attacker who controls the input can often execute arbitrary code.",
+      "keyIdeaId": "ddia-1e.04.k2",
+      "tags": [
+        "encoding",
+        "security"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c6",
+      "type": "basic",
+      "front": "Apart from security, name two reasons to avoid your language's built-in serialization for stored or shared data.",
+      "back": "Any two of: other languages can't easily read it, which locks you in; versioning and compatibility are an afterthought; encoding speed and size are often poor (Java's is notorious).",
+      "keyIdeaId": "ddia-1e.04.k2",
+      "tags": [
+        "encoding"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c7",
+      "type": "code",
+      "front": "What does this print, and why?\n\n```javascript\nconst order = JSON.parse('{\"id\": 9007199254740993}');\nconsole.log(order.id);\n```",
+      "back": "9007199254740992, the wrong number. JavaScript parses JSON numbers as double-precision floats, which can't represent integers above 2^53 exactly. APIs work around it by also sending large IDs as strings.",
+      "keyIdeaId": "ddia-1e.04.k3",
+      "tags": [
+        "encoding",
+        "json"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c8",
+      "type": "cloze",
+      "front": "In XML and CSV you can't tell a number from {{c1::a string made of digits}} without an external schema.",
+      "back": "JSON does distinguish strings from numbers, but not integers from floats, and it specifies no precision.",
+      "keyIdeaId": "ddia-1e.04.k3",
+      "tags": [
+        "encoding",
+        "json"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c9",
+      "type": "basic",
+      "front": "How do people fit binary data into JSON or XML, and what does it cost?",
+      "back": "They encode it as text with Base64 and use a schema to say so. It works but is hacky and makes the data about a third bigger.",
+      "keyIdeaId": "ddia-1e.04.k3",
+      "tags": [
+        "encoding",
+        "json"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c10",
+      "type": "basic",
+      "front": "Given all their flaws, why will JSON, XML and CSV stay popular for sending data between organizations?",
+      "back": "Getting different organizations to agree on any format is the hard part. Once they agree, how pretty or efficient it is rarely matters.",
+      "keyIdeaId": "ddia-1e.04.k3",
+      "tags": [
+        "encoding",
+        "data-exchange"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c11",
+      "type": "compare",
+      "front": "MessagePack vs Protocol Buffers for the same record: why is one so much smaller?",
+      "back": "Protocol Buffers has a schema, so encoded data carries small numeric tags. MessagePack has no schema, so it must store every field name, which leaves it only a little smaller than plain JSON.",
+      "keyIdeaId": "ddia-1e.04.k4",
+      "tags": [
+        "encoding",
+        "binary-formats"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c12",
+      "type": "basic",
+      "front": "In Thrift and Protocol Buffers, what identifies a field in the encoded bytes?",
+      "back": "A field tag, the number assigned to the field in the schema, together with a type annotation. Field names never appear in the data.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "binary-formats",
+        "protobuf",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c13",
+      "type": "basic",
+      "front": "What is schema evolution?",
+      "back": "Changing a schema over time while data and code written against different versions stay compatible. Thrift and Protocol Buffers do it with field tags; Avro does it by resolving writer and reader schemas.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "schema-evolution",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c14",
+      "type": "code",
+      "front": "v1 code reads a record written by v2 with coupon set. What happens, and what makes that possible?\n\n```protobuf\nmessage Order {\n  optional string customer = 1;\n  optional int64 total_cents = 2;\n  optional string coupon = 3;  // added in v2\n}\n```",
+      "back": "v1 doesn't know tag 3 and skips it; the type annotation tells the parser how many bytes to skip. That's forward compatibility.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "protobuf",
+        "schema-evolution",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c15",
+      "type": "basic",
+      "front": "Why must any field you add to a Protocol Buffers schema after launch be optional or have a default?",
+      "back": "New code will read old records that don't have the field. If it were required, that check would fail and break backward compatibility.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "protobuf",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c16",
+      "type": "cloze",
+      "front": "In Thrift and Protocol Buffers you can rename a field freely, but you must never {{c1::change its tag number}}.",
+      "back": "Encoded data refers to fields only by tag, so changing a tag makes all existing data mean something else.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "protobuf",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c17",
+      "type": "basic",
+      "front": "What are the rules for removing a field from a Protocol Buffers or Thrift schema?",
+      "back": "Only optional fields can be removed, and the tag number can never be used again, because old data containing that tag may still exist and new code must keep ignoring it.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "protobuf",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c18",
+      "type": "cloze",
+      "front": "Encoding a number in only as many bytes as it needs, with the top bit of each byte saying whether more bytes follow, is called a {{c1::variable-length integer}}.",
+      "back": "Small numbers fit in one byte. Thrift's CompactProtocol and Protocol Buffers both use it.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "binary-formats",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c19",
+      "type": "basic",
+      "front": "In Protocol Buffers, does marking a field required change how it is encoded?",
+      "back": "No. Nothing in the bytes says whether a field was required. It only adds a runtime check that fails if the field isn't set, which helps catch bugs.",
+      "keyIdeaId": "ddia-1e.04.k5",
+      "tags": [
+        "protobuf"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c20",
+      "type": "code",
+      "front": "You widen a field like this. Which direction of compatibility is at risk, and how?\n\n```protobuf\n// v1: optional int32 quantity = 4;\noptional int64 quantity = 4;   // v2\n```",
+      "back": "Forward. New code reading old data is fine. Old code still holds the value in a 32-bit variable, so any new value too large for 32 bits gets truncated.",
+      "keyIdeaId": "ddia-1e.04.k6",
+      "tags": [
+        "protobuf",
+        "schema-evolution",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c21",
+      "type": "compare",
+      "front": "Protocol Buffers' repeated marker vs Thrift's list type: which lets you turn a single-valued field into a multi-valued one, and what does the other offer instead?",
+      "back": "repeated: the same tag just appears several times, so new code sees a list of zero or one item and old code sees the last item. Thrift's list can't evolve that way but supports nested lists.",
+      "keyIdeaId": "ddia-1e.04.k6",
+      "tags": [
+        "protobuf",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c22",
+      "type": "basic",
+      "front": "Avro data contains no field tags or type markers, only values one after another. How can it be decoded at all?",
+      "back": "By walking the fields in schema order, using the schema to know each type. So it only decodes correctly with the exact schema it was written with.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "binary-formats"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c23",
+      "type": "basic",
+      "front": "In Avro, what are the writer's schema and the reader's schema, and how are differences between them handled?",
+      "back": "The schema the data was encoded with, and the one the reading code expects. The library compares them and matches fields by name: fields only the writer has are ignored, and fields only the reader has get the reader's default.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "schema-evolution",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c24",
+      "type": "code",
+      "front": "You add this field to an Avro record schema. Which compatibility breaks, and how do you fix it?\n\n```json\n{\"name\": \"currency\", \"type\": \"string\"}\n```",
+      "back": "Backward: readers on the new schema can't decode old records, which have no currency and there's no default to fill in. Give the field a default, for example by making it a union with null and defaulting to null.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "schema-evolution",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c25",
+      "type": "basic",
+      "front": "In Avro, why does removing a field that has no default break forward compatibility?",
+      "back": "Old readers still expect the field, but data from new writers doesn't contain it, and there's no default to fill in.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "schema-evolution",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c26",
+      "type": "cloze",
+      "front": "In Avro, a field may be null only if its type is a {{c1::union that includes null}}, such as union { null, long }.",
+      "back": "More verbose than nullable-by-default, but being explicit about what can be null helps prevent bugs.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c27",
+      "type": "basic",
+      "front": "Why is renaming a field in Avro backward compatible but not forward compatible?",
+      "back": "A new reader's schema can list the old name as an alias and match old data. An old reader has never heard of the new name.",
+      "keyIdeaId": "ddia-1e.04.k7",
+      "tags": [
+        "avro",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c28",
+      "type": "basic",
+      "front": "How does an Avro reader know the writer's schema for a large file of millions of records?",
+      "back": "The writer puts the schema once at the start of the file. Avro's object container file format does exactly that, which also makes the file self-describing.",
+      "keyIdeaId": "ddia-1e.04.k8",
+      "tags": [
+        "avro",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c29",
+      "type": "basic",
+      "front": "In a database where records were written at different times with different Avro schemas, how does a reader find each record's writer's schema?",
+      "back": "Each record starts with a schema version number, and the database keeps a list of schema versions to look it up. That list also documents the schemas and lets you check compatibility.",
+      "keyIdeaId": "ddia-1e.04.k8",
+      "tags": [
+        "avro",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c30",
+      "type": "cloze",
+      "front": "Over a long-lived network connection, two Avro processes can {{c1::agree on a schema version when the connection is set up}} and use it until the connection closes.",
+      "back": "Avro's RPC protocol works this way.",
+      "keyIdeaId": "ddia-1e.04.k8",
+      "tags": [
+        "avro",
+        "rpc"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c31",
+      "type": "compare",
+      "front": "You regularly dump a relational database whose columns change into binary files. Avro or Protocol Buffers, and why?",
+      "back": "Avro. You can generate a schema from each table on every run, and readers match fields by name. Protocol Buffers would need someone to assign tags by hand and never reuse old ones.",
+      "keyIdeaId": "ddia-1e.04.k9",
+      "tags": [
+        "avro",
+        "protobuf",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c32",
+      "type": "basic",
+      "front": "Why is a schema used for binary encoding better documentation than a hand-written spec?",
+      "back": "Decoding needs the schema, so it can't silently drift from what's actually in the data.",
+      "keyIdeaId": "ddia-1e.04.k10",
+      "tags": [
+        "schema",
+        "binary-formats"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c33",
+      "type": "compare",
+      "front": "Generating code from a schema: statically or dynamically typed language? Where is it worth it, and why?",
+      "back": "Statically typed: you get compile-time type checks, IDE autocomplete and efficient in-memory structures. In dynamic languages it adds a build step for little gain; self-describing Avro files can just be opened and read.",
+      "keyIdeaId": "ddia-1e.04.k10",
+      "tags": [
+        "schema",
+        "code-generation"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c34",
+      "type": "basic",
+      "front": "How do schema-driven binary formats compare with schema-on-read JSON?",
+      "back": "Schema evolution gives similar flexibility, plus better guarantees and tooling such as compatibility checks before deploying. The cost is that data must be decoded before a human can read it.",
+      "keyIdeaId": "ddia-1e.04.k10",
+      "tags": [
+        "schema",
+        "binary-formats",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c35",
+      "type": "basic",
+      "front": "Which kinds of compatibility does data stored in a database need, and why both?",
+      "back": "Backward, because later code must read what earlier code wrote (a message to your future self). Forward, because during a rolling upgrade an old instance may read a value a new instance just wrote.",
+      "keyIdeaId": "ddia-1e.04.k11",
+      "tags": [
+        "compatibility",
+        "databases"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c36",
+      "type": "code",
+      "front": "This runs on the old app version while the new version has added a pronouns field. What goes wrong?\n\n```python\ndef rename_user(db, user_id, new_name):\n    row = db.get(user_id)\n    user = User(id=row[\"id\"], name=row[\"name\"])  # old model\n    user.name = new_name\n    db.put(user_id, user.to_dict())\n```",
+      "back": "Decoding into a model that doesn't know pronouns, then re-encoding it, silently drops the field the new version wrote. Old code has to carry unknown fields through unchanged.",
+      "keyIdeaId": "ddia-1e.04.k11",
+      "tags": [
+        "compatibility",
+        "databases"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c37",
+      "type": "cloze",
+      "front": "You can replace all your app servers in minutes, but records written years ago keep their original encoding. This is summed up as {{c1::data outlives code}}.",
+      "back": "Rewriting a large dataset is expensive, so databases avoid it, for example by filling in nulls for a newly added column. Schema evolution makes the stored data look as if it had one schema.",
+      "keyIdeaId": "ddia-1e.04.k11",
+      "tags": [
+        "schema-evolution",
+        "databases",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c38",
+      "type": "basic",
+      "front": "When you take a snapshot of a database for backup or a warehouse, why encode it all with the latest schema?",
+      "back": "You're copying everything anyway, so you might as well make it consistent. A dump is written once and never changed, which suits Avro container files or a column format like Parquet.",
+      "keyIdeaId": "ddia-1e.04.k11",
+      "tags": [
+        "databases",
+        "avro"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c39",
+      "type": "basic",
+      "front": "A service and a database both let clients store and query data. What's the key difference?",
+      "back": "A database accepts arbitrary queries. A service only allows the inputs and outputs its business logic defines, which gives encapsulation and fine-grained control over what clients can do.",
+      "keyIdeaId": "ddia-1e.04.k12",
+      "tags": [
+        "services",
+        "microservices",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c40",
+      "type": "basic",
+      "front": "Why do microservices make cross-version compatibility essential?",
+      "back": "The point is that each team deploys its service independently and often. So old and new versions of clients and servers will be running at the same time.",
+      "keyIdeaId": "ddia-1e.04.k12",
+      "tags": [
+        "microservices",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c41",
+      "type": "cloze",
+      "front": "If servers are always upgraded before clients, an RPC API needs backward compatibility on {{c1::requests}} and forward compatibility on responses.",
+      "back": "New servers must accept requests from old clients; old clients must cope with responses from new servers.",
+      "keyIdeaId": "ddia-1e.04.k12",
+      "tags": [
+        "rpc",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c42",
+      "type": "basic",
+      "front": "Why do public API providers rarely make breaking changes, and what do they do when they must?",
+      "back": "They can't force clients to upgrade, so compatibility may have to last indefinitely. When it can't, they run several API versions side by side, chosen by a version in the URL, an HTTP header, or a per-client setting on the server.",
+      "keyIdeaId": "ddia-1e.04.k12",
+      "tags": [
+        "services",
+        "api-versioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c43",
+      "type": "basic",
+      "front": "What is REST?",
+      "back": "A design philosophy, not a protocol, built on HTTP: simple data formats, URLs to identify resources, and HTTP's own features for caching, authentication and content negotiation.",
+      "keyIdeaId": "ddia-1e.04.k14",
+      "tags": [
+        "rest",
+        "services",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c44",
+      "type": "compare",
+      "front": "SOAP vs REST for integrating with a partner whose language has little SOAP tooling: which, and why?",
+      "back": "REST. SOAP leans on WSDL-driven code generation and a sprawl of WS-* standards, so without good tools it's hard to use, and even vendor implementations often fail to interoperate.",
+      "keyIdeaId": "ddia-1e.04.k14",
+      "tags": [
+        "rest",
+        "soap",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c45",
+      "type": "basic",
+      "front": "What is location transparency in RPC, and why is it a flawed goal?",
+      "back": "Making a remote call look like a local function call. A network call fails, stalls and behaves in ways a local call never does, so hiding the difference misleads the caller.",
+      "keyIdeaId": "ddia-1e.04.k13",
+      "tags": [
+        "rpc",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c46",
+      "type": "basic",
+      "front": "A remote call times out. What do you know about whether the action happened?",
+      "back": "Nothing. The request may never have arrived, or it may have been processed and only the response lost.",
+      "keyIdeaId": "ddia-1e.04.k13",
+      "tags": [
+        "rpc",
+        "timeouts"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c47",
+      "type": "code",
+      "front": "What can go wrong with this retry loop?\n\n```python\nfor attempt in range(3):\n    try:\n        payments.charge(card_id, amount_cents)\n        break\n    except Timeout:\n        continue\n```",
+      "back": "If the charges went through and only the responses were lost, the customer is charged several times. The protocol needs deduplication (idempotence) to make retries safe.",
+      "keyIdeaId": "ddia-1e.04.k13",
+      "tags": [
+        "rpc",
+        "idempotence",
+        "retries"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c48",
+      "type": "cloze",
+      "front": "Building {{c1::idempotence}} into a protocol, so a repeated request has the same effect as one, makes it safe to retry when a response is lost.",
+      "back": "Local function calls never need this, because they don't get lost halfway.",
+      "keyIdeaId": "ddia-1e.04.k13",
+      "tags": [
+        "idempotence",
+        "retries",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c49",
+      "type": "basic",
+      "front": "Besides failures and timeouts, name two ways a network call differs from a local function call.",
+      "back": "Any two of: latency is far higher and wildly variable; arguments must be encoded into bytes instead of passed as pointers, which gets awkward for big objects; client and server may use different languages with different types.",
+      "keyIdeaId": "ddia-1e.04.k13",
+      "tags": [
+        "rpc",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c50",
+      "type": "compare",
+      "front": "Public API for outside developers vs internal calls between your own services: REST with JSON or a binary RPC framework? Which for each, and why?",
+      "back": "REST for public: you can poke it with a browser or curl, every platform supports it, and there's a vast ecosystem of tools. Binary RPC for internal: custom binary protocols can perform better.",
+      "keyIdeaId": "ddia-1e.04.k14",
+      "tags": [
+        "rest",
+        "rpc",
+        "services"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c51",
+      "type": "basic",
+      "front": "How are newer RPC frameworks more honest about the network than older ones?",
+      "back": "They expose that calls are remote: futures (promises) for asynchronous calls that may fail, which also make parallel calls easy to combine, and streams of requests and responses over time.",
+      "keyIdeaId": "ddia-1e.04.k14",
+      "tags": [
+        "rpc"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c52",
+      "type": "cloze",
+      "front": "Letting a client find out at which IP address and port a particular service is running is called {{c1::service discovery}}.",
+      "back": "Some RPC frameworks provide it built in.",
+      "keyIdeaId": "ddia-1e.04.k14",
+      "tags": [
+        "rpc",
+        "services",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c53",
+      "type": "basic",
+      "front": "What is a message broker, and in what sense does it sit between RPC and a database?",
+      "back": "An intermediary that stores messages sent to a queue or topic and delivers them to consumers. Delivery is fast, like RPC, but the message is stored in between, like a database.",
+      "keyIdeaId": "ddia-1e.04.k15",
+      "tags": [
+        "messaging",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c54",
+      "type": "basic",
+      "front": "Name two advantages of sending through a message broker instead of calling the recipient directly.",
+      "back": "Any two of: it buffers when the recipient is down or overloaded; it redelivers to a consumer that crashed; the sender needn't know the recipient's address; one message can reach many recipients; sender and receiver are decoupled.",
+      "keyIdeaId": "ddia-1e.04.k15",
+      "tags": [
+        "messaging",
+        "reliability"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c55",
+      "type": "compare",
+      "front": "RPC call vs publishing to a broker topic: which expects a reply, and how would you get one from the other?",
+      "back": "RPC is request/response. Publishing is one-way and asynchronous: the sender doesn't wait. A reply needs a separate channel, such as a reply queue the original sender consumes.",
+      "keyIdeaId": "ddia-1e.04.k15",
+      "tags": [
+        "messaging",
+        "rpc"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c56",
+      "type": "basic",
+      "front": "A consumer reads messages from one topic and republishes them to another. What compatibility trap should it watch for?",
+      "back": "Dropping fields it doesn't understand. Like old code rewriting a database record, it must pass unknown fields through intact.",
+      "keyIdeaId": "ddia-1e.04.k15",
+      "tags": [
+        "messaging",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c57",
+      "type": "basic",
+      "front": "What is the actor model?",
+      "back": "A concurrency model where each actor has private state and communicates only by asynchronous messages, handling one at a time. No shared threads or locks; messages may be lost.",
+      "keyIdeaId": "ddia-1e.04.k16",
+      "tags": [
+        "actors",
+        "concurrency",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c58",
+      "type": "compare",
+      "front": "Location transparency in RPC vs in a distributed actor framework: where does it work better, and why?",
+      "back": "Actors. The model already assumes a message might be lost even within one process, so going over the network is less of a mismatch, apart from higher latency.",
+      "keyIdeaId": "ddia-1e.04.k16",
+      "tags": [
+        "actors",
+        "rpc"
+      ]
+    },
+    {
+      "id": "ddia-1e.04.c59",
+      "type": "basic",
+      "front": "Does using a distributed actor framework free you from encoding compatibility worries during rolling upgrades?",
+      "back": "No. Nodes on the new version send messages to nodes on the old one and vice versa. Akka's default Java serialization, for example, has no compatibility support until you swap in something like Protocol Buffers.",
+      "keyIdeaId": "ddia-1e.04.k16",
+      "tags": [
+        "actors",
+        "compatibility",
+        "deployment"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.04.q1",
+      "type": "mcq",
+      "question": "During a rolling upgrade, a node on the new version writes a record and a node on the old version reads it. Which property does this need?",
+      "options": [
+        "Backward compatibility",
+        "Forward compatibility",
+        "Location transparency",
+        "Idempotence"
+      ],
+      "answer": "Forward compatibility",
+      "explanation": "Forward compatibility means older code can read data written by newer code, which requires it to ignore additions it doesn't know."
+    },
+    {
+      "id": "ddia-1e.04.q2",
+      "type": "short",
+      "question": "Why must you never reuse the tag number of a field you removed from a Protocol Buffers schema?",
+      "answer": "Old data containing that tag may still exist in storage or in flight. If a new field reused the number, new code would decode the old values as if they belonged to the new field.",
+      "explanation": "Encoded data identifies fields only by tag, so a tag's meaning has to stay fixed forever."
+    },
+    {
+      "id": "ddia-1e.04.q3",
+      "type": "mcq",
+      "question": "An Avro reader's schema has a field with a default value that the writer's schema lacks. What happens when the reader decodes the data?",
+      "options": [
+        "Decoding fails",
+        "The field is filled in with the reader's default",
+        "The field is set from the next value in the byte stream",
+        "The reader switches to the writer's schema and drops the field silently"
+      ],
+      "answer": "The field is filled in with the reader's default",
+      "explanation": "Avro resolves the two schemas by field name. Missing fields get the reader's default, and fields only the writer has are ignored."
+    },
+    {
+      "id": "ddia-1e.04.q4",
+      "type": "short",
+      "question": "After a deploy, some records occasionally lose a newly added field. The new field is written correctly. What is a likely cause, and how do you fix it?",
+      "answer": "Instances still running old code read those records, decode them into model objects that lack the new field, and write them back, dropping it. The fix is to carry unknown fields through when decoding and re-encoding.",
+      "explanation": "Encoding formats can carry unknown fields through, but an application-level translation into model objects can lose them."
+    },
+    {
+      "id": "ddia-1e.04.q5",
+      "type": "mcq",
+      "question": "A client's request to a remote service times out. Which statement is true?",
+      "options": [
+        "The request was definitely not processed",
+        "The request was definitely processed",
+        "You can't tell whether it was processed",
+        "Retrying is always safe"
+      ],
+      "answer": "You can't tell whether it was processed",
+      "explanation": "The request or the response could have been lost. That's why retries need idempotence or deduplication."
+    },
+    {
+      "id": "ddia-1e.04.q6",
+      "type": "short",
+      "question": "Why is REST the usual choice for public APIs while binary RPC frameworks are common between services inside one company?",
+      "answer": "REST is easy to experiment with and debug (a browser or curl is enough), works with every mainstream language, and has a huge ecosystem of caches, proxies and tools. Inside one organization, where both sides are controlled, a custom binary RPC protocol can give better performance.",
+      "explanation": "There's no single best choice; the audience and who controls the clients decide."
+    },
+    {
+      "id": "ddia-1e.04.q7",
+      "type": "mcq",
+      "question": "You always deploy servers before clients. What compatibility does your RPC API need?",
+      "options": [
+        "Forward on requests, backward on responses",
+        "Backward on requests, forward on responses",
+        "Backward on both",
+        "None, since servers are always newer"
+      ],
+      "answer": "Backward on requests, forward on responses",
+      "explanation": "New servers must read requests from old clients, and old clients must read responses from new servers."
+    },
+    {
+      "id": "ddia-1e.04.q8",
+      "type": "mcq",
+      "question": "Which is an advantage of a message broker over a direct RPC call?",
+      "options": [
+        "The sender gets an immediate reply",
+        "It holds messages when the recipient is unavailable or overloaded",
+        "It removes the need for compatible encodings",
+        "It guarantees the recipient processes each message exactly once"
+      ],
+      "answer": "It holds messages when the recipient is unavailable or overloaded",
+      "explanation": "Brokers buffer and redeliver, which improves reliability. Communication is one-way, and encodings still need to be compatible."
+    },
+    {
+      "id": "ddia-1e.04.q9",
+      "type": "short",
+      "question": "Why does Avro suit exporting a database whose tables change regularly better than Protocol Buffers?",
+      "answer": "Avro schemas have no tag numbers, so a schema can be generated from the table definitions on every export, and readers match fields by name. With Protocol Buffers someone would have to assign tags by hand and make sure old ones are never reused.",
+      "explanation": "Dynamically generated schemas were a design goal of Avro but not of Thrift or Protocol Buffers."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, pick one stored record type. If you added a field tomorrow, which running code would read it before being upgraded, and would that code keep or drop the field when it writes the record back?",
+    "Find a place where one service calls another and retries on timeout. What happens if the first attempt actually succeeded? Is the operation safe to repeat?",
+    "Think of a direct service-to-service call in your stack. What would change, for better or worse, if it went through a message broker instead?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.04.t1",
+      "title": "Encoding formats",
+      "columns": [
+        "Cross-language",
+        "How fields are identified",
+        "Size",
+        "Schema evolution"
+      ],
+      "rows": [
+        {
+          "label": "Language-native serialization",
+          "cells": [
+            "No",
+            "Language-specific",
+            "Often bloated",
+            "Usually an afterthought"
+          ]
+        },
+        {
+          "label": "JSON / XML / CSV",
+          "cells": [
+            "Yes",
+            "Field names in text",
+            "Large",
+            "Depends on how you use them"
+          ]
+        },
+        {
+          "label": "Binary JSON (e.g. MessagePack)",
+          "cells": [
+            "Yes",
+            "Field names in binary",
+            "Slightly smaller than JSON",
+            "Same as JSON"
+          ]
+        },
+        {
+          "label": "Thrift / Protocol Buffers",
+          "cells": [
+            "Yes",
+            "Numeric tags from schema",
+            "Compact",
+            "Clear rules based on tags"
+          ]
+        },
+        {
+          "label": "Avro",
+          "cells": [
+            "Yes",
+            "Position, via writer's schema",
+            "Most compact",
+            "Writer and reader schemas resolved by name"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddia-1e.04.t2",
+      "title": "Modes of dataflow",
+      "columns": [
+        "Who encodes and decodes",
+        "Timing",
+        "Compatibility to watch"
+      ],
+      "rows": [
+        {
+          "label": "Database",
+          "cells": [
+            "Writer encodes, any later reader decodes",
+            "Reads may come years later",
+            "Both directions; keep unknown fields on rewrite"
+          ]
+        },
+        {
+          "label": "REST / RPC",
+          "cells": [
+            "Client encodes requests, server encodes responses",
+            "Synchronous request and response",
+            "Backward on requests, forward on responses"
+          ]
+        },
+        {
+          "label": "Message broker / actors",
+          "cells": [
+            "Sender encodes, recipients decode",
+            "Asynchronous, usually one-way",
+            "Both directions; keep unknown fields when republishing"
+          ]
+        }
+      ]
+    }
+  ]
+}

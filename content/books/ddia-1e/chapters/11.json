@@ -1,0 +1,1123 @@
+{
+  "chapterId": "11",
+  "weight": "core",
+  "summary": "Most data never stops arriving, so slicing it into daily batches makes results a day stale. Stream processing handles each event shortly after it happens, on input that never ends.\n\nEvents travel through messaging systems, which differ in what they do when consumers fall behind (drop, buffer or apply backpressure) and whether messages survive crashes. Traditional brokers hand each message to a consumer, delete it on acknowledgment and may reorder it on redelivery. Log-based brokers such as Kafka append messages to partitioned logs: order holds within a partition, consumers just track an offset, reading is non-destructive, and old messages can be replayed, which gives streams the rerun-and-experiment quality of batch jobs.\n\nA database's writes are themselves a stream. Dual writes to a database and a search index race and partially fail; change data capture instead makes the database the leader and feeds an ordered change log to every derived system, with snapshots or log compaction letting new consumers start from scratch. Event sourcing applies the idea at the application level: immutable events are the record, and current state is derived from them, which enables audits, recovery from bugs and several read views (CQRS), at the cost of asynchronous reads and the difficulty of truly deleting data.\n\nProcessing streams raises its own problems. Windows must be defined by event time, not the processor's clock, and you never know whether late events are still coming. Joins keep state from one input to look up from the other, and their result depends on the order events are processed. Exactly-once results come from microbatching or checkpointing inside the framework, plus atomic commit or idempotent writes for anything outside it.",
+  "preReadingQuestions": [
+    "What is the difference between a message queue that deletes messages once read and a log that keeps them, and why would you want the second?",
+    "Your app writes to a database and then to a search index. How can the two end up permanently disagreeing even when no request fails?",
+    "If a stream processor restarts and catches up on a backlog, why might your requests-per-second graph show a spike that never happened?",
+    "How do you join a stream of clicks with a user table that keeps changing?",
+    "A stream job crashes and replays some messages. How can its output still look as if each message was processed once?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.11.k1",
+      "text": "A stream is unbounded input processed incrementally as immutable events arrive, and consumers should be notified of new events rather than polling, which gets wasteful as latency targets shrink."
+    },
+    {
+      "id": "ddia-1e.11.k2",
+      "text": "Messaging systems are best compared by what they do when producers outpace consumers (drop, buffer or apply backpressure) and whether messages survive node crashes."
+    },
+    {
+      "id": "ddia-1e.11.k3",
+      "text": "Direct producer-to-consumer messaging is fast but loses messages when a consumer is offline or a producer crashes; a broker centralizes durability, queues messages, and makes consumers asynchronous."
+    },
+    {
+      "id": "ddia-1e.11.k4",
+      "text": "Traditional AMQP/JMS brokers delete a message once it is acknowledged, assume queues stay short, and reorder messages when they combine load balancing with redelivery."
+    },
+    {
+      "id": "ddia-1e.11.k5",
+      "text": "A log-based broker appends messages to partitioned logs, so order is guaranteed only within a partition, fan-out is free, and consumer parallelism is limited to the number of partitions."
+    },
+    {
+      "id": "ddia-1e.11.k6",
+      "text": "Consumers of a log track one offset per partition instead of acknowledging every message, so after a crash a replacement resumes from the last recorded offset and may reprocess a few messages."
+    },
+    {
+      "id": "ddia-1e.11.k7",
+      "text": "A log keeps messages on disk as a large fixed-size buffer, so a slow consumer only hurts itself and any consumer can rewind its offset to replay old messages."
+    },
+    {
+      "id": "ddia-1e.11.k8",
+      "text": "Dual writes from application code to several systems race and fail partially, leaving them permanently inconsistent; change data capture fixes this by making one database the leader whose ordered change log feeds every derived system."
+    },
+    {
+      "id": "ddia-1e.11.k9",
+      "text": "A new CDC consumer needs either a consistent snapshot tied to a log offset or a log-compacted topic, which keeps the latest value per key and so holds a full copy of the database."
+    },
+    {
+      "id": "ddia-1e.11.k10",
+      "text": "Event sourcing records application-level actions as immutable events and derives current state from them deterministically; requests are validated as commands before they become events, which can never be rejected."
+    },
+    {
+      "id": "ddia-1e.11.k11",
+      "text": "Mutable state and an append-only event log are two views of the same thing, and keeping the log as the source of truth makes state reproducible, auditable and recoverable after bugs."
+    },
+    {
+      "id": "ddia-1e.11.k12",
+      "text": "Separating the write-side event log from read-side views lets you derive several read-optimized, even denormalized, views and add new ones beside the old without a migration (CQRS)."
+    },
+    {
+      "id": "ddia-1e.11.k13",
+      "text": "Log-derived views are updated asynchronously, so users may not see their own writes, but self-contained events in one partitioned log can remove the need for multi-object transactions."
+    },
+    {
+      "id": "ddia-1e.11.k14",
+      "text": "Keeping all history forever is limited by churn in the data and by legal or privacy needs to truly delete data, which is hard because copies live in many places."
+    },
+    {
+      "id": "ddia-1e.11.k15",
+      "text": "Stream processing is used for pattern detection (CEP), windowed analytics, keeping materialized views up to date, and matching events against stored searches, and in CEP and stream search the queries are stored while the data flows past."
+    },
+    {
+      "id": "ddia-1e.11.k16",
+      "text": "Windowing by the processor's clock breaks whenever processing lags, but windowing by event time means never knowing for sure that a window is complete, so late stragglers must be dropped or published as corrections."
+    },
+    {
+      "id": "ddia-1e.11.k17",
+      "text": "Tumbling, hopping, sliding and session windows trade fixed boundaries, smoothing and per-user activity in different ways."
+    },
+    {
+      "id": "ddia-1e.11.k18",
+      "text": "Stream joins (stream-stream, stream-table, table-table) all keep state built from one input and query it for events from the other, and a stream-table join stays current by consuming the table's changelog."
+    },
+    {
+      "id": "ddia-1e.11.k19",
+      "text": "When order across streams is undetermined, a join's result depends on interleaving and becomes nondeterministic; versioning the joined records fixes it but prevents log compaction."
+    },
+    {
+      "id": "ddia-1e.11.k20",
+      "text": "Microbatching and checkpointing give exactly-once results inside a stream framework, but side effects that leave it need an atomic commit across state, output and offsets, or idempotent writes."
+    },
+    {
+      "id": "ddia-1e.11.k21",
+      "text": "Stream state must survive failures, by keeping it remotely, replicating local state (snapshots or a compacted changelog topic), or rebuilding it from the input."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Event",
+      "definition": "A small, self-contained, immutable record of something that happened at a point in time."
+    },
+    {
+      "term": "Backpressure (flow control)",
+      "definition": "Blocking a producer from sending more until the consumer catches up."
+    },
+    {
+      "term": "Message broker",
+      "definition": "A server, essentially a database tuned for message streams, that producers write to and consumers read from."
+    },
+    {
+      "term": "Load balancing vs fan-out",
+      "definition": "Load balancing gives each message to one consumer in a group; fan-out gives every message to every consumer."
+    },
+    {
+      "term": "Log-based message broker",
+      "definition": "A broker that stores messages in append-only partitioned logs that consumers read sequentially, such as Kafka or Kinesis."
+    },
+    {
+      "term": "Offset",
+      "definition": "A message's sequence number within a log partition; a consumer's offset marks how far it has processed."
+    },
+    {
+      "term": "Head-of-line blocking",
+      "definition": "One slow message delaying all the messages behind it in the same partition."
+    },
+    {
+      "term": "Dual writes",
+      "definition": "Application code writing the same change separately to several systems, such as a database and a search index."
+    },
+    {
+      "term": "Change data capture (CDC)",
+      "definition": "Extracting every change written to a database, in order, as a stream other systems can consume."
+    },
+    {
+      "term": "Log compaction",
+      "definition": "Discarding older log entries for a key so only its most recent value (or a tombstone) remains."
+    },
+    {
+      "term": "Event sourcing",
+      "definition": "Storing all application state changes as an append-only log of immutable, application-level events and deriving state from it."
+    },
+    {
+      "term": "Command vs event",
+      "definition": "A command is a request that may still fail validation; an event is the accepted, immutable fact it becomes."
+    },
+    {
+      "term": "CQRS",
+      "definition": "Command query responsibility segregation: separating the form data is written in from the read-optimized forms it is queried in."
+    },
+    {
+      "term": "Complex event processing (CEP)",
+      "definition": "Running long-lived queries that search a stream for patterns of events and emit a complex event on a match."
+    },
+    {
+      "term": "Window",
+      "definition": "The time interval over which a stream processor aggregates events."
+    },
+    {
+      "term": "Event time vs processing time",
+      "definition": "When the event actually happened, according to its timestamp, versus when the processor handles it, by its own clock."
+    },
+    {
+      "term": "Straggler event",
+      "definition": "An event that arrives after its window has been declared complete."
+    },
+    {
+      "term": "Tumbling vs hopping window",
+      "definition": "Both have fixed length; tumbling windows don't overlap, hopping windows overlap by advancing a smaller step."
+    },
+    {
+      "term": "Sliding window",
+      "definition": "A window holding all events within a given interval of each other, with no fixed boundaries."
+    },
+    {
+      "term": "Session window",
+      "definition": "A window of one user's events that closes after a period of inactivity, with no fixed length."
+    },
+    {
+      "term": "Stream-stream join (window join)",
+      "definition": "Matching related events from two streams that occur within some time window of each other."
+    },
+    {
+      "term": "Stream-table join (enrichment)",
+      "definition": "Adding information from a table, kept as a local copy updated from its changelog, to each event in a stream."
+    },
+    {
+      "term": "Table-table join",
+      "definition": "Joining two changelog streams to maintain a materialized view of the join of the two tables."
+    },
+    {
+      "term": "Slowly changing dimension",
+      "definition": "A joined record that changes over time, handled by giving each version its own identifier."
+    },
+    {
+      "term": "Exactly-once (effectively-once) semantics",
+      "definition": "Output looks as if each input was processed once, even if some were processed more than once internally."
+    },
+    {
+      "term": "Microbatching",
+      "definition": "Splitting a stream into small blocks, around a second long, and processing each like a tiny batch job."
+    },
+    {
+      "term": "Idempotence",
+      "definition": "The property that doing an operation several times has the same effect as doing it once."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.11.c1",
+      "type": "basic",
+      "front": "Why is stream processing needed if you can already process each day's data with a batch job?",
+      "back": "Data keeps arriving and is never complete, so batches are an artificial slice. A daily batch shows changes a day late; streams handle each event shortly after it happens.",
+      "keyIdeaId": "ddia-1e.11.k1",
+      "tags": [
+        "stream-processing",
+        "batch-processing"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c2",
+      "type": "cloze",
+      "front": "In a stream, each record is an {{c1::event}}: a small, self-contained, immutable record of something that happened at a point in time.",
+      "back": "It usually carries a timestamp. A user action, a sensor reading, or a database write can all be events.",
+      "keyIdeaId": "ddia-1e.11.k1",
+      "tags": [
+        "stream-processing",
+        "events",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c3",
+      "type": "code",
+      "front": "This consumer checks a table for new events. Why does it get worse the lower you push latency?\n\n```python\nwhile True:\n    rows = db.query('SELECT * FROM events WHERE id > %s', last)\n    for r in rows:\n        handle(r)\n        last = r.id\n    time.sleep(0.05)\n```",
+      "back": "The more often you poll, the smaller the share of queries that find anything new, so overhead grows. Consumers should be notified of new events instead.",
+      "keyIdeaId": "ddia-1e.11.k1",
+      "tags": [
+        "stream-processing",
+        "messaging"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c4",
+      "type": "basic",
+      "front": "What two questions best distinguish one messaging system from another?",
+      "back": "What happens when producers send faster than consumers can process? And what happens to messages when nodes crash or go offline?",
+      "keyIdeaId": "ddia-1e.11.k2",
+      "tags": [
+        "messaging"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c5",
+      "type": "cloze",
+      "front": "When a consumer can't keep up, a system can drop messages, buffer them, or apply {{c1::backpressure}}, blocking the producer until there is room.",
+      "back": "Unix pipes and TCP do this with a small fixed buffer.",
+      "keyIdeaId": "ddia-1e.11.k2",
+      "tags": [
+        "messaging",
+        "backpressure",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c6",
+      "type": "compare",
+      "front": "Losing messages vs delivering reliably: which matters more for periodic sensor readings, and which for counting purchases?",
+      "back": "An occasional lost sensor reading is usually fine because a fresh one follows soon (though many silent drops can corrupt metrics unnoticed). Counting needs reliable delivery: every lost message is a wrong count.",
+      "keyIdeaId": "ddia-1e.11.k2",
+      "tags": [
+        "messaging",
+        "durability"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c7",
+      "type": "compare",
+      "front": "Direct messaging (UDP multicast, webhooks) vs a message broker: which do you want when consumers may be offline for a while, and why?",
+      "back": "A broker. Direct messaging assumes both sides are online; an offline consumer misses messages, and a producer that crashes loses its retry buffer. A broker holds messages until consumers come back.",
+      "keyIdeaId": "ddia-1e.11.k3",
+      "tags": [
+        "messaging",
+        "message-brokers",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c8",
+      "type": "cloze",
+      "front": "A producer sending to a broker normally waits only for {{c1::the broker to confirm it has buffered the message}}, not for any consumer to process it.",
+      "back": "Consumers are asynchronous: delivery usually follows quickly, but can be much later if a backlog builds.",
+      "keyIdeaId": "ddia-1e.11.k3",
+      "tags": [
+        "message-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c9",
+      "type": "basic",
+      "front": "How is a traditional message broker different from a database, apart from the API?",
+      "back": "It deletes messages once delivered, so it isn't for long-term storage, and it assumes short queues. Instead of arbitrary queries, it notifies clients when new data arrives.",
+      "keyIdeaId": "ddia-1e.11.k4",
+      "tags": [
+        "message-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c10",
+      "type": "compare",
+      "front": "Load balancing vs fan-out: which consumer pattern do you use to add workers for expensive messages, and which to let several independent systems each see every message?",
+      "back": "Load balancing gives each message to one consumer in the group, so more consumers means more throughput. Fan-out gives every message to every consumer, like several batch jobs reading one file. The two can be combined with consumer groups.",
+      "keyIdeaId": "ddia-1e.11.k4",
+      "tags": [
+        "message-brokers",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c11",
+      "type": "basic",
+      "front": "Why does a broker that both load balances and redelivers unacknowledged messages end up delivering messages out of order?",
+      "back": "If one consumer crashes mid-message, the broker gives that message to another consumer that has already moved on to later ones. Avoiding it means a separate queue per consumer.",
+      "keyIdeaId": "ddia-1e.11.k4",
+      "tags": [
+        "message-brokers",
+        "ordering"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c12",
+      "type": "cloze",
+      "front": "A log-based broker partitions each topic across machines, so messages are totally ordered {{c1::within a partition}} but not across partitions.",
+      "back": "Partitioning is how it scales past one disk's throughput; replication gives fault tolerance.",
+      "keyIdeaId": "ddia-1e.11.k5",
+      "tags": [
+        "log-based-brokers",
+        "partitioning",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c13",
+      "type": "basic",
+      "front": "How does a log-based broker share a topic's work among consumers in a group?",
+      "back": "It assigns whole partitions to consumers, and each reads its partitions sequentially. So the number of useful consumers is capped at the number of partitions.",
+      "keyIdeaId": "ddia-1e.11.k5",
+      "tags": [
+        "log-based-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c14",
+      "type": "cloze",
+      "front": "In a log partition, one message that is slow to process holds up every message after it, a form of {{c1::head-of-line blocking}}.",
+      "back": "Traditional brokers avoid this by handing out individual messages, at the cost of ordering.",
+      "keyIdeaId": "ddia-1e.11.k5",
+      "tags": [
+        "log-based-brokers",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c15",
+      "type": "compare",
+      "front": "AMQP/JMS-style broker vs log-based broker for an image-resizing task queue where each job takes seconds and order doesn't matter: which, and why?",
+      "back": "AMQP/JMS-style. It parallelizes per message, so slow jobs don't block others. A log shines when messages are cheap to process, throughput is high and order matters.",
+      "keyIdeaId": "ddia-1e.11.k5",
+      "tags": [
+        "message-brokers",
+        "log-based-brokers"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c16",
+      "type": "basic",
+      "front": "Why don't log-based brokers need to track an acknowledgment for every message?",
+      "back": "Consumers read a partition in order, so a single offset says everything: all messages below it are done, all above it aren't. The broker only records offsets periodically, which keeps throughput high.",
+      "keyIdeaId": "ddia-1e.11.k6",
+      "tags": [
+        "log-based-brokers",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c17",
+      "type": "code",
+      "front": "A consumer runs this loop and crashes just before line 5 on some batch. What happens when another consumer takes over the partition?\n\n```python\nwhile True:\n    batch = log.read(partition, offset, max=100)\n    for msg in batch:\n        apply(msg)\n    offset = commit_offset(batch[-1].offset + 1)\n```",
+      "back": "It resumes from the last committed offset, so the messages already applied in that batch are processed a second time. Unless `apply` is idempotent, their effects happen twice.",
+      "keyIdeaId": "ddia-1e.11.k6",
+      "tags": [
+        "log-based-brokers",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c18",
+      "type": "basic",
+      "front": "A log-based broker deletes old segments to free disk. What happens to a consumer that falls far behind, and why is this rarely a crisis?",
+      "back": "If its offset points into a deleted segment, it misses those messages. But the on-disk buffer typically holds days or weeks of messages, so you can alert on consumer lag and fix it in time.",
+      "keyIdeaId": "ddia-1e.11.k7",
+      "tags": [
+        "log-based-brokers",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c19",
+      "type": "basic",
+      "front": "Why does a log-based broker's throughput stay roughly constant regardless of how much history it keeps?",
+      "back": "It writes every message to disk anyway. Brokers that keep messages in memory and spill to disk only when queues grow are fast with short queues and slow down sharply with long ones.",
+      "keyIdeaId": "ddia-1e.11.k7",
+      "tags": [
+        "log-based-brokers",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c20",
+      "type": "basic",
+      "front": "Why is it relatively safe to point an experimental consumer at a production log?",
+      "back": "Reading doesn't change the log, and a consumer that falls behind or crashes affects only itself; all it leaves behind is an offset. With a traditional broker, an abandoned queue keeps piling up messages and eating memory.",
+      "keyIdeaId": "ddia-1e.11.k7",
+      "tags": [
+        "log-based-brokers",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c21",
+      "type": "basic",
+      "front": "You fixed a bug in a stream consumer and want to recompute yesterday's output. How does a log-based broker make this easy?",
+      "back": "Start a copy of the consumer at yesterday's offsets, writing to a separate output. Consuming is read-only, so you can repeat this as often as you like, just like rerunning a batch job.",
+      "keyIdeaId": "ddia-1e.11.k7",
+      "tags": [
+        "log-based-brokers",
+        "replay"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c22",
+      "type": "code",
+      "front": "Two requests run this concurrently for the same item, one setting price 10 and one 12. Name two ways the systems can end up disagreeing.\n\n```python\ndef update_price(item_id, price):\n    db.update(item_id, price=price)\n    search.index(item_id, price=price)\n```",
+      "back": "The writes can interleave so the database ends with 12 and the index with 10, silently. Or one write succeeds and the other fails. Both are dual-write problems.",
+      "keyIdeaId": "ddia-1e.11.k8",
+      "tags": [
+        "dual-writes",
+        "derived-data",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c23",
+      "type": "basic",
+      "front": "How does change data capture prevent the dual-write race between a database and a search index?",
+      "back": "The application writes only to the database. Its changes are extracted in commit order and applied to the index in that same order, so the database acts as the leader and the index as a follower.",
+      "keyIdeaId": "ddia-1e.11.k8",
+      "tags": [
+        "change-data-capture",
+        "derived-data",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c24",
+      "type": "compare",
+      "front": "Database triggers vs parsing the replication log: which is the sturdier way to implement change data capture, and what's the catch?",
+      "back": "Parsing the replication log. Triggers that copy changes into a changelog table tend to be fragile and slow. Log parsing has its own challenges, such as handling schema changes.",
+      "keyIdeaId": "ddia-1e.11.k8",
+      "tags": [
+        "change-data-capture"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c25",
+      "type": "basic",
+      "front": "Change data capture is usually asynchronous. What do you gain and what do you inherit?",
+      "back": "A slow consumer barely affects the source database. But derived systems lag behind it, with all the usual replication-lag problems.",
+      "keyIdeaId": "ddia-1e.11.k8",
+      "tags": [
+        "change-data-capture",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c26",
+      "type": "basic",
+      "front": "You start a new search index fed by CDC, but the change log only covers the last week. What else do you need?",
+      "back": "A consistent snapshot of the database tied to a known log offset. Load the snapshot, then apply changes from that offset; otherwise you'd miss items not changed recently.",
+      "keyIdeaId": "ddia-1e.11.k9",
+      "tags": [
+        "change-data-capture",
+        "snapshots"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c27",
+      "type": "cloze",
+      "front": "With {{c1::log compaction}}, the broker keeps only the latest message for each key, so a new consumer reading from offset 0 gets a full copy of the database.",
+      "back": "Disk use depends on the current data, not the number of writes ever made. A null value acts as a tombstone and removes the key.",
+      "keyIdeaId": "ddia-1e.11.k9",
+      "tags": [
+        "log-compaction",
+        "change-data-capture",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c28",
+      "type": "compare",
+      "front": "Change data capture vs event sourcing: at what level is the log of changes captured in each?",
+      "back": "CDC extracts low-level row changes from a database the application updates normally, without the application knowing. Event sourcing has the application write immutable, application-level events, and updates or deletes are discouraged.",
+      "keyIdeaId": "ddia-1e.11.k10",
+      "tags": [
+        "event-sourcing",
+        "change-data-capture",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c29",
+      "type": "basic",
+      "front": "Why record \"customer cancelled subscription\" as an event instead of deleting a subscriptions row and inserting a churn-reason row?",
+      "back": "The event states the user's intent without assuming how the data will be used. A later feature, such as a win-back offer, can just react to the same event.",
+      "keyIdeaId": "ddia-1e.11.k10",
+      "tags": [
+        "event-sourcing",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c30",
+      "type": "code",
+      "front": "This rebuilds an account's state from its event log. What's wrong with it?\n\n```python\ndef apply(state, event):\n    if event.type == 'deposit':\n        state.balance += event.amount\n        state.updated = datetime.now()\n    return state\n\nstate = reduce(apply, events, Account())\n```",
+      "back": "Deriving state must be deterministic so replaying the log gives the same result. Reading the clock means every replay differs; use the timestamp stored in the event.",
+      "keyIdeaId": "ddia-1e.11.k10",
+      "tags": [
+        "event-sourcing",
+        "determinism"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c31",
+      "type": "basic",
+      "front": "Why can't an event-sourced log be compacted the way a CDC log can?",
+      "back": "A CDC event holds the full new row, so the latest one per key is enough. Event-sourced events describe actions, so later events don't replace earlier ones and you need the whole history. Snapshots of derived state only speed up reads and recovery.",
+      "keyIdeaId": "ddia-1e.11.k10",
+      "tags": [
+        "event-sourcing",
+        "log-compaction"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c32",
+      "type": "basic",
+      "front": "In event sourcing, where must you check that a seat isn't already booked, and why there?",
+      "back": "Before the request becomes an event, for example in a serializable transaction that validates and publishes atomically. Once an event is in the log, consumers can't reject it. Alternatively, split it into a tentative event and a later confirmation.",
+      "keyIdeaId": "ddia-1e.11.k10",
+      "tags": [
+        "event-sourcing",
+        "validation",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c33",
+      "type": "cloze",
+      "front": "If the change stream is what you get by differentiating state over time, then current state is what you get by {{c1::integrating the event stream over time}}.",
+      "back": "A mutable database and an append-only log are two sides of the same thing; the database can be seen as a cache of the latest values in the log.",
+      "keyIdeaId": "ddia-1e.11.k11",
+      "tags": [
+        "event-sourcing",
+        "immutability"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c34",
+      "type": "basic",
+      "front": "How do accountants deal with an incorrect entry in a ledger, and why is that a good model for data systems?",
+      "back": "They add a compensating entry rather than erasing the old one, so the history stays auditable. Likewise an immutable log makes it easier to diagnose and recover when buggy code writes bad data.",
+      "keyIdeaId": "ddia-1e.11.k11",
+      "tags": [
+        "immutability",
+        "auditability"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c35",
+      "type": "basic",
+      "front": "A traveler adds a hotel to their shortlist and later removes it. What does an event log keep that a mutable shortlist table loses?",
+      "back": "That they considered it at all. The two events cancel out for the current state but are useful for analytics, while the table just shows the final state.",
+      "keyIdeaId": "ddia-1e.11.k11",
+      "tags": [
+        "immutability",
+        "event-sourcing"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c36",
+      "type": "cloze",
+      "front": "Separating the form data is written in from the read-optimized forms it is queried in is called {{c1::command query responsibility segregation (CQRS)}}.",
+      "back": "It drops the old habit of storing data in exactly the shape you will query it.",
+      "keyIdeaId": "ddia-1e.11.k12",
+      "tags": [
+        "cqrs",
+        "event-sourcing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c37",
+      "type": "basic",
+      "front": "A new feature needs your existing data in a different shape. How does an event log let you avoid a risky schema migration?",
+      "back": "Build a new read view from the log and run it beside the existing ones. When the old view is no longer needed, shut it down.",
+      "keyIdeaId": "ddia-1e.11.k12",
+      "tags": [
+        "cqrs",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c38",
+      "type": "basic",
+      "front": "Why does the normalization vs denormalization debate matter less when views are derived from an event log?",
+      "back": "You can denormalize the read views freely, because the process that derives them from the log keeps the duplicates consistent. Precomputed home timelines are an example.",
+      "keyIdeaId": "ddia-1e.11.k12",
+      "tags": [
+        "cqrs",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c39",
+      "type": "basic",
+      "front": "A user appends an event, then reads a view derived from the log and doesn't see their change. Why, and what are the fixes?",
+      "back": "Log consumers update views asynchronously. Fixes: update the view in the same transaction as the append (same store, or a distributed transaction), or use total order broadcast to get linearizable reads.",
+      "keyIdeaId": "ddia-1e.11.k13",
+      "tags": [
+        "event-sourcing",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c40",
+      "type": "basic",
+      "front": "How can event sourcing remove the need for a multi-object transaction?",
+      "back": "Make one event a self-contained description of the user action, so the action is a single append, and a single append is atomic. If log and state are partitioned alike, a single-threaded consumer per partition needs no write concurrency control.",
+      "keyIdeaId": "ddia-1e.11.k13",
+      "tags": [
+        "event-sourcing",
+        "transactions"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c41",
+      "type": "basic",
+      "front": "When does keeping an immutable history of every change become impractical?",
+      "back": "When a small dataset is updated and deleted at a high rate: history grows huge, fragmentation sets in, and compaction and garbage collection become critical. Mostly-append workloads are easy.",
+      "keyIdeaId": "ddia-1e.11.k14",
+      "tags": [
+        "immutability",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c42",
+      "type": "basic",
+      "front": "A user closes their account and privacy law requires deleting their data. Why isn't appending a \"deleted\" event enough, and why is real deletion hard?",
+      "back": "You need history rewritten as if the data was never written. But copies linger in storage engines, filesystems, SSDs and deliberately immutable backups, so deletion mostly makes data harder to retrieve.",
+      "keyIdeaId": "ddia-1e.11.k14",
+      "tags": [
+        "immutability",
+        "privacy"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c43",
+      "type": "cloze",
+      "front": "In {{c1::complex event processing}}, the queries persist while events stream past, reversing how a database treats queries and data.",
+      "back": "When a pattern of events matches, the engine emits a complex event describing the match.",
+      "keyIdeaId": "ddia-1e.11.k15",
+      "tags": [
+        "stream-processing",
+        "cep",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c44",
+      "type": "cloze",
+      "front": "Approximate algorithms such as HyperLogLog in stream analytics are {{c1::a memory optimization}}, not something stream processing requires.",
+      "back": "Nothing makes stream processing inherently inexact.",
+      "keyIdeaId": "ddia-1e.11.k15",
+      "tags": [
+        "stream-processing",
+        "stream-analytics"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c45",
+      "type": "basic",
+      "front": "How is maintaining a materialized view from a stream different from computing a 5-minute rolling average?",
+      "back": "The view may need every event ever, not just recent ones, a window reaching back to the beginning of time (minus what compaction drops). That clashes with frameworks built for short windows.",
+      "keyIdeaId": "ddia-1e.11.k15",
+      "tags": [
+        "stream-processing",
+        "materialized-views"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c46",
+      "type": "basic",
+      "front": "Users want an alert when a new listing matches their saved search. How is this different from normal search?",
+      "back": "Normal search indexes documents and runs queries against them. Here the queries are stored and each new document is matched against them; indexing the queries keeps that fast with many saved searches.",
+      "keyIdeaId": "ddia-1e.11.k15",
+      "tags": [
+        "stream-processing",
+        "search-indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c47",
+      "type": "cloze",
+      "front": "The time interval over which a stream processor aggregates events, such as \"queries per second over the last 5 minutes\", is called a {{c1::window}}.",
+      "back": "Aggregating over a few minutes smooths out second-to-second noise while still showing changes quickly.",
+      "keyIdeaId": "ddia-1e.11.k16",
+      "tags": [
+        "windows",
+        "stream-analytics",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c48",
+      "type": "code",
+      "front": "This counts requests per minute. After the processor is redeployed and catches up on a backlog, the graph shows a huge spike. Why?\n\n```python\ndef on_event(event):\n    minute = int(time.time()) // 60\n    counts[minute] += 1\n```",
+      "back": "It windows by processing time, the processor's own clock, so the backlog lands in the minute it was processed. Using `event.timestamp` (event time) shows the steady real rate.",
+      "keyIdeaId": "ddia-1e.11.k16",
+      "tags": [
+        "event-time",
+        "windows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c49",
+      "type": "basic",
+      "front": "When windowing by event time, why can't you be sure a window is finished?",
+      "back": "Some events for it may still be delayed somewhere, buffered on another machine or held up by a network problem. Timing out after a quiet period is a guess.",
+      "keyIdeaId": "ddia-1e.11.k16",
+      "tags": [
+        "event-time",
+        "windows"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c50",
+      "type": "compare",
+      "front": "Ignoring straggler events vs publishing corrections: what does each cost?",
+      "back": "Ignoring them is simple but loses data; track the drop count and alert if it grows. Corrections keep results accurate but mean emitting updated values and possibly retracting earlier output.",
+      "keyIdeaId": "ddia-1e.11.k16",
+      "tags": [
+        "event-time",
+        "windows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c51",
+      "type": "code",
+      "front": "A phone buffers events offline and its clock may be wrong. What does `offset` estimate, and what does it assume?\n\n```python\noffset = event.server_received_at - event.device_sent_at\ntrue_time = event.device_occurred_at + offset\n```",
+      "back": "How far the phone's clock is off from the server's, used to correct when the event really happened. It assumes network delay is small compared with the accuracy needed and that the device's clock offset didn't change between the event and sending.",
+      "keyIdeaId": "ddia-1e.11.k16",
+      "tags": [
+        "event-time",
+        "clocks"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c52",
+      "type": "code",
+      "front": "Which kind of window does this compute?\n\n```python\ndef window_key(event):\n    ts = event.timestamp\n    return ts - (ts % 60)\n```",
+      "back": "A one-minute tumbling window: fixed length, no overlap, each event in exactly one window. Aggregating several adjacent ones gives a hopping window.",
+      "keyIdeaId": "ddia-1e.11.k17",
+      "tags": [
+        "windows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c53",
+      "type": "compare",
+      "front": "Hopping vs sliding window: two events happen 4 minutes apart but straddle a boundary. Which 5-minute window always puts them together, and why?",
+      "back": "The sliding window, which includes all events within 5 minutes of each other regardless of the clock. Hopping windows have fixed boundaries, even though they overlap for smoothing.",
+      "keyIdeaId": "ddia-1e.11.k17",
+      "tags": [
+        "windows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c54",
+      "type": "cloze",
+      "front": "A {{c1::session window}} groups one user's events that happen close together and closes once the user has been inactive for a while.",
+      "back": "It has no fixed length, unlike tumbling, hopping and sliding windows. It is the streaming form of sessionization.",
+      "keyIdeaId": "ddia-1e.11.k17",
+      "tags": [
+        "windows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c55",
+      "type": "basic",
+      "front": "To compute click-through rate, why join search events with click events instead of putting the search details into each click?",
+      "back": "Clicks alone tell you nothing about searches where nobody clicked. A stream-stream join keeps recent searches by session ID, matches clicks within a window, and emits a no-click result when a search expires.",
+      "keyIdeaId": "ddia-1e.11.k18",
+      "tags": [
+        "stream-joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c56",
+      "type": "code",
+      "front": "This stream processor enriches events with user profiles. Why consume both streams instead of querying the user database?\n\n```python\nprofiles = {}\ndef on_profile_change(change):\n    profiles[change.user_id] = change.row\ndef on_activity(event):\n    emit(event, profiles.get(event.user_id))\n```",
+      "back": "Remote queries per event are slow and can overload the database. A local copy kept current from the profile changelog (CDC) makes this a stream-table join without network round trips.",
+      "keyIdeaId": "ddia-1e.11.k18",
+      "tags": [
+        "stream-joins",
+        "change-data-capture",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c57",
+      "type": "basic",
+      "front": "What does a table-table join in a stream processor produce, and what state must it keep for home timelines?",
+      "back": "A continuously maintained materialized view of joining the two tables. For timelines it keeps each user's followers, so a new post goes into every follower's timeline and follow or unfollow events add or remove posts.",
+      "keyIdeaId": "ddia-1e.11.k18",
+      "tags": [
+        "stream-joins",
+        "materialized-views",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c58",
+      "type": "basic",
+      "front": "A user updates their profile around the same time as some activity events. Which events get the old profile in a stream-table join?",
+      "back": "Whichever were processed before the update, and since there is no ordering across streams, that can differ between runs. The join is nondeterministic.",
+      "keyIdeaId": "ddia-1e.11.k19",
+      "tags": [
+        "stream-joins",
+        "determinism"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c59",
+      "type": "basic",
+      "front": "When reprocessing historical orders, how do you make sure each is joined with the exchange rate in effect at the time, not today's, and what does it cost?",
+      "back": "Give each version of the rate its own ID and record that ID on the order (the slowly changing dimension approach). The join becomes deterministic, but every version must be kept, so the rate table's log can't be compacted.",
+      "keyIdeaId": "ddia-1e.11.k19",
+      "tags": [
+        "stream-joins",
+        "determinism",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c60",
+      "type": "cloze",
+      "front": "Restarting failed work so the output looks as if each record was processed once is called exactly-once semantics, though {{c1::effectively-once}} would be the more accurate name.",
+      "back": "Records may really be processed more than once; only the visible effect is single.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "fault-tolerance",
+        "exactly-once",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c61",
+      "type": "compare",
+      "front": "Microbatching vs checkpointing: how do they differ for windowing?",
+      "back": "Microbatching (Spark Streaming) splits the stream into roughly one-second batches, which implicitly gives a processing-time tumbling window of that size. Checkpointing (Flink) snapshots state at barriers in the stream without forcing any window size.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "fault-tolerance",
+        "exactly-once",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c62",
+      "type": "cloze",
+      "front": "The microbatch size balances scheduling and coordination overhead for small batches against {{c1::a longer delay before results appear}} for large ones.",
+      "back": "In practice it lands around a second.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "fault-tolerance",
+        "exactly-once"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c63",
+      "type": "basic",
+      "front": "A stream job with checkpointing sends emails. After a crash it restarts from the last checkpoint. What breaks?",
+      "back": "The framework can discard its own output since the checkpoint, but not emails already sent, so they go out twice. Effects leaving the framework need atomic commit or idempotence.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "fault-tolerance",
+        "exactly-once"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c64",
+      "type": "basic",
+      "front": "To get exactly-once with atomic commit, what must succeed or fail together for each processed input?",
+      "back": "All its effects: messages sent downstream or externally, database writes, operator state changes, and the acknowledgment or offset advance for the input. Doing this inside the framework, without spanning other technologies like XA, keeps it efficient.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "fault-tolerance",
+        "atomic-commit"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c65",
+      "type": "compare",
+      "front": "Setting a key to a value vs incrementing a counter: which is idempotent, and why does it matter for stream retries?",
+      "back": "Setting a key is idempotent: writing the same value twice changes nothing. Incrementing isn't, so a replayed message counts twice. Retries are only safe for idempotent effects.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "idempotence",
+        "fault-tolerance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c66",
+      "type": "code",
+      "front": "How does this make a non-idempotent update safe to replay, and what must be true for it to work?\n\n```sql\nUPDATE totals\nSET amount = amount + :delta, last_offset = :offset\nWHERE key = :key AND last_offset < :offset;\n```",
+      "back": "Storing the offset of the message that last changed the row lets a replayed message be skipped. It requires that a restart replays identical messages in identical order (a log does this), deterministic processing, and no other writer on the row, with fencing during failover.",
+      "keyIdeaId": "ddia-1e.11.k20",
+      "tags": [
+        "idempotence",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.11.c67",
+      "type": "compare",
+      "front": "Remote replicated state store vs local state with periodic replication: which suits a stream operator handling every event, and why?",
+      "back": "Local state, because querying a remote store per message is slow. Replicate it via snapshots to durable storage (Flink) or a log-compacted changelog topic (Samza, Kafka Streams). The best choice still depends on relative network and disk performance.",
+      "keyIdeaId": "ddia-1e.11.k21",
+      "tags": [
+        "fault-tolerance",
+        "state"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.11.q1",
+      "type": "mcq",
+      "question": "Which workload fits a log-based broker better than an AMQP/JMS-style broker?",
+      "options": [
+        "A task queue of slow, independent jobs",
+        "High-volume, cheap-to-process events where order per key matters",
+        "Jobs where you want to add workers one message at a time",
+        "Messages that should disappear once processed"
+      ],
+      "answer": "High-volume, cheap-to-process events where order per key matters",
+      "explanation": "Logs preserve order within a partition and achieve high throughput with offset-based tracking. Slow independent jobs suffer from head-of-line blocking in a log and are better served by per-message load balancing."
+    },
+    {
+      "id": "ddia-1e.11.q2",
+      "type": "short",
+      "question": "Explain why writing to a database and then to a search index from application code can leave them permanently inconsistent, and how change data capture avoids it.",
+      "answer": "Concurrent requests can reach the two systems in different orders, so each ends with a different last value, and one write can fail while the other succeeds. CDC has the application write only to the database and applies its committed changes to the index in the same order, making the index a follower.",
+      "explanation": "There is no single leader ordering writes across both systems with dual writes; CDC supplies one."
+    },
+    {
+      "id": "ddia-1e.11.q3",
+      "type": "mcq",
+      "question": "A new service needs a full copy of a database's current contents from a Kafka topic. What makes that possible without taking a fresh snapshot?",
+      "options": [
+        "Partitioning the topic",
+        "Log compaction keyed by primary key",
+        "Consumer groups",
+        "Microbatching"
+      ],
+      "answer": "Log compaction keyed by primary key",
+      "explanation": "Compaction keeps the latest value for every key, so reading from offset 0 yields the whole current dataset. Without it, old segments are deleted and you need a snapshot tied to an offset."
+    },
+    {
+      "id": "ddia-1e.11.q4",
+      "type": "short",
+      "question": "Why can't a consumer of an event-sourced log reject an event, and where does validation happen instead?",
+      "answer": "By the time it sees the event, the event is already an immutable fact in the log that other consumers may have acted on. Validation happens before: the command is checked synchronously, for example in a serializable transaction that also publishes the event, or the action is split into a tentative event and a later confirmation.",
+      "explanation": "This is the command/event distinction: a command can fail, an event cannot."
+    },
+    {
+      "id": "ddia-1e.11.q5",
+      "type": "mcq",
+      "question": "A dashboard shows requests per minute computed from the processor's clock. What happens after the processor is down for five minutes and catches up?",
+      "options": [
+        "Nothing; the counts are correct",
+        "A dip followed by a false spike",
+        "The missing minutes are filled in correctly",
+        "The processor rejects the backlog"
+      ],
+      "answer": "A dip followed by a false spike",
+      "explanation": "With processing-time windows, the outage shows as zero and the backlog lands in the minute it's processed. Event-time windows would show the real steady rate."
+    },
+    {
+      "id": "ddia-1e.11.q6",
+      "type": "short",
+      "question": "What do stream-stream, stream-table and table-table joins have in common, and why does event order make them tricky?",
+      "answer": "Each keeps state built from one input (recent events, a table copy, a follower list) and queries it when events arrive on the other input. Since there's no ordering guarantee across streams, whether an event is joined with the state before or after a concurrent change can vary, making the join nondeterministic.",
+      "explanation": "Versioned records (slowly changing dimensions) make it deterministic at the cost of log compaction."
+    },
+    {
+      "id": "ddia-1e.11.q7",
+      "type": "mcq",
+      "question": "A stream job uses checkpointing and writes results to an external database. Which addition is needed for each input to affect the database only once?",
+      "options": [
+        "Smaller checkpoints",
+        "More partitions",
+        "Idempotent writes or an atomic commit of output and offsets",
+        "Processing-time windows"
+      ],
+      "answer": "Idempotent writes or an atomic commit of output and offsets",
+      "explanation": "Checkpointing only lets the framework discard its own output. External side effects repeat on restart unless they are idempotent or committed atomically with state and offsets."
+    },
+    {
+      "id": "ddia-1e.11.q8",
+      "type": "short",
+      "question": "Give two benefits of treating an immutable event log as the system of record and one limitation.",
+      "answer": "Benefits (any two): state can be rebuilt or audited; bugs that wrote bad data are easier to diagnose and recover from; the log keeps information current state loses; several read views can be derived and new ones added without migrations. Limitation (any one): high-churn data makes history huge; legal or privacy deletion requires rewriting history and is hard to do fully; views lag behind writes.",
+      "explanation": "The chapter presents mutable state and the log as two sides of the same data."
+    },
+    {
+      "id": "ddia-1e.11.q9",
+      "type": "short",
+      "question": "Why does making an update idempotent with a stored offset depend on using a log-based broker?",
+      "answer": "The trick skips messages whose offset was already applied, which only works if a restarted task sees identical messages, offsets and order. A log provides that; a broker that redelivers and reorders individual messages does not.",
+      "explanation": "It also needs deterministic processing and no concurrent writers to the same value."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, where does application code write the same change to two places (a database and a cache, index or queue)? What could make them diverge, and could change data capture replace that code?",
+    "Pick a metric or aggregation you compute from events. Is it windowed by event time or processing time? What would it show after a consumer outage and backlog, and how would you handle late events?",
+    "Think of a stream consumer or queue worker you own. If it crashed after doing its work but before acknowledging, what would happen on redelivery? How would you make its effects idempotent?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.11.t1",
+      "title": "Message broker styles",
+      "columns": [
+        "After a message is read",
+        "Ordering",
+        "Parallelism",
+        "Best for"
+      ],
+      "rows": [
+        {
+          "label": "AMQP/JMS-style broker",
+          "cells": [
+            "Deleted on acknowledgment",
+            "Can reorder on redelivery",
+            "Per message, any number of consumers",
+            "Task queues of slow, independent jobs"
+          ]
+        },
+        {
+          "label": "Log-based broker",
+          "cells": [
+            "Kept until its segment is deleted; can replay",
+            "Total order within a partition",
+            "Per partition, at most one consumer each",
+            "High-throughput, ordered event streams"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddia-1e.11.t2",
+      "title": "Stream joins",
+      "columns": [
+        "Inputs",
+        "State kept",
+        "Output"
+      ],
+      "rows": [
+        {
+          "label": "Stream-stream",
+          "cells": [
+            "Two event streams",
+            "Recent events from both, within a window",
+            "Matched (or unmatched) pairs"
+          ]
+        },
+        {
+          "label": "Stream-table",
+          "cells": [
+            "Event stream plus a table changelog",
+            "Local copy of the table",
+            "Enriched events"
+          ]
+        },
+        {
+          "label": "Table-table",
+          "cells": [
+            "Two table changelogs",
+            "Latest state of both tables",
+            "Changes to a materialized join view"
+          ]
+        }
+      ]
+    }
+  ]
+}

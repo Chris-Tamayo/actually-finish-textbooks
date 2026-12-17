@@ -1,0 +1,996 @@
+{
+  "chapterId": "10",
+  "weight": "core",
+  "summary": "A batch job reads a large, bounded input, runs for minutes or days, and writes output; what matters is throughput, not response time.\n\nThe design ideas come from Unix. Small tools that each do one job connect through one uniform interface (a stream of newline-separated text), programs read stdin and write stdout so the shell decides the wiring, and inputs are never modified, so you can rerun and inspect freely. Sorting, which spills to disk, scales past memory where an in-memory hash table would not.\n\nMapReduce carries this to thousands of machines over a distributed filesystem such as HDFS. Mappers pull a key and a value out of every record, the framework partitions and sorts by key (the shuffle), and reducers process all values for one key together. Because related data is brought to one place, joins and grouping become local: a sort-merge join copies the database into the filesystem instead of querying it per record. Hot keys skew the work and need special handling. When inputs are small, or already partitioned and sorted the same way, map-side joins skip the shuffle.\n\nThe useful outputs are usually new immutable datasets such as search indexes or key-value files that are bulk loaded, not writes into a live database. Immutable inputs and side-effect-free tasks give safe retries and let you fix a bug by rerunning the job.\n\nCompared with MPP databases, Hadoop accepts any data format and any code. MapReduce's eager disk writes and per-task retries suit clusters where low-priority tasks are often preempted. Dataflow engines such as Spark and Flink run a whole workflow as one job, avoid materializing intermediate state, and recover by recomputation, which needs deterministic operators. Pregel handles iterative graph algorithms, and declarative APIs let optimizers choose join strategies, so batch systems and MPP databases are converging.",
+  "preReadingQuestions": [
+    "Why can a chain of shell commands process a log file bigger than your machine's memory without running out of RAM?",
+    "If you need to join a billion click events with a user table, why is looking up each user in the production database the wrong approach?",
+    "A batch job wrote bad data because of a bug. Why is that easier to recover from than a bug in a service that writes to a database?",
+    "MapReduce writes everything to disk between stages. What environment made that a sensible design choice?",
+    "What does a framework need to know about your code in order to recover from a crash by recomputing lost data?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.10.k1",
+      "text": "Batch jobs process a bounded input with no user waiting, so they are judged by throughput rather than response time, and they finish once the whole input has been read."
+    },
+    {
+      "id": "ddia-1e.10.k2",
+      "text": "Unix tools compose because they share one uniform interface, keep program logic separate from input/output wiring, and treat inputs as immutable, which makes experimentation cheap."
+    },
+    {
+      "id": "ddia-1e.10.k3",
+      "text": "An in-memory hash table works when the set of distinct keys fits in memory; sorting with spill to disk keeps working beyond that because merging sorted runs uses sequential I/O."
+    },
+    {
+      "id": "ddia-1e.10.k4",
+      "text": "MapReduce has you write only a stateless mapper that emits key-value pairs and a reducer that sees all values for one key; the framework partitions, sorts and moves data between machines."
+    },
+    {
+      "id": "ddia-1e.10.k5",
+      "text": "A distributed filesystem such as HDFS pools the disks of ordinary shared-nothing machines into one filesystem, replicates blocks for fault tolerance, and lets the scheduler run tasks where the data already lives."
+    },
+    {
+      "id": "ddia-1e.10.k6",
+      "text": "Real batch work is a workflow of many chained jobs connected through filesystem directories, where a job may start only after the jobs producing its input have completed successfully."
+    },
+    {
+      "id": "ddia-1e.10.k7",
+      "text": "Batch joins copy all the data into the filesystem and bring matching records together by key, because querying a remote database per record is slow, overloads it, and makes the job nondeterministic."
+    },
+    {
+      "id": "ddia-1e.10.k8",
+      "text": "A hot key sends a disproportionate share of records to one reducer, and since a job is only done when its slowest task is, skew is handled by spreading the hot key over several reducers or aggregating in two stages."
+    },
+    {
+      "id": "ddia-1e.10.k9",
+      "text": "Map-side joins skip sorting and shuffling, but only work when you know the inputs' layout: one side small enough for memory, or both sides partitioned (and possibly sorted) the same way."
+    },
+    {
+      "id": "ddia-1e.10.k10",
+      "text": "Batch jobs should produce new immutable datasets, such as search indexes or key-value database files that are loaded in bulk, rather than writing record by record into a live database."
+    },
+    {
+      "id": "ddia-1e.10.k11",
+      "text": "Because inputs are never modified and failed tasks leave no visible output, tasks can be retried safely and a bug can be fixed by rolling back the code and rerunning the job."
+    },
+    {
+      "id": "ddia-1e.10.k12",
+      "text": "Unlike MPP databases, Hadoop stores data in any format and runs arbitrary code, so raw data can be collected first and interpreted later by whoever consumes it."
+    },
+    {
+      "id": "ddia-1e.10.k13",
+      "text": "MapReduce writes eagerly to disk and retries individual tasks because it was built for shared clusters where low-priority batch tasks are frequently preempted, not because hardware fails often."
+    },
+    {
+      "id": "ddia-1e.10.k14",
+      "text": "Materializing every intermediate result to the distributed filesystem makes jobs wait for stragglers, adds redundant map stages and replicates temporary data; dataflow engines run the whole workflow as one job to avoid this."
+    },
+    {
+      "id": "ddia-1e.10.k15",
+      "text": "Dataflow engines recover from lost intermediate state by recomputing it from tracked inputs, which only works cleanly if operators are deterministic."
+    },
+    {
+      "id": "ddia-1e.10.k16",
+      "text": "Iterative graph algorithms fit the Pregel model, where vertices keep state across rounds and exchange messages, but cross-machine messaging is costly enough that one machine often wins if the graph fits on it."
+    },
+    {
+      "id": "ddia-1e.10.k17",
+      "text": "Declarative high-level APIs let the framework pick join algorithms and use columnar and vectorized execution, so batch frameworks gain MPP-like speed while keeping the ability to run arbitrary code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Batch job (offline system)",
+      "definition": "A job that reads a fixed input, produces output, and runs without a user waiting on it."
+    },
+    {
+      "term": "Bounded input",
+      "definition": "Input of known, finite size, so the job can tell when it has read everything and finish."
+    },
+    {
+      "term": "Working set",
+      "definition": "The amount of data a job needs random access to in memory at once."
+    },
+    {
+      "term": "Distributed filesystem (HDFS)",
+      "definition": "A filesystem spread over the local disks of many machines, with a central NameNode tracking which machine holds which block."
+    },
+    {
+      "term": "Mapper / reducer",
+      "definition": "The two user callbacks in MapReduce: the mapper turns each input record into key-value pairs, the reducer processes all values that share a key."
+    },
+    {
+      "term": "Shuffle",
+      "definition": "Partitioning mapper output by reducer, sorting it, and copying each partition to its reducer."
+    },
+    {
+      "term": "Data locality",
+      "definition": "Running a task on a machine that already stores a copy of its input, so the input doesn't cross the network."
+    },
+    {
+      "term": "Workflow",
+      "definition": "A chain of batch jobs where each job's output directory is the next job's input."
+    },
+    {
+      "term": "Reduce-side vs map-side join",
+      "definition": "A reduce-side join does the matching in reducers after a full shuffle; a map-side join does it in mappers with no sort or shuffle, relying on known input layout."
+    },
+    {
+      "term": "Sort-merge join",
+      "definition": "A join where both inputs are keyed and sorted by the join key so matching records arrive next to each other at one reducer."
+    },
+    {
+      "term": "Secondary sort",
+      "definition": "Ordering the values for one key so the reducer sees them in a chosen order, for example the user record before that user's events."
+    },
+    {
+      "term": "Sessionization",
+      "definition": "Grouping all events from one user session together to reconstruct the sequence of actions."
+    },
+    {
+      "term": "Hot key (linchpin object)",
+      "definition": "A key with far more associated records than typical, such as a celebrity account."
+    },
+    {
+      "term": "Skew (hot spot)",
+      "definition": "Uneven distribution of work so one task processes far more records than the others."
+    },
+    {
+      "term": "Broadcast hash join",
+      "definition": "A map-side join where every mapper loads the whole small input into a hash table and streams its share of the large input past it."
+    },
+    {
+      "term": "Partitioned hash join (bucketed map join)",
+      "definition": "A broadcast-style hash join applied per partition when both inputs are partitioned by the same key, hash function and partition count."
+    },
+    {
+      "term": "Map-side merge join",
+      "definition": "A join in mappers that merges two inputs already partitioned and sorted by the same key."
+    },
+    {
+      "term": "Human fault tolerance",
+      "definition": "Recovering from a bad code change, for example by rerunning a job on unchanged inputs."
+    },
+    {
+      "term": "MPP database",
+      "definition": "A massively parallel processing database that runs analytic SQL queries across a cluster."
+    },
+    {
+      "term": "Data lake (schema-on-read)",
+      "definition": "Collecting raw data in its original form and leaving interpretation to whoever reads it."
+    },
+    {
+      "term": "Materialization",
+      "definition": "Writing a result out in full ahead of time, instead of producing it on request or passing it along incrementally."
+    },
+    {
+      "term": "Straggler",
+      "definition": "A task that takes much longer than the others in its stage, holding up everything that waits on the stage."
+    },
+    {
+      "term": "Dataflow engine",
+      "definition": "A batch engine such as Spark, Tez or Flink that runs a whole workflow as one job of flexibly connected operators."
+    },
+    {
+      "term": "Resilient distributed dataset (RDD)",
+      "definition": "Spark's abstraction that records how each piece of data was derived, so lost data can be recomputed."
+    },
+    {
+      "term": "Bulk synchronous parallel (Pregel)",
+      "definition": "A graph processing model where vertices process messages in rounds and every round's messages are delivered at the start of the next."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.10.c1",
+      "type": "compare",
+      "front": "Online service vs batch job: what is the main performance measure of each, and why do they differ?",
+      "back": "A service is judged by response time because a user is waiting. A batch job is judged by throughput (how fast it gets through an input of a given size) because nobody is waiting on it.",
+      "keyIdeaId": "ddia-1e.10.k1",
+      "tags": [
+        "batch-processing",
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c2",
+      "type": "cloze",
+      "front": "A batch job can finish because its input is {{c1::bounded}}: finite, with a size known in advance.",
+      "back": "A set of log files or a database snapshot is bounded. When the input never ends, you are in stream processing territory instead.",
+      "keyIdeaId": "ddia-1e.10.k1",
+      "tags": [
+        "batch-processing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c3",
+      "type": "basic",
+      "front": "What lets dozens of Unix tools written by different people be plugged together in any order?",
+      "back": "A uniform interface: every program reads and writes a file descriptor, a plain byte stream, and by convention treats it as newline-separated text records.",
+      "keyIdeaId": "ddia-1e.10.k2",
+      "tags": [
+        "unix-philosophy",
+        "composability"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c4",
+      "type": "basic",
+      "front": "Why does a program that only reads stdin and writes stdout compose better than one that opens its own files?",
+      "back": "The shell user decides where input comes from and output goes, so the same program can sit anywhere in a pipeline. Logic is separated from wiring, a form of loose coupling.",
+      "keyIdeaId": "ddia-1e.10.k2",
+      "tags": [
+        "unix-philosophy",
+        "composability"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c5",
+      "type": "basic",
+      "front": "Which habits of Unix pipelines make them good for experimentation?",
+      "back": "Inputs are left untouched so reruns are harmless, you can cut the pipeline at any stage to look at the output, and you can save a stage's output to a file to restart from there.",
+      "keyIdeaId": "ddia-1e.10.k2",
+      "tags": [
+        "unix-philosophy",
+        "debugging"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c6",
+      "type": "code",
+      "front": "This counts HTTP status codes in a log. Why must the first `sort` come before `uniq -c`?\n\n```bash\nawk '{print $9}' access.log |\n  sort |\n  uniq -c |\n  sort -rn |\n  head -n 3\n```",
+      "back": "`uniq` only collapses adjacent identical lines. Sorting puts every occurrence of a value next to each other, so `uniq -c` can count them without remembering anything else.",
+      "keyIdeaId": "ddia-1e.10.k3",
+      "tags": [
+        "unix-philosophy",
+        "sorting"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c7",
+      "type": "code",
+      "front": "When does this approach stop working, and what would you switch to?\n\n```python\nfrom collections import Counter\ncounts = Counter()\nfor line in open('events.log'):\n    counts[line.split()[2]] += 1\nprint(counts.most_common(5))\n```",
+      "back": "When the distinct keys and their counters no longer fit in memory; total log size doesn't matter, only the number of distinct keys. Sort-based counting spills sorted runs to disk and merges them, so it keeps working.",
+      "keyIdeaId": "ddia-1e.10.k3",
+      "tags": [
+        "sorting",
+        "memory",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c8",
+      "type": "compare",
+      "front": "In-memory hash aggregation vs external sort: which for counting events by user when there are far more distinct users than fit in RAM, and why?",
+      "back": "External sort. It sorts chunks in memory, writes them as segments and merges them with sequential disk access, the same trick as SSTables and LSM-trees, so memory never becomes the limit.",
+      "keyIdeaId": "ddia-1e.10.k3",
+      "tags": [
+        "sorting",
+        "memory"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c9",
+      "type": "basic",
+      "front": "In MapReduce, which steps do you write and which does the framework do?",
+      "back": "You write the mapper (extract key and value from each record) and the reducer (process all values for one key). The framework splits input into records, partitions and sorts by key, and moves data between machines.",
+      "keyIdeaId": "ddia-1e.10.k4",
+      "tags": [
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c10",
+      "type": "cloze",
+      "front": "Map tasks can run on any number of machines without coordinating because the mapper {{c1::keeps no state from one record to the next}}.",
+      "back": "Each record, and each input block, can be processed independently.",
+      "keyIdeaId": "ddia-1e.10.k4",
+      "tags": [
+        "mapreduce",
+        "partitioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c11",
+      "type": "cloze",
+      "front": "Partitioning mapper output by reducer, sorting it, and copying it to the reducers is called the {{c1::shuffle}}.",
+      "back": "Despite the name, nothing is random. Each mapper writes sorted files per reducer partition to local disk; reducers fetch theirs and merge them.",
+      "keyIdeaId": "ddia-1e.10.k4",
+      "tags": [
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c12",
+      "type": "cloze",
+      "front": "To make sure all pairs with the same key reach the same reducer, MapReduce chooses the reduce task from {{c1::a hash of the key}}.",
+      "back": "The number of reducers is set by the job author, independent of the number of map tasks, which follows the number of input blocks.",
+      "keyIdeaId": "ddia-1e.10.k4",
+      "tags": [
+        "mapreduce",
+        "partitioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c13",
+      "type": "code",
+      "front": "What does the framework do between these two functions, and what does the job output?\n\n```python\ndef map(line):\n    endpoint, status = parse(line)\n    if status >= 500:\n        yield endpoint, 1\n\ndef reduce(endpoint, ones):\n    yield endpoint, sum(ones)\n```",
+      "back": "It groups the emitted pairs by endpoint, sorting so each reducer call gets one endpoint with all its values. Output is a count of server errors per endpoint.",
+      "keyIdeaId": "ddia-1e.10.k4",
+      "tags": [
+        "mapreduce"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c14",
+      "type": "basic",
+      "front": "What does HDFS need from the machines it runs on, compared with a NAS or SAN?",
+      "back": "Just ordinary computers with local disks on a normal datacenter network. It is shared-nothing: a daemon on each machine serves its disks, and a central NameNode tracks where each block lives.",
+      "keyIdeaId": "ddia-1e.10.k5",
+      "tags": [
+        "distributed-filesystems",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c15",
+      "type": "cloze",
+      "front": "The MapReduce scheduler tries to run each map task on a machine that stores a replica of its input, which is called {{c1::putting the computation near the data}}.",
+      "back": "It saves copying input over the network. The framework copies the job's code to that machine instead.",
+      "keyIdeaId": "ddia-1e.10.k5",
+      "tags": [
+        "distributed-filesystems",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c16",
+      "type": "cloze",
+      "front": "Besides keeping full copies on several machines, a distributed filesystem can protect blocks with {{c1::erasure coding}}, which recovers lost data with less storage overhead.",
+      "back": "Reed-Solomon codes are an example. Either way, a dead disk or machine doesn't lose data.",
+      "keyIdeaId": "ddia-1e.10.k5",
+      "tags": [
+        "distributed-filesystems",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c17",
+      "type": "basic",
+      "front": "Hadoop has no built-in notion of a multi-job workflow. How are jobs chained, and what decides when the next one starts?",
+      "back": "By directory: one job writes to a directory the next reads from. A workflow scheduler (such as Airflow or Oozie) starts a job only after the jobs producing its input finished successfully, since partial output of a failed job is discarded.",
+      "keyIdeaId": "ddia-1e.10.k6",
+      "tags": [
+        "workflows",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c18",
+      "type": "basic",
+      "front": "Why can't one MapReduce job produce the top URLs by request count?",
+      "back": "Counting needs one sort by URL and ranking needs a second sort by count. Each job has one sort phase, so you chain a second job.",
+      "keyIdeaId": "ddia-1e.10.k6",
+      "tags": [
+        "workflows",
+        "mapreduce"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c19",
+      "type": "code",
+      "front": "This mapper enriches each click event with the user's country. Why is it a bad batch design?\n\n```python\ndef map(event):\n    user = users_db.query(\n        'SELECT country FROM users WHERE id = %s',\n        event.user_id)\n    yield user.country, event.url\n```",
+      "back": "One network round trip per record caps throughput, many parallel tasks can overwhelm the database, and the result depends on whatever the live database holds at that moment, so reruns aren't reproducible. Copy the user table into the filesystem and join there.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "joins",
+        "batch-processing"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c20",
+      "type": "basic",
+      "front": "In a reduce-side join of events with user profiles, what do the mappers emit?",
+      "back": "Both sets of mappers use the user ID as the key: one emits events as values, the other emits the profile fields needed. The shuffle then puts a user's profile and events in the same reducer call.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "joins",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c21",
+      "type": "code",
+      "front": "This reducer joins a user record with that user's events. What must the framework guarantee for it to be correct?\n\n```python\ndef reduce(user_id, values):\n    it = iter(values)\n    profile = next(it)\n    for event in it:\n        yield event.url, profile.age\n```",
+      "back": "A secondary sort: within each key, the profile record must arrive first, followed by the events. Then the reducer only holds one profile in memory and never calls the network.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "joins",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c22",
+      "type": "cloze",
+      "front": "A join where both inputs are sorted by the join key and the reducer walks through them together is a {{c1::sort-merge join}}.",
+      "back": "The shuffle sorts each side by the key, and the reducer walks the two sorted lists together.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c23",
+      "type": "basic",
+      "front": "In what sense do mappers \"send messages\" to reducers?",
+      "back": "The key acts like a destination address: every value emitted with the same key is delivered to the same reducer call. This separates network communication from application logic, and the framework retries failed tasks without the code noticing.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "mapreduce",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c24",
+      "type": "basic",
+      "front": "How would you reconstruct each user's sequence of actions when their events are scattered across many web servers' logs?",
+      "back": "Use the session cookie or user ID as the grouping key, so the shuffle brings one user's events to one reducer. This is sessionization, used for things like A/B test analysis.",
+      "keyIdeaId": "ddia-1e.10.k7",
+      "tags": [
+        "grouping",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c25",
+      "type": "basic",
+      "front": "You group replies by the account they reply to. One celebrity account has millions of replies. Why does the whole workflow slow down?",
+      "back": "All of that key's records go to one reducer, which takes far longer than the others. A job only finishes when its slowest task does, and downstream jobs wait for it.",
+      "keyIdeaId": "ddia-1e.10.k8",
+      "tags": [
+        "skew",
+        "hot-keys",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c26",
+      "type": "basic",
+      "front": "How can a join spread a known hot key across several reducers?",
+      "back": "Find the hot keys (by sampling, or by declaring them), send that key's records to one of several reducers at random, and replicate the other side's matching records to all of those reducers.",
+      "keyIdeaId": "ddia-1e.10.k8",
+      "tags": [
+        "skew",
+        "hot-keys",
+        "joins"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c27",
+      "type": "cloze",
+      "front": "To aggregate a hot key, a first stage sends its records to {{c1::random reducers that each produce a partial aggregate}}, and a second stage combines the partials.",
+      "back": "Each reducer does a share of the work and outputs a compact value; the second job merges them into one value per key.",
+      "keyIdeaId": "ddia-1e.10.k8",
+      "tags": [
+        "skew",
+        "hot-keys",
+        "grouping"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c28",
+      "type": "compare",
+      "front": "Reduce-side vs map-side join: which do you use when you know nothing about how the inputs are laid out, and what does it cost?",
+      "back": "Reduce-side. It works on any input because the mappers prepare the data, but sorting, copying to reducers and merging can write data to disk several times.",
+      "keyIdeaId": "ddia-1e.10.k9",
+      "tags": [
+        "joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c29",
+      "type": "code",
+      "front": "Which join algorithm is this mapper doing, and what assumption does it rely on?\n\n```python\ncountries = {}\nfor row in read_all('/data/country_codes'):\n    countries[row.code] = row.name\n\ndef map(event):\n    yield event.id, countries.get(event.country_code)\n```",
+      "back": "A broadcast hash join. The small input (country codes) must fit in each mapper's memory; every mapper loads all of it and scans its own block of the large input.",
+      "keyIdeaId": "ddia-1e.10.k9",
+      "tags": [
+        "joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c30",
+      "type": "compare",
+      "front": "Broadcast hash join vs partitioned hash join: which when neither input fits in one mapper's memory but both are partitioned by user ID into 64 buckets with the same hash?",
+      "back": "Partitioned. Mapper k loads only bucket k of one side into a hash table and scans bucket k of the other, since matching records are guaranteed to share a bucket.",
+      "keyIdeaId": "ddia-1e.10.k9",
+      "tags": [
+        "joins",
+        "partitioning",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c31",
+      "type": "basic",
+      "front": "When does a map-side join not care whether either input fits in memory?",
+      "back": "When both inputs are partitioned the same way and sorted by the join key. A mapper merges the two files in key order, which is a map-side merge join.",
+      "keyIdeaId": "ddia-1e.10.k9",
+      "tags": [
+        "joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c32",
+      "type": "basic",
+      "front": "Why do map-side joins make metadata about dataset layout important?",
+      "back": "Choosing one requires knowing each dataset's partition count and its partitioning and sort keys, not just its format and directory. Hadoop keeps this in catalogs such as the Hive metastore.",
+      "keyIdeaId": "ddia-1e.10.k9",
+      "tags": [
+        "joins",
+        "partitioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c33",
+      "type": "basic",
+      "front": "Batch processing scans whole datasets like analytics does. How is its typical output different from an analytic query's?",
+      "back": "An analytic query usually ends in a report for a person. A batch workflow often produces a data structure for other systems, such as a search index, a classifier or a recommendations database.",
+      "keyIdeaId": "ddia-1e.10.k10",
+      "tags": [
+        "batch-processing",
+        "derived-data"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c34",
+      "type": "code",
+      "front": "A recommendations job ends with this reducer. Name two things that go wrong.\n\n```python\ndef reduce(user_id, items):\n    prod_db.execute(\n        'UPSERT INTO recs VALUES (%s, %s)',\n        user_id, top_n(items, 10))\n```",
+      "back": "Per-record network writes are far slower than the job could run, and many parallel reducers can overwhelm the serving database. Also, a failed or retried task leaves partial results visible, breaking the job's all-or-nothing output.",
+      "keyIdeaId": "ddia-1e.10.k10",
+      "tags": [
+        "batch-processing",
+        "derived-data"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c35",
+      "type": "basic",
+      "front": "What should a batch job do instead of writing its results into a production database one record at a time?",
+      "back": "Build the database files inside the job, write them to the output directory, and bulk load them into read-only servers. The serving side keeps using the old files during the copy, switches atomically, and can switch back if something is wrong.",
+      "keyIdeaId": "ddia-1e.10.k10",
+      "tags": [
+        "batch-processing",
+        "derived-data",
+        "immutability"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c36",
+      "type": "compare",
+      "front": "Rebuilding a search index from scratch on a schedule vs updating it incrementally: what does each buy you?",
+      "back": "A full rebuild is easy to reason about (documents in, index out) but wastes work when few documents changed. Incremental updates write new segments and merge them in the background, which is cheaper per change but more complex.",
+      "keyIdeaId": "ddia-1e.10.k10",
+      "tags": [
+        "search-indexes",
+        "derived-data"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c37",
+      "type": "basic",
+      "front": "You deploy a bug that corrupts output. Why is this easier to fix in a batch job than in a service with read-write transactions?",
+      "back": "The batch input is unchanged, so you roll back the code and rerun, or switch back to the previous output. In a database, rolling back code doesn't undo the bad writes already made. This ability to undo the damage of a bad deploy is called human fault tolerance.",
+      "keyIdeaId": "ddia-1e.10.k11",
+      "tags": [
+        "immutability",
+        "human-error",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c38",
+      "type": "basic",
+      "front": "Why is it safe for MapReduce to rerun a failed task automatically?",
+      "back": "Inputs are immutable and the output of failed attempts is thrown away, so a retry produces exactly what the first attempt would have. A bug fails repeatedly and fails the job; a transient fault is absorbed.",
+      "keyIdeaId": "ddia-1e.10.k11",
+      "tags": [
+        "fault-tolerance",
+        "immutability"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c39",
+      "type": "basic",
+      "front": "Why does making mistakes reversible speed up feature development?",
+      "back": "When a bad change can be undone by rerunning, teams can try things without fear of permanent damage. The chapter calls this minimizing irreversibility.",
+      "keyIdeaId": "ddia-1e.10.k11",
+      "tags": [
+        "immutability",
+        "maintainability"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c40",
+      "type": "compare",
+      "front": "MPP database vs Hadoop: which lets you collect data from across the company before deciding its schema, and what's the catch?",
+      "back": "Hadoop, since files are just bytes in any format. The catch is that interpreting messy raw data becomes each consumer's problem (schema-on-read). An MPP database needs careful modeling before import.",
+      "keyIdeaId": "ddia-1e.10.k12",
+      "tags": [
+        "data-lakes",
+        "schema-on-read",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c41",
+      "type": "cloze",
+      "front": "Dumping raw data into a distributed filesystem and modeling it later is the idea behind a {{c1::data lake}}.",
+      "back": "Making data available quickly often beats agreeing on the ideal model up front, and different consumers may want different views of it anyway.",
+      "keyIdeaId": "ddia-1e.10.k12",
+      "tags": [
+        "data-lakes",
+        "schema-on-read",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c42",
+      "type": "basic",
+      "front": "Why isn't SQL enough as the only processing model for a large data platform?",
+      "back": "Work like machine learning feature engineering, search ranking or image analysis needs arbitrary code. Hadoop let many processing models, including SQL engines built on top, share one cluster and the same files.",
+      "keyIdeaId": "ddia-1e.10.k12",
+      "tags": [
+        "batch-processing",
+        "mpp-databases"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c43",
+      "type": "compare",
+      "front": "MPP database vs MapReduce: a node crashes partway through. How does each recover, and which suits a job that runs for hours on thousands of tasks?",
+      "back": "An MPP database usually aborts and reruns the whole query, fine for queries of seconds or minutes. MapReduce retries just the failed task, which suits long, large jobs that will likely hit at least one failure.",
+      "keyIdeaId": "ddia-1e.10.k13",
+      "tags": [
+        "fault-tolerance",
+        "mpp-databases"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c44",
+      "type": "basic",
+      "front": "Machine failures are fairly rare. Why was MapReduce designed to expect tasks to die often?",
+      "back": "In shared clusters, low-priority batch tasks get preempted when production work needs resources. Allowing that lets the cluster overcommit and stay highly utilized; at Google, preemption was far more common than hardware failure.",
+      "keyIdeaId": "ddia-1e.10.k13",
+      "tags": [
+        "fault-tolerance",
+        "scheduling"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c45",
+      "type": "basic",
+      "front": "If your cluster scheduler rarely preempts tasks, how does that change the case for MapReduce's design?",
+      "back": "It weakens it. The eager disk writes and task-level recovery are overhead paid for frequent task loss; with few terminations, faster designs make more sense.",
+      "keyIdeaId": "ddia-1e.10.k13",
+      "tags": [
+        "fault-tolerance",
+        "scheduling"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c46",
+      "type": "basic",
+      "front": "When does writing a job's output to a named filesystem directory make sense, and when is it just overhead?",
+      "back": "It makes sense for datasets published for many jobs and teams to reuse. When only one downstream job by the same team reads it, it is merely intermediate state, and materializing it is overhead.",
+      "keyIdeaId": "ddia-1e.10.k14",
+      "tags": [
+        "materialization",
+        "workflows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c47",
+      "type": "basic",
+      "front": "What does fully materializing intermediate state cost a MapReduce workflow?",
+      "back": "Each job waits for every task of the previous one, including stragglers (tasks far slower than the rest); mappers often just reread what the last reducer wrote; and the temporary files get replicated across machines.",
+      "keyIdeaId": "ddia-1e.10.k14",
+      "tags": [
+        "materialization",
+        "workflows",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c48",
+      "type": "compare",
+      "front": "MapReduce vs a dataflow engine (Spark, Tez, Flink) for a 20-stage workflow: which is usually faster, and why?",
+      "back": "The dataflow engine. It runs the whole workflow as one job, sorts only where needed, drops redundant map stages, keeps intermediate data in memory or on local disk, and starts each operator once its input begins to arrive.",
+      "keyIdeaId": "ddia-1e.10.k14",
+      "tags": [
+        "dataflow-engines",
+        "materialization",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c49",
+      "type": "cloze",
+      "front": "Passing an operator's output to the next operator incrementally, before the whole input has arrived, is called {{c1::pipelined execution}}.",
+      "back": "Sorting is the exception: it can't emit anything until it has seen all its input, since the last record might sort first.",
+      "keyIdeaId": "ddia-1e.10.k14",
+      "tags": [
+        "dataflow-engines",
+        "materialization"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c50",
+      "type": "basic",
+      "front": "Dataflow engines don't write intermediate state to HDFS. How do they recover when a machine holding some of it dies?",
+      "back": "They recompute the lost data from an earlier stage or the original input, tracking how each piece was derived (Spark's RDDs) or checkpointing operator state (Flink).",
+      "keyIdeaId": "ddia-1e.10.k15",
+      "tags": [
+        "dataflow-engines",
+        "fault-tolerance",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c51",
+      "type": "code",
+      "front": "A dataflow engine recomputes this operator after a crash, but downstream operators already consumed its first output. What's the problem?\n\n```python\ndef sample(records):\n    for r in records:\n        if random.random() < 0.01:\n            yield r\n```",
+      "back": "It's nondeterministic: the rerun picks different records, contradicting what downstream already saw, so downstream operators must be killed and rerun too. Seeding the generator from fixed data makes it deterministic.",
+      "keyIdeaId": "ddia-1e.10.k15",
+      "tags": [
+        "dataflow-engines",
+        "determinism"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c52",
+      "type": "compare",
+      "front": "Recomputing lost intermediate data vs materializing it: when is materializing the better choice?",
+      "back": "When the intermediate data is far smaller than the input it came from, or the computation that produced it is very CPU-heavy; then writing it out is cheaper than redoing the work.",
+      "keyIdeaId": "ddia-1e.10.k15",
+      "tags": [
+        "dataflow-engines",
+        "materialization"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c53",
+      "type": "code",
+      "front": "Why is this driver loop an inefficient way to run an iterative graph algorithm?\n\n```python\nwhile True:\n    run_mapreduce('rank_step', inp=current, out=nxt)\n    if converged(current, nxt):\n        break\n    current = nxt\n```",
+      "back": "Each iteration reads the entire graph and writes a completely new copy, even when only a small part changed since the last round.",
+      "keyIdeaId": "ddia-1e.10.k16",
+      "tags": [
+        "graph-processing",
+        "mapreduce"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c54",
+      "type": "basic",
+      "front": "How does the Pregel (bulk synchronous parallel) model avoid redoing work on every iteration?",
+      "back": "Each vertex keeps its state in memory between rounds and is called only with the messages sent to it in the previous round. Where no messages flow, no work happens.",
+      "keyIdeaId": "ddia-1e.10.k16",
+      "tags": [
+        "graph-processing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c55",
+      "type": "basic",
+      "front": "How does a Pregel job tolerate a node failure?",
+      "back": "It checkpoints all vertex state at the end of iterations. On failure it rolls the whole computation back to the last checkpoint, or, when messages are logged and the algorithm is deterministic, it can redo just the partition that was lost.",
+      "keyIdeaId": "ddia-1e.10.k16",
+      "tags": [
+        "graph-processing",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c56",
+      "type": "compare",
+      "front": "Distributed Pregel job vs a single-machine graph algorithm, for a graph that fits in one machine's memory: which is likely faster, and why?",
+      "back": "The single machine. Graphs are usually partitioned by arbitrary vertex ID, so messages constantly cross the network, and that traffic can exceed the size of the graph itself.",
+      "keyIdeaId": "ddia-1e.10.k16",
+      "tags": [
+        "graph-processing",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c57",
+      "type": "basic",
+      "front": "What does a batch framework gain when you express a join as a relational operator instead of hand-coding it?",
+      "back": "The optimizer can look at the inputs, choose the join algorithm (sort-merge, broadcast, partitioned) and even reorder joins to shrink intermediate data. You no longer need to know every join algorithm yourself.",
+      "keyIdeaId": "ddia-1e.10.k17",
+      "tags": [
+        "declarative-queries",
+        "joins"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c58",
+      "type": "basic",
+      "front": "Why is a simple filter faster when written declaratively than as a callback function?",
+      "back": "Calling a function per record costs CPU. A declarative filter lets the engine read only the needed columns from columnar storage and run a tight vectorized loop.",
+      "keyIdeaId": "ddia-1e.10.k17",
+      "tags": [
+        "declarative-queries",
+        "performance"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c59",
+      "type": "cloze",
+      "front": "Batch frameworks with declarative APIs start to look like MPP databases, but keep the advantage of being able to {{c1::run arbitrary code over data in any format}}.",
+      "back": "Meanwhile MPP databases become more programmable, and the two kinds of system converge.",
+      "keyIdeaId": "ddia-1e.10.k17",
+      "tags": [
+        "declarative-queries",
+        "mpp-databases"
+      ]
+    },
+    {
+      "id": "ddia-1e.10.c60",
+      "type": "basic",
+      "front": "What is an MPP database, and how does its focus differ from MapReduce on a distributed filesystem?",
+      "back": "A massively parallel processing database runs analytic SQL queries across a cluster, using the same parallel join algorithms years before MapReduce. MapReduce plus a distributed filesystem is closer to a general-purpose operating system that runs arbitrary programs.",
+      "keyIdeaId": "ddia-1e.10.k12",
+      "tags": [
+        "mpp-databases",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.10.q1",
+      "type": "mcq",
+      "question": "You need to join 2 TB of click events with a 50 MB table of product categories. Which join is the best fit?",
+      "options": [
+        "Reduce-side sort-merge join",
+        "Broadcast hash join",
+        "Map-side merge join",
+        "Looking up each product in the production database"
+      ],
+      "answer": "Broadcast hash join",
+      "explanation": "The small side fits easily in every mapper's memory, so each mapper loads it into a hash table and scans its part of the large input, with no shuffle. A merge join would need both sides pre-partitioned and sorted; a per-record database lookup is slow and nondeterministic."
+    },
+    {
+      "id": "ddia-1e.10.q2",
+      "type": "short",
+      "question": "Why does a sort-merge join let the reducer be simple, single-threaded code with low memory use?",
+      "answer": "The shuffle delivers all records for one key to one reducer call, with a secondary sort putting the record from the smaller side first. The reducer holds one record in memory, streams the rest, and never touches the network.",
+      "explanation": "All the hard work of bringing related data together is done by the framework's partitioning and sorting."
+    },
+    {
+      "id": "ddia-1e.10.q3",
+      "type": "mcq",
+      "question": "A grouping job finishes 95% of its reducers in 10 minutes, but one takes 3 hours. What is the most likely cause?",
+      "options": [
+        "Too few mappers",
+        "A hot key sending most records to one reducer",
+        "The output directory is replicated",
+        "The mappers are stateless"
+      ],
+      "answer": "A hot key sending most records to one reducer",
+      "explanation": "All records for one key go to the same reducer, so a key with millions of records creates skew. Spreading that key over several reducers or aggregating in two stages fixes it."
+    },
+    {
+      "id": "ddia-1e.10.q4",
+      "type": "short",
+      "question": "A batch job builds a recommendations table for a website. Why is it better to write database files to the output directory and bulk load them than to write to the serving database from the reducers?",
+      "answer": "Per-record network writes are slow and can overwhelm the serving database, and writes from tasks are side effects that become visible from failed or retried attempts. Building immutable files keeps the job's all-or-nothing output, and the server can switch to the new files atomically and switch back if needed.",
+      "explanation": "Keeping batch output side-effect free is what makes retries and reruns safe."
+    },
+    {
+      "id": "ddia-1e.10.q5",
+      "type": "mcq",
+      "question": "According to the chapter, what is the main reason MapReduce retries individual tasks and writes eagerly to disk?",
+      "options": [
+        "Commodity hardware fails constantly",
+        "Low-priority batch tasks are often preempted in shared clusters",
+        "Disks are faster than memory for sorting",
+        "Reducers cannot run until all mappers finish"
+      ],
+      "answer": "Low-priority batch tasks are often preempted in shared clusters",
+      "explanation": "Preemption lets clusters overcommit and stay well utilized, and it kills tasks far more often than hardware faults do. Without frequent preemption, the design makes less sense."
+    },
+    {
+      "id": "ddia-1e.10.q6",
+      "type": "short",
+      "question": "Why must operators in a dataflow engine be deterministic for fault recovery to work cleanly, and give one way nondeterminism sneaks in.",
+      "answer": "Lost data is recovered by recomputing it. If downstream operators already used the original output and the rerun produces something different, the two contradict each other and downstream work must be redone too. Nondeterminism creeps in through hash-table iteration order, unseeded random numbers, reading the clock, or calling external data sources.",
+      "explanation": "MapReduce avoids this by materializing intermediate data; dataflow engines trade that I/O for a dependence on determinism."
+    },
+    {
+      "id": "ddia-1e.10.q7",
+      "type": "mcq",
+      "question": "Which is NOT a downside of MapReduce fully materializing intermediate state?",
+      "options": [
+        "Each job waits for the previous job's slowest task",
+        "Mappers often just reread the previous reducer's output",
+        "Temporary files are replicated across machines",
+        "Failed tasks cannot be retried"
+      ],
+      "answer": "Failed tasks cannot be retried",
+      "explanation": "Materialization is exactly what makes task retries easy: the input is durable on the filesystem. The other three are the costs dataflow engines remove."
+    },
+    {
+      "id": "ddia-1e.10.q8",
+      "type": "short",
+      "question": "What does Hadoop offer over an MPP database for an organization collecting data from many teams, and what does it give up?",
+      "answer": "It accepts data in any format without up-front modeling and runs arbitrary code, so data can be collected fast and processed with many models on one cluster. It gives up the clean, modeled data and tightly optimized SQL execution an MPP database provides, pushing interpretation onto each consumer.",
+      "explanation": "Data modeling still happens, but later and separately from collection."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, find a job that writes results straight into a production database. What would it take to have it produce files that are loaded in bulk instead, and what would that change about reruns after a bug?",
+    "Think of a join or aggregation in your own data pipeline. Which side is small, how are the inputs partitioned, and which join algorithm from this chapter would you pick? Is any key hot enough to cause skew?",
+    "Pick a recurring data task you currently do with a script or a service. Could it be a Unix-style pipeline or batch job with immutable input? What would you gain in debugging and experimentation?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.10.t1",
+      "title": "Batch join algorithms",
+      "columns": [
+        "Requires",
+        "Shuffle and sort",
+        "Output layout"
+      ],
+      "rows": [
+        {
+          "label": "Reduce-side sort-merge join",
+          "cells": [
+            "Nothing about the inputs",
+            "Yes, both inputs",
+            "Partitioned and sorted by join key"
+          ]
+        },
+        {
+          "label": "Broadcast hash join",
+          "cells": [
+            "Small side fits in mapper memory",
+            "No",
+            "Follows the large input"
+          ]
+        },
+        {
+          "label": "Partitioned hash join",
+          "cells": [
+            "Both sides partitioned the same way",
+            "No",
+            "Follows the large input"
+          ]
+        },
+        {
+          "label": "Map-side merge join",
+          "cells": [
+            "Both sides partitioned and sorted the same way",
+            "No",
+            "Follows the large input"
+          ]
+        }
+      ]
+    }
+  ]
+}

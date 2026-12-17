@@ -1,0 +1,827 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "summary": "When a dataset or its query load outgrows what one machine can handle, replication alone doesn't help: you have to split the data so that each record lives in exactly one partition (also called a shard), and spread partitions across nodes. Partitioning is usually combined with replication, so each node leads some partitions and follows others.\n\nThe goal is an even spread of data and queries. Uneven partitions (skew) waste nodes and create hot spots. Key range partitioning keeps keys sorted, which makes range scans cheap, but its boundaries have to follow the data, and keys that arrive in order (like timestamps) pile writes onto one partition. Hash partitioning spreads keys evenly but scatters neighbouring keys, so range queries must touch every partition. Compound keys mix the two: hash the first column, sort by the rest. Hashing still can't help a single key that gets all the traffic; the application has to split it.\n\nSecondary indexes don't line up with partitions. A local (document-partitioned) index keeps writes on one partition but forces reads to scatter across all of them. A global (term-partitioned) index serves a read from one partition but turns one write into updates on several, usually applied asynchronously.\n\nRebalancing moves load when nodes join, leave or fail, and should move as little data as possible. Hash mod N fails that test. The alternatives are a fixed number of many small partitions, dynamic splitting and merging by size, or a fixed number of partitions per node. Fully automatic rebalancing is risky when paired with automatic failure detection. Finally, something must route each request to the right node, and every router has to agree on the current assignment, often via a coordination service like ZooKeeper or a gossip protocol.",
+  "preReadingQuestions": [
+    "If you hash every key to pick its partition, what kind of query becomes expensive, and why?",
+    "Why does storing sensor readings keyed by timestamp overload one node even when you have many?",
+    "A celebrity posts and millions of people react to the same item. Why doesn't hash partitioning save you?",
+    "When you add an eleventh node to a ten-node cluster, why is hash(key) mod N a terrible way to decide where keys live?",
+    "How does a client know which machine holds the key it wants when partitions keep moving?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.06.k1",
+      "text": "Partitioning gives each record exactly one home partition so that data and query load can be spread over many nodes, and it is usually combined with replication so that each node leads some partitions and follows others."
+    },
+    {
+      "id": "ddia-1e.06.k2",
+      "text": "Skewed partitioning concentrates load on hot spots and leaves other nodes idle, while assigning records randomly avoids skew but means every read has to ask every node."
+    },
+    {
+      "id": "ddia-1e.06.k3",
+      "text": "Key range partitioning keeps keys sorted so range scans are cheap, but its boundaries must adapt to the data, and keys written in order, such as timestamps, send all writes to one partition."
+    },
+    {
+      "id": "ddia-1e.06.k4",
+      "text": "Hash partitioning spreads keys evenly but loses their sort order, so range queries hit every partition; a compound key that hashes only its first column keeps efficient range scans within that column's value."
+    },
+    {
+      "id": "ddia-1e.06.k5",
+      "text": "Hashing cannot spread load for a single very hot key, so the application has to split that key, for example with a random suffix, at the cost of reading all the pieces and tracking which keys are split."
+    },
+    {
+      "id": "ddia-1e.06.k6",
+      "text": "A document-partitioned (local) secondary index keeps each write on one partition, but a query on the index must scatter to every partition and gather the results, which is expensive and prone to tail latency."
+    },
+    {
+      "id": "ddia-1e.06.k7",
+      "text": "A term-partitioned (global) secondary index lets a read go to one index partition, but one document write may update several partitions, so global indexes are usually updated asynchronously and can lag."
+    },
+    {
+      "id": "ddia-1e.06.k8",
+      "text": "Rebalancing should leave load evenly shared, keep serving reads and writes, and move no more data than necessary, which rules out hash mod N because changing N moves most keys."
+    },
+    {
+      "id": "ddia-1e.06.k9",
+      "text": "With a fixed number of partitions, far more than nodes, a new node takes whole partitions from others, but the count chosen at setup caps the cluster size and partition size grows with the data."
+    },
+    {
+      "id": "ddia-1e.06.k10",
+      "text": "Dynamic partitioning splits partitions that grow too large and merges ones that shrink, so the partition count tracks data volume, but an empty database starts as one partition on one node unless it is pre-split."
+    },
+    {
+      "id": "ddia-1e.06.k11",
+      "text": "Making the number of partitions proportional to the number of nodes keeps partition size fairly stable, with a new node splitting randomly chosen partitions, which requires hash partitioning."
+    },
+    {
+      "id": "ddia-1e.06.k12",
+      "text": "Fully automatic rebalancing paired with automatic failure detection can turn one overloaded node into a cascading failure, so keeping a human in the loop trades speed for predictability."
+    },
+    {
+      "id": "ddia-1e.06.k13",
+      "text": "Requests reach the right partition via any node that forwards, a partition-aware routing tier, or partition-aware clients, and in every case the routers must agree on the current assignment, often through a coordination service like ZooKeeper or a gossip protocol."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Partition (shard)",
+      "definition": "A subset of the data that acts as a small database of its own; each record belongs to exactly one. Also called a region, tablet or vnode in some systems."
+    },
+    {
+      "term": "Skew",
+      "definition": "Partitioning where some partitions hold more data or receive more queries than others."
+    },
+    {
+      "term": "Hot spot",
+      "definition": "A partition or node receiving a disproportionately high share of the load."
+    },
+    {
+      "term": "Key range partitioning",
+      "definition": "Assigning each partition a continuous range of keys, from a minimum to a maximum, with keys kept in sorted order."
+    },
+    {
+      "term": "Hash partitioning",
+      "definition": "Assigning each partition a range of hash values and placing each key by the hash of the key."
+    },
+    {
+      "term": "Consistent hashing",
+      "definition": "Choosing hash partition boundaries randomly to spread load without central coordination; unrelated to replica or ACID consistency, and often used loosely."
+    },
+    {
+      "term": "Compound primary key",
+      "definition": "A key of several columns where the first picks the partition and the rest set the sort order within it."
+    },
+    {
+      "term": "Document-partitioned (local) index",
+      "definition": "A secondary index where each partition indexes only its own documents."
+    },
+    {
+      "term": "Term-partitioned (global) index",
+      "definition": "A secondary index covering all data, itself partitioned by the indexed value (the term)."
+    },
+    {
+      "term": "Scatter/gather",
+      "definition": "Sending a query to every partition and combining the results."
+    },
+    {
+      "term": "Rebalancing",
+      "definition": "Moving data and request load from some nodes to others, for example when nodes are added, removed or fail."
+    },
+    {
+      "term": "Dynamic partitioning",
+      "definition": "Splitting a partition when it exceeds a size limit and merging small neighbouring partitions, so the count tracks data volume."
+    },
+    {
+      "term": "Pre-splitting",
+      "definition": "Configuring an initial set of partitions on an empty database so writes don't all go to one node at first."
+    },
+    {
+      "term": "Service discovery",
+      "definition": "The general problem of finding which network address to contact for a given service or piece of data."
+    },
+    {
+      "term": "Routing tier",
+      "definition": "A partition-aware load balancer that forwards each request to the node owning the relevant partition, without handling requests itself."
+    },
+    {
+      "term": "Gossip protocol",
+      "definition": "Nodes passing cluster-state changes to each other directly, instead of relying on an external coordination service."
+    },
+    {
+      "term": "Massively parallel processing (MPP)",
+      "definition": "Analytic databases that break a complex query into stages run in parallel across many nodes."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.06.c1",
+      "type": "basic",
+      "front": "Replication already puts data on several machines. Why isn't that enough for a very large dataset or very high write load?",
+      "back": "Every replica still holds all the data and applies every write. Partitioning splits the data so each node stores and serves only part of it, which spreads both storage and query load.",
+      "keyIdeaId": "ddia-1e.06.k1",
+      "tags": [
+        "partitioning",
+        "scalability"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c2",
+      "type": "cloze",
+      "front": "In a cluster that both partitions and uses leader-based replication, a node is usually {{c1::the leader for some partitions and a follower for others}}.",
+      "back": "Each record belongs to one partition, but that partition is copied to several nodes. Partitioning and replication schemes are mostly chosen independently.",
+      "keyIdeaId": "ddia-1e.06.k1",
+      "tags": [
+        "partitioning",
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c3",
+      "type": "basic",
+      "front": "What is a partition, and what other names does it go by?",
+      "back": "A subset of the data that behaves like a small database of its own, with each record in exactly one. Other systems call it a shard, region, tablet or vnode.",
+      "keyIdeaId": "ddia-1e.06.k1",
+      "tags": [
+        "partitioning",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c4",
+      "type": "basic",
+      "front": "You spread records across 10 nodes but one partition gets most of the traffic. What have you actually gained?",
+      "back": "Little: the busy node is the bottleneck while the others sit idle. Uneven load is called skew, and the overloaded partition is a hot spot.",
+      "keyIdeaId": "ddia-1e.06.k2",
+      "tags": [
+        "partitioning",
+        "hot-spots",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c5",
+      "type": "basic",
+      "front": "Assigning each record to a random node spreads data almost perfectly. Why don't databases do it?",
+      "back": "To read a given key you'd have no idea where it went, so every read would have to query all nodes in parallel.",
+      "keyIdeaId": "ddia-1e.06.k2",
+      "tags": [
+        "partitioning",
+        "skew"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c6",
+      "type": "cloze",
+      "front": "A partition that receives a disproportionately high share of the load is called a {{c1::hot spot}}.",
+      "back": "It comes from skew: data or queries unevenly spread across partitions.",
+      "keyIdeaId": "ddia-1e.06.k2",
+      "tags": [
+        "partitioning",
+        "hot-spots",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c7",
+      "type": "basic",
+      "front": "In key range partitioning, why shouldn't the boundaries be evenly spaced (for example, two letters of the alphabet per partition)?",
+      "back": "Real keys aren't evenly distributed, so equal-width ranges give some partitions far more data than others. Boundaries have to follow the data, set by an admin or chosen by the database.",
+      "keyIdeaId": "ddia-1e.06.k3",
+      "tags": [
+        "partitioning",
+        "skew"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c8",
+      "type": "code",
+      "front": "Sensor readings are stored in a key-range-partitioned store with this key. What goes wrong as data flows in?\n\n```python\ndef reading_key(sensor_id, ts):\n    return f\"{ts:%Y-%m-%d %H:%M:%S}\"\n```",
+      "back": "Every new reading has a current timestamp, so all writes land in the partition covering \"now\" while the rest sit idle. Prefixing the key with the sensor id spreads writes, at the cost of one range query per sensor when reading a time window.",
+      "keyIdeaId": "ddia-1e.06.k3",
+      "tags": [
+        "partitioning",
+        "hot-spots",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c9",
+      "type": "basic",
+      "front": "What does key range partitioning give you that hash partitioning doesn't?",
+      "back": "Keys stay sorted within and across partitions, so range scans are cheap, such as all readings from one month, and the key can work like a concatenated index.",
+      "keyIdeaId": "ddia-1e.06.k3",
+      "tags": [
+        "partitioning",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c10",
+      "type": "compare",
+      "front": "Key range vs hash partitioning: which for an access pattern dominated by \"fetch everything between key A and key B\", and what's the risk?",
+      "back": "Key range, because adjacent keys live together and a scan touches few partitions. The risk is hot spots when the app keeps hitting keys that are close together in sort order.",
+      "keyIdeaId": "ddia-1e.06.k3",
+      "tags": [
+        "partitioning",
+        "range-queries",
+        "hot-spots"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c11",
+      "type": "basic",
+      "front": "Why does hash partitioning make range queries on the key expensive?",
+      "back": "Keys that were neighbours hash to unrelated values, so they're scattered across all partitions and the sort order is gone. A range query has to go to every partition, and some stores don't support it at all.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "hashing",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c12",
+      "type": "basic",
+      "front": "Why can't you just use your language's built-in hash function (like Java's hashCode) to pick partitions?",
+      "back": "Some built-in hashes give the same key different values in different processes, so nodes and clients would disagree about where a key lives. The hash doesn't need to be cryptographic, but it must be stable.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "hashing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c13",
+      "type": "code",
+      "front": "In a store that hashes only the first column of a compound key, which of these queries is efficient, and why?\n\n```sql\n-- PRIMARY KEY (user_id, posted_at)\n-- A\nSELECT * FROM posts WHERE user_id = 42\n  AND posted_at > '2024-01-01';\n-- B\nSELECT * FROM posts WHERE user_id BETWEEN 40 AND 50;\n```",
+      "back": "A. Fixing user_id picks one partition, and within it rows are sorted by posted_at, so it's a single range scan. B ranges over the hashed column, which is scattered across partitions.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "hashing",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c14",
+      "type": "cloze",
+      "front": "In a {{c1::compound primary key}}, the first column decides the partition and the remaining columns decide the sort order inside it.",
+      "back": "This suits one-to-many data like a user's posts: different users spread across partitions, each user's posts sorted by time in one place. Cassandra works this way.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "data-modeling",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c15",
+      "type": "basic",
+      "front": "What does \"consistent hashing\" actually mean, and why is the term best avoided?",
+      "back": "Picking hash partition boundaries randomly to spread load without central coordination, originally for CDN caches. \"Consistent\" has nothing to do with replica or ACID consistency, and databases often use the term loosely, so \"hash partitioning\" is clearer.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "hashing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c16",
+      "type": "basic",
+      "front": "A celebrity posts and millions of users comment on that one post at once. Why doesn't hash partitioning spread the load?",
+      "back": "Every write uses the same key (the post or user id), and the same key always hashes to the same partition. Today's databases mostly can't detect and fix this for you.",
+      "keyIdeaId": "ddia-1e.06.k5",
+      "tags": [
+        "partitioning",
+        "hot-spots"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c17",
+      "type": "code",
+      "front": "This spreads writes for a known hot key. What does it cost?\n\n```python\ndef write_key(key):\n    if key in HOT_KEYS:\n        return f\"{key}#{random.randrange(100)}\"\n    return key\n```",
+      "back": "Reads of a hot key must now fetch all 100 sub-keys and combine them, and you must track which keys are split. Doing it for every key would be pointless overhead.",
+      "keyIdeaId": "ddia-1e.06.k5",
+      "tags": [
+        "partitioning",
+        "hot-spots"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c18",
+      "type": "basic",
+      "front": "Why are secondary indexes awkward in a partitioned database?",
+      "back": "Partitions are chosen by primary key, but a secondary index looks records up by some other value (all red cars), and matching records can sit on any partition.",
+      "keyIdeaId": "ddia-1e.06.k6",
+      "tags": [
+        "partitioning",
+        "secondary-indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c19",
+      "type": "basic",
+      "front": "With document-partitioned secondary indexes, what does a write touch and what does a query on the index touch?",
+      "back": "A write updates only the partition that holds the document, since each partition indexes only its own documents (a local index). A query on the index must go to every partition.",
+      "keyIdeaId": "ddia-1e.06.k6",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c20",
+      "type": "cloze",
+      "front": "Sending a query to all partitions and combining their answers is called {{c1::scatter/gather}}.",
+      "back": "Even run in parallel, the query is as slow as the slowest partition, so it suffers tail latency amplification.",
+      "keyIdeaId": "ddia-1e.06.k6",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "tail-latency",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c21",
+      "type": "basic",
+      "front": "Vendors advise structuring partitions so secondary-index queries hit one partition. Why is that often impossible?",
+      "back": "A query that filters on several indexed fields at once (color and make) can't have every field aligned with the partition key.",
+      "keyIdeaId": "ddia-1e.06.k6",
+      "tags": [
+        "partitioning",
+        "secondary-indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c22",
+      "type": "basic",
+      "front": "Why can't a global secondary index just live on one node?",
+      "back": "That node would see every index read and write and become the bottleneck, defeating the point of partitioning. So the global index is partitioned too, by the indexed term rather than the primary key.",
+      "keyIdeaId": "ddia-1e.06.k7",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c23",
+      "type": "compare",
+      "front": "Local (document-partitioned) vs global (term-partitioned) index: which for a read-heavy search page, and what do you pay?",
+      "back": "Global. A lookup goes to the one index partition holding that term instead of every partition. You pay on writes: one document can update several index partitions on different nodes.",
+      "keyIdeaId": "ddia-1e.06.k7",
+      "tags": [
+        "partitioning",
+        "secondary-indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c24",
+      "type": "basic",
+      "front": "You write a document and immediately query a global secondary index for it. Why might it be missing?",
+      "back": "Keeping the index exactly in step would need a distributed transaction across all affected index partitions, so global indexes are usually updated asynchronously. DynamoDB's, for example, normally lag by a fraction of a second, longer during faults.",
+      "keyIdeaId": "ddia-1e.06.k7",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c25",
+      "type": "compare",
+      "front": "Term-partitioned index on asking price: partition by the term itself or by a hash of the term? Which and why?",
+      "back": "By the term itself if you need range queries (price between X and Y), since sorted terms stay together. By hash if you mainly want even load.",
+      "keyIdeaId": "ddia-1e.06.k7",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "range-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c26",
+      "type": "basic",
+      "front": "What three things should any rebalancing scheme achieve?",
+      "back": "Load shared fairly afterward, reads and writes keep working during the move, and no more data moved than necessary.",
+      "keyIdeaId": "ddia-1e.06.k8",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c27",
+      "type": "code",
+      "front": "Nodes are picked like this. What happens when the cluster grows from 10 to 11 nodes?\n\n```python\ndef node_for(key, n_nodes):\n    return stable_hash(key) % n_nodes\n```",
+      "back": "Almost every key's node changes, because the remainder shifts for nearly all hash values. Rebalancing would move most of the data, when only about a tenth needed to move.",
+      "keyIdeaId": "ddia-1e.06.k8",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "hashing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c28",
+      "type": "basic",
+      "front": "With a fixed number of partitions, what changes when a node joins, and what stays the same?",
+      "back": "Only which node owns which partition changes: the new node takes a few whole partitions from each existing node. The number of partitions and the key-to-partition mapping stay fixed.",
+      "keyIdeaId": "ddia-1e.06.k9",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c29",
+      "type": "basic",
+      "front": "With a fixed number of partitions, how do you choose the count, and what goes wrong at each extreme?",
+      "back": "The count is the most nodes you can ever have, so pick it high enough for growth. Too high and per-partition overhead adds up; too low and partitions grow huge, making rebalancing and recovery slow.",
+      "keyIdeaId": "ddia-1e.06.k9",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c30",
+      "type": "cloze",
+      "front": "With many more partitions than nodes, you can give {{c1::more powerful machines more partitions}} so they carry a bigger share of the load.",
+      "back": "Because partitions are the unit of assignment, mismatched hardware can be balanced by assigning unequal numbers of them.",
+      "keyIdeaId": "ddia-1e.06.k9",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c31",
+      "type": "basic",
+      "front": "Why do key-range-partitioned databases tend to create partitions dynamically instead of fixing them up front?",
+      "back": "Fixed boundaries that turn out wrong could leave nearly all data in one partition, and fixing them by hand is tedious. Splitting a partition when it gets too big, and merging when it shrinks, lets boundaries follow the data.",
+      "keyIdeaId": "ddia-1e.06.k10",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c32",
+      "type": "basic",
+      "front": "A brand-new dynamically partitioned database runs on 5 nodes. Why does one node do all the work at first, and what's the fix?",
+      "back": "It starts with a single partition, since nothing says where to split, so all writes hit one node until the first split. Pre-splitting configures initial partitions, which for key ranges requires knowing the key distribution.",
+      "keyIdeaId": "ddia-1e.06.k10",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c33",
+      "type": "compare",
+      "front": "Fixed partition count vs dynamic partitioning, for a dataset that may grow from gigabytes to many terabytes: which and why?",
+      "back": "Dynamic. Partition count grows with the data, so each partition stays within a size range. A fixed count makes each partition grow with the dataset, which is hard to size well when volume is unpredictable.",
+      "keyIdeaId": "ddia-1e.06.k10",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c34",
+      "type": "basic",
+      "front": "When the number of partitions is proportional to the number of nodes, what happens when a node joins?",
+      "back": "It picks a set of existing partitions at random, splits each, and takes half of each. Averaged over many partitions per node, it ends up with a fair share; partition size stays fairly stable as data and nodes grow together.",
+      "keyIdeaId": "ddia-1e.06.k11",
+      "tags": [
+        "partitioning",
+        "rebalancing"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c35",
+      "type": "cloze",
+      "front": "Choosing split points at random, as when a joining node splits existing partitions, requires {{c1::hash partitioning}}, so boundaries can be drawn from the hash range.",
+      "back": "This scheme, used by Cassandra, is the closest match to the original meaning of consistent hashing.",
+      "keyIdeaId": "ddia-1e.06.k11",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "hashing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c36",
+      "type": "basic",
+      "front": "One node is overloaded and responds slowly. Other nodes declare it dead and automatically move its partitions. Why can this make things worse?",
+      "back": "Moving data adds load to the struggling node, the others and the network, which can cascade into a wider failure. That's why some systems only suggest a new assignment and let an admin commit it.",
+      "keyIdeaId": "ddia-1e.06.k12",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c37",
+      "type": "compare",
+      "front": "Fully automatic vs human-approved rebalancing: which would you pick for a cluster near capacity, and why?",
+      "back": "Human-approved. Rebalancing is expensive and can overload nodes and network; a person in the loop is slower but avoids surprise data moves at the worst moment.",
+      "keyIdeaId": "ddia-1e.06.k12",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c38",
+      "type": "basic",
+      "front": "What are three places the decision \"which node owns key foo?\" can be made?",
+      "back": "Any node, which forwards the request if it doesn't own the partition; a separate routing tier that only forwards; or the client itself, if it knows the partition assignment.",
+      "keyIdeaId": "ddia-1e.06.k13",
+      "tags": [
+        "partitioning",
+        "request-routing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c39",
+      "type": "basic",
+      "front": "Whatever does the routing, what's the hard part?",
+      "back": "Learning about changes to the partition-to-node assignment, and having all participants agree on it. Otherwise requests go to the wrong node. This is a consensus problem.",
+      "keyIdeaId": "ddia-1e.06.k13",
+      "tags": [
+        "partitioning",
+        "request-routing",
+        "coordination"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c40",
+      "type": "compare",
+      "front": "ZooKeeper-tracked assignment vs a gossip protocol among nodes: what does each cost you?",
+      "back": "ZooKeeper holds the authoritative map and notifies routers of changes, but it's another system to depend on and run. Gossip spreads cluster state node to node, avoiding the external dependency but putting more complexity in the database nodes.",
+      "keyIdeaId": "ddia-1e.06.k13",
+      "tags": [
+        "partitioning",
+        "request-routing",
+        "coordination",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c41",
+      "type": "cloze",
+      "front": "Finding which network address serves a given piece of data is one case of the wider problem of {{c1::service discovery}}.",
+      "back": "Any networked software aiming for high availability faces it. The IP addresses of nodes or routers change slowly enough that DNS is often enough for that layer.",
+      "keyIdeaId": "ddia-1e.06.k13",
+      "tags": [
+        "request-routing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c42",
+      "type": "cloze",
+      "front": "Partitioning in which some partitions hold more data or get more queries than others is called {{c1::skewed}}.",
+      "back": "Skew makes partitioning much less effective; in the extreme, one node does all the work.",
+      "keyIdeaId": "ddia-1e.06.k2",
+      "tags": [
+        "partitioning",
+        "skew",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c43",
+      "type": "basic",
+      "front": "What is a term-partitioned (global) secondary index?",
+      "back": "An index covering data from all partitions, itself split across nodes by the indexed value, so all entries for one term (like color:red) are in one index partition.",
+      "keyIdeaId": "ddia-1e.06.k7",
+      "tags": [
+        "partitioning",
+        "secondary-indexes",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c44",
+      "type": "basic",
+      "front": "What is a routing tier?",
+      "back": "A partition-aware load balancer: it doesn't handle requests itself, it only works out which node owns each request's partition and forwards it there.",
+      "keyIdeaId": "ddia-1e.06.k13",
+      "tags": [
+        "request-routing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c45",
+      "type": "basic",
+      "front": "How does a massively parallel processing (MPP) database handle a complex analytic query?",
+      "back": "Its optimizer breaks the query (joins, filters, grouping, aggregation) into stages and partitions that run in parallel on many nodes, which especially helps queries that scan much of the dataset.",
+      "tags": [
+        "partitioning",
+        "analytics",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c46",
+      "type": "compare",
+      "front": "Key range partitioning vs hash partitioning: how does each decide which partition a key belongs to?",
+      "back": "Key range gives each partition a continuous, sorted span of keys and places a key by where it falls. Hash partitioning gives each partition a span of hash values and places a key by its hash.",
+      "keyIdeaId": "ddia-1e.06.k4",
+      "tags": [
+        "partitioning",
+        "hashing",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.06.c47",
+      "type": "basic",
+      "front": "What is rebalancing, and what triggers it?",
+      "back": "Moving data and request load from some nodes to others. It's needed when query load grows (more CPUs), data grows (more disks and RAM), or a node fails and others take over its share.",
+      "keyIdeaId": "ddia-1e.06.k8",
+      "tags": [
+        "partitioning",
+        "rebalancing",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.06.q1",
+      "type": "mcq",
+      "question": "An app stores events keyed by event timestamp in a key-range-partitioned store and writes them as they happen. Which problem is most likely?",
+      "options": [
+        "Range queries over a day become slow",
+        "All new writes land on one partition",
+        "Keys are scattered randomly across nodes",
+        "The secondary indexes fall out of sync"
+      ],
+      "answer": "All new writes land on one partition",
+      "explanation": "Sequential keys all fall in the range covering the present, so one partition takes every write. Range queries are actually the strength of this scheme."
+    },
+    {
+      "id": "ddia-1e.06.q2",
+      "type": "short",
+      "question": "Why does hash partitioning reduce hot spots for most workloads but not for a single extremely popular key, and what can the application do about it?",
+      "answer": "Hashing spreads different keys evenly, but one key always maps to the same partition. The app can split the hot key into many sub-keys (for example with a random suffix) so its writes spread out, then read and combine all sub-keys, tracking which keys are split.",
+      "explanation": "The fix moves cost from writes to reads and adds bookkeeping, so it's only worth doing for the few keys known to be hot."
+    },
+    {
+      "id": "ddia-1e.06.q3",
+      "type": "mcq",
+      "question": "A table's primary key is (user_id, created_at) and only user_id is hashed for partitioning. Which query is served efficiently from one partition?",
+      "options": [
+        "All rows created in the last hour, across all users",
+        "All rows for users 100 to 200",
+        "All rows for user 7 created in March",
+        "The newest row in the table"
+      ],
+      "answer": "All rows for user 7 created in March",
+      "explanation": "Fixing the hashed column picks one partition, and the remaining columns are sorted there, so a range on created_at is a single scan. Anything that ranges over users, or ignores user_id, has to hit every partition."
+    },
+    {
+      "id": "ddia-1e.06.q4",
+      "type": "short",
+      "question": "Compare local and global secondary indexes in terms of what a write touches and what a read touches.",
+      "answer": "Local: a write touches one partition, but a read must scatter to all partitions and gather the results. Global: a read touches one index partition, but a write may update several index partitions, so the index is usually updated asynchronously.",
+      "explanation": "It's a choice between cheap writes and cheap reads; global indexes also give up immediate consistency with the base data."
+    },
+    {
+      "id": "ddia-1e.06.q5",
+      "type": "mcq",
+      "question": "Why is assigning keys with hash(key) mod N a poor rebalancing strategy?",
+      "options": [
+        "The hash values are not evenly distributed",
+        "Range queries become impossible",
+        "Changing N moves most keys to a different node",
+        "It requires a coordination service"
+      ],
+      "answer": "Changing N moves most keys to a different node",
+      "explanation": "The remainder changes for nearly every key when N changes, so adding one node reshuffles almost all data instead of a small share."
+    },
+    {
+      "id": "ddia-1e.06.q6",
+      "type": "mcq",
+      "question": "You expect your dataset to grow unpredictably by orders of magnitude and use key-range partitioning. Which rebalancing approach fits best?",
+      "options": [
+        "A fixed number of partitions chosen at setup",
+        "Dynamic partitioning that splits and merges by size",
+        "hash(key) mod N",
+        "Assigning records to random nodes"
+      ],
+      "answer": "Dynamic partitioning that splits and merges by size",
+      "explanation": "Dynamic splitting keeps partitions within a size range as data grows, and key ranges need boundaries that follow the data. A fixed count is hard to size when volume is unpredictable."
+    },
+    {
+      "id": "ddia-1e.06.q7",
+      "type": "short",
+      "question": "Why can automatic rebalancing combined with automatic failure detection cause a cascading failure?",
+      "answer": "A node that's only slow because it's overloaded gets declared dead, and the cluster starts moving its data. That transfer adds load to it, the other nodes and the network, which can push more nodes over the edge.",
+      "explanation": "Rebalancing is expensive, so a human approving the plan is slower but more predictable."
+    },
+    {
+      "id": "ddia-1e.06.q8",
+      "type": "short",
+      "question": "What problem does a coordination service such as ZooKeeper solve for request routing?",
+      "answer": "It keeps one authoritative mapping of partitions to nodes and notifies routers (a routing tier or partition-aware clients) whenever ownership changes, so everyone agrees where each key lives.",
+      "explanation": "Without agreement, requests reach nodes that no longer own the partition. The alternative is a gossip protocol among the nodes themselves."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, what's the partition or shard key? Which query pattern would create a hot spot, and how would you spread it?",
+    "Pick a query in your product that filters on something other than the primary key. If the data were partitioned, would you rather pay at write time (global index) or read time (scatter/gather)? Why?",
+    "If you had to add capacity to your busiest datastore tomorrow, how much data would move, would reads and writes keep working, and who or what decides when it happens?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.06.t1",
+      "title": "Key range vs hash partitioning",
+      "columns": [
+        "Range queries on the key",
+        "Load spread",
+        "Typical rebalancing"
+      ],
+      "rows": [
+        {
+          "label": "Key range",
+          "cells": [
+            "Cheap: neighbouring keys stay together",
+            "Hot spots if access clusters in key order",
+            "Dynamic split and merge"
+          ]
+        },
+        {
+          "label": "Hash of key",
+          "cells": [
+            "Must ask every partition",
+            "Even, except for a single hot key",
+            "Fixed partitions moved whole, or dynamic"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddia-1e.06.t2",
+      "title": "Local vs global secondary indexes",
+      "columns": [
+        "A write touches",
+        "A read touches",
+        "Index freshness"
+      ],
+      "rows": [
+        {
+          "label": "Local (document-partitioned)",
+          "cells": [
+            "One partition",
+            "Every partition (scatter/gather)",
+            "Updated with the document"
+          ]
+        },
+        {
+          "label": "Global (term-partitioned)",
+          "cells": [
+            "Possibly several index partitions",
+            "One index partition per term",
+            "Often asynchronous, can lag"
+          ]
+        }
+      ]
+    }
+  ]
+}

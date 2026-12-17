@@ -1,0 +1,775 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "summary": "Every application stacks data models: your objects sit on a general-purpose model (relational tables, JSON documents or a graph), which sits on bytes. Each model makes some operations natural and others awkward, so the choice shapes both the code and how you think about the problem.\n\nThe document model fits data that forms a self-contained tree of one-to-many relationships, such as a profile with its jobs and schools. The whole tree comes back in one read, which gives locality and avoids shredding it across tables. It struggles once records refer to each other. Normalizing human-meaningful values into one place referenced by ID creates many-to-one and many-to-many relationships, which need joins, and document databases have weak join support, so the join or the duplication moves into application code. Data also tends to grow more connected as features are added. This repeats an old debate: the hierarchical and network models made programmers navigate access paths by hand, while the relational model let a query optimizer choose them, so new indexes and new queries needed no code changes.\n\n\"Schemaless\" really means schema-on-read: the structure is still assumed, just not enforced on write. That helps for heterogeneous data and hurts when everything should look the same. Relational and document systems are converging on a hybrid.\n\nDeclarative query languages say what you want, not how to get it, which lets the database optimize, reorganize storage and parallelize without breaking queries. MapReduce sits in between.\n\nWhen anything can relate to anything, graphs are the natural fit. Property graphs and triple-stores express the same idea, and Cypher, SPARQL and Datalog make variable-length traversals short where SQL needs recursive queries.",
+  "preReadingQuestions": [
+    "If document databases are so convenient, why do their users keep ending up writing joins in application code?",
+    "What does a database designed in the 1970s have to do with the NoSQL debate?",
+    "Is a \"schemaless\" database really free of schemas?",
+    "Why can a SQL query get faster after someone adds an index, without anyone touching the query?",
+    "How would you ask \"who was born in one country but lives on another continent\" if places are nested at different depths?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.02.k1",
+      "text": "Each data model is built on assumptions about how it will be used, so it makes some operations natural and fast and others awkward or slow, and picking one shapes how you think about the problem."
+    },
+    {
+      "id": "ddia-1e.02.k2",
+      "text": "The document model suits a self-contained tree of one-to-many relationships loaded as a whole, because one read fetches everything and there is no need to shred the tree across tables."
+    },
+    {
+      "id": "ddia-1e.02.k3",
+      "text": "Normalizing data by referring to shared entities through IDs creates many-to-one and many-to-many relationships, which need joins, so in a document database with weak join support the join or the duplication moves into application code."
+    },
+    {
+      "id": "ddia-1e.02.k4",
+      "text": "The hierarchical and network models made programmers follow access paths by hand, while the relational model lets a query optimizer choose them, so adding an index or a new kind of query needs no change to existing code."
+    },
+    {
+      "id": "ddia-1e.02.k5",
+      "text": "For references between records, relational and document databases work the same way, an identifier resolved at read time, and the two kinds of system are converging toward a hybrid."
+    },
+    {
+      "id": "ddia-1e.02.k6",
+      "text": "Document databases are schema-on-read rather than schemaless: the reading code still assumes a structure, which helps when records are heterogeneous and hurts when they should all look the same."
+    },
+    {
+      "id": "ddia-1e.02.k7",
+      "text": "The locality advantage of documents only pays off when you need most of the document at once, since the database usually loads and rewrites the whole document even for a small change."
+    },
+    {
+      "id": "ddia-1e.02.k8",
+      "text": "A declarative query states what result you want rather than how to compute it, which leaves the database free to choose indexes, reorganize storage and run in parallel without breaking queries."
+    },
+    {
+      "id": "ddia-1e.02.k9",
+      "text": "MapReduce querying sits between declarative and imperative: you supply pure map and reduce functions that the framework can run anywhere, but two coordinated functions are harder to write and optimize than one declarative query."
+    },
+    {
+      "id": "ddia-1e.02.k10",
+      "text": "Graphs are the natural model when many-to-many relationships dominate, and they can hold many different kinds of vertices and edges in one store while staying easy to extend."
+    },
+    {
+      "id": "ddia-1e.02.k11",
+      "text": "Graph queries often follow a variable number of edges, which graph query languages express in a short pattern while SQL needs a clumsy recursive common table expression."
+    },
+    {
+      "id": "ddia-1e.02.k12",
+      "text": "A triple-store holds the same information as a property graph: a triple whose object is a value acts as a property, and one whose object is another vertex acts as an edge."
+    },
+    {
+      "id": "ddia-1e.02.k13",
+      "text": "Graph databases are not CODASYL again: they don't restrict which records may link, let you reach any vertex directly by ID or index, keep no stored ordering, and offer declarative queries."
+    },
+    {
+      "id": "ddia-1e.02.k14",
+      "text": "Datalog builds queries from small rules that derive new predicates and can be recursive, combined and reused, which is clumsy for one-off queries but scales to complex data."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Impedance mismatch",
+      "definition": "The awkward translation layer needed between objects in application code and the tables, rows and columns of a relational database."
+    },
+    {
+      "term": "Polyglot persistence",
+      "definition": "Using relational databases alongside a range of nonrelational datastores, each picked for the use case it handles best."
+    },
+    {
+      "term": "Shredding",
+      "definition": "Splitting a document-like tree into several tables, one per nested collection."
+    },
+    {
+      "term": "Normalization",
+      "definition": "Storing each human-meaningful value in one place and referring to it by an ID, so there are no redundant copies to keep in sync."
+    },
+    {
+      "term": "Denormalization",
+      "definition": "Deliberately duplicating data to avoid joins, at the cost of keeping the copies consistent yourself."
+    },
+    {
+      "term": "Foreign key / document reference",
+      "definition": "A unique identifier that points to a related record, resolved at read time by a join or a follow-up query."
+    },
+    {
+      "term": "Hierarchical model",
+      "definition": "An early data model, used by IBM's IMS, that stores all data as a tree of records nested inside records."
+    },
+    {
+      "term": "Network (CODASYL) model",
+      "definition": "A generalization of the hierarchical model in which a record can have several parents, linked by pointer-like references."
+    },
+    {
+      "term": "Access path",
+      "definition": "The chain of links from a root record that a program follows to reach a record in the hierarchical or network model."
+    },
+    {
+      "term": "Query optimizer",
+      "definition": "The database component that decides how to run a query: which indexes, which join methods and in which order."
+    },
+    {
+      "term": "Schema-on-read / schema-on-write",
+      "definition": "Structure that is implicit and interpreted by the code reading the data, versus an explicit schema the database enforces on every write."
+    },
+    {
+      "term": "Declarative query language",
+      "definition": "A language where you describe the result you want (conditions, sorting, grouping) and the system decides how to compute it."
+    },
+    {
+      "term": "MapReduce (as a query mechanism)",
+      "definition": "A way to query many records by supplying a map function that emits key-value pairs and a reduce function that combines the values for each key."
+    },
+    {
+      "term": "Property graph",
+      "definition": "A graph model where vertices and edges both carry key-value properties, and each edge has a label and runs from a tail vertex to a head vertex."
+    },
+    {
+      "term": "Recursive common table expression",
+      "definition": "SQL's WITH RECURSIVE construct, which repeatedly extends a result set and so can follow paths of unknown length."
+    },
+    {
+      "term": "Triple-store",
+      "definition": "A database that stores all information as three-part statements of subject, predicate and object."
+    },
+    {
+      "term": "RDF",
+      "definition": "The Resource Description Framework, a triple-based data model meant for combining data published by different websites, usually written with URIs as names."
+    },
+    {
+      "term": "Datalog rule",
+      "definition": "A statement that derives a new predicate from facts or other rules whenever all the conditions on its right-hand side match."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.02.c1",
+      "type": "basic",
+      "front": "Why does the choice of data model matter beyond where the bytes end up?",
+      "back": "Every model assumes a certain kind of use. Some operations become natural and fast, others awkward or slow, and the model shapes how you think about the problem itself.",
+      "keyIdeaId": "ddia-1e.02.k1",
+      "tags": [
+        "data-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c2",
+      "type": "basic",
+      "front": "What is polyglot persistence, and why does the chapter expect it to last?",
+      "back": "Running relational databases alongside various nonrelational stores, each chosen for what it does best. Applications have different needs, so no single model is the best choice for all of them.",
+      "keyIdeaId": "ddia-1e.02.k1",
+      "tags": [
+        "data-models",
+        "nosql",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c3",
+      "type": "compare",
+      "front": "A user profile has a list of jobs, a list of schools and some contact links, and you always render the whole profile. Document or normalized tables: which, and why?",
+      "back": "Document. The data is a tree of one-to-many relationships that you load as a whole, so one read gets everything. Tables would need several queries or a multi-way join.",
+      "keyIdeaId": "ddia-1e.02.k2",
+      "tags": [
+        "data-models",
+        "document-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c4",
+      "type": "basic",
+      "front": "What is the impedance mismatch, and can an ORM remove it?",
+      "back": "The awkward translation between application objects and relational tables, rows and columns. ORMs such as Hibernate cut the boilerplate but can't fully hide the difference between the two models.",
+      "keyIdeaId": "ddia-1e.02.k2",
+      "tags": [
+        "data-models",
+        "relational-model",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c5",
+      "type": "cloze",
+      "front": "Splitting a document-like tree into several tables, one per nested list, is called {{c1::shredding}}.",
+      "back": "When the data really is a tree loaded at once, shredding leads to a cumbersome schema and more complicated application code.",
+      "keyIdeaId": "ddia-1e.02.k2",
+      "tags": [
+        "data-models",
+        "relational-model",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c6",
+      "type": "basic",
+      "front": "Profiles could store a region as free text (\"Greater Seattle Area\") or as an ID into a list of regions. Why prefer the ID?",
+      "back": "The human-readable name lives in one place: spelling stays consistent, same-named places stay distinct, renames and translations happen once, and search can use the region hierarchy.",
+      "keyIdeaId": "ddia-1e.02.k3",
+      "tags": [
+        "data-models",
+        "normalization"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c7",
+      "type": "basic",
+      "front": "What is normalization, and what problem does it prevent?",
+      "back": "Storing each human-meaningful value once and referring to it by an ID that never needs to change. It prevents redundant copies drifting out of sync and the write cost of updating every copy.",
+      "keyIdeaId": "ddia-1e.02.k3",
+      "tags": [
+        "normalization",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c8",
+      "type": "basic",
+      "front": "What does denormalization buy you, and what does it cost?",
+      "back": "It duplicates data so reads need fewer joins. The cost is that application code must now keep every copy consistent when the data changes.",
+      "keyIdeaId": "ddia-1e.02.k3",
+      "tags": [
+        "normalization",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c9",
+      "type": "basic",
+      "front": "Your app fits a join-free document model today. Why might that not last?",
+      "back": "Data tends to get more connected as features are added. Turning plain strings into linked entities (companies, schools) or letting users recommend each other adds references, and references need joins.",
+      "keyIdeaId": "ddia-1e.02.k3",
+      "tags": [
+        "data-models",
+        "document-model",
+        "joins"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c10",
+      "type": "code",
+      "front": "What is this code doing, and what are its downsides compared with doing it in the database?\n\n```python\ncomments = db.comments.find({\"post_id\": post_id})\nfor c in comments:\n    c[\"author\"] = db.users.find_one({\"_id\": c[\"author_id\"]})\n```",
+      "back": "It emulates a join in application code with a follow-up query per comment. That moves complexity into the app and is usually slower than a join run by specialized code inside the database.",
+      "keyIdeaId": "ddia-1e.02.k3",
+      "tags": [
+        "document-model",
+        "joins"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c11",
+      "type": "compare",
+      "front": "Document vs graph model for data where almost anything can be related to anything: which, and why?",
+      "back": "Graph. Document databases handle trees well but joins poorly; relational is acceptable; graphs treat relationships as first-class edges you can traverse.",
+      "keyIdeaId": "ddia-1e.02.k10",
+      "tags": [
+        "data-models",
+        "graph-model",
+        "document-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c12",
+      "type": "basic",
+      "front": "In the network model, how did a program reach a record, and why did that make applications hard to change?",
+      "back": "By following an access path: a chain of pointer links from a root record. Programmers tracked these paths themselves, so a new way of reaching data meant rewriting handwritten query code.",
+      "keyIdeaId": "ddia-1e.02.k4",
+      "tags": [
+        "data-models",
+        "history",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c13",
+      "type": "basic",
+      "front": "What was the big bet behind the relational query optimizer?",
+      "back": "An optimizer is hard to build, but you build it once and every application benefits. Access paths are chosen automatically, so adding an index speeds up queries without rewriting them.",
+      "keyIdeaId": "ddia-1e.02.k4",
+      "tags": [
+        "relational-model",
+        "query-optimizer",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c14",
+      "type": "cloze",
+      "front": "The 1970s model in which all data is a tree of records nested inside records, much like JSON, is the {{c1::hierarchical model}}.",
+      "back": "IBM's IMS used it. It handled one-to-many well but made many-to-many hard and had no joins, the same problems document databases hit today.",
+      "keyIdeaId": "ddia-1e.02.k4",
+      "tags": [
+        "data-models",
+        "history",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c15",
+      "type": "compare",
+      "front": "Hierarchical vs network (CODASYL) model: what did the network model add, and what did it still lack?",
+      "back": "It let a record have several parents, so many-to-one and many-to-many could be modeled. But links were pointers navigated by hand, with no optimizer to pick the path.",
+      "keyIdeaId": "ddia-1e.02.k4",
+      "tags": [
+        "data-models",
+        "history",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c16",
+      "type": "basic",
+      "front": "For a many-to-one reference, how different are relational and document databases really?",
+      "back": "Not very. Both store a unique identifier (a foreign key or a document reference) and resolve it at read time with a join or a follow-up query.",
+      "keyIdeaId": "ddia-1e.02.k5",
+      "tags": [
+        "relational-model",
+        "document-model",
+        "joins",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c17",
+      "type": "basic",
+      "front": "In what sense are relational and document databases converging?",
+      "back": "Relational databases added JSON and XML columns you can query and index inside, and some document databases added joins or have drivers resolve references. A hybrid lets each app use the mix it needs.",
+      "keyIdeaId": "ddia-1e.02.k5",
+      "tags": [
+        "relational-model",
+        "document-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c18",
+      "type": "cloze",
+      "front": "Document databases are better described as {{c1::schema-on-read}} than as schemaless, because the code that reads the data still assumes a structure.",
+      "back": "The opposite, where the database checks every write against an explicit schema, is schema-on-write.",
+      "keyIdeaId": "ddia-1e.02.k6",
+      "tags": [
+        "schema",
+        "document-model",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c19",
+      "type": "cloze",
+      "front": "Schema-on-read is to databases roughly what {{c1::dynamic (runtime) type checking}} is to programming languages.",
+      "back": "And schema-on-write corresponds to static type checking. As with types, neither is right in general.",
+      "keyIdeaId": "ddia-1e.02.k6",
+      "tags": [
+        "schema"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c20",
+      "type": "code",
+      "front": "Which schema approach does this code reflect, and what would the relational alternative look like?\n\n```javascript\nfunction displayName(user) {\n  if (user.given_name === undefined) {\n    // older records only have the combined field\n    return user.full_name;\n  }\n  return user.given_name + \" \" + user.family_name;\n}\n```",
+      "back": "Schema-on-read: new documents get the new fields and the reader copes with the old shape. With schema-on-write you would add the columns and backfill them in a migration (or leave them NULL and fill in at read time).",
+      "keyIdeaId": "ddia-1e.02.k6",
+      "tags": [
+        "schema",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c21",
+      "type": "basic",
+      "front": "Which part of a relational schema migration is actually slow on a large table, and how can you avoid it?",
+      "back": "The UPDATE that rewrites every row to backfill the new column. Adding the column itself is usually fast (MySQL's full-table copy is the notable exception). You can leave it NULL and fill it in when reading.",
+      "keyIdeaId": "ddia-1e.02.k6",
+      "tags": [
+        "schema",
+        "schema-evolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c22",
+      "type": "compare",
+      "front": "A collection holds many kinds of events, some with structure dictated by outside systems that change without notice. Schema-on-read or schema-on-write?",
+      "back": "Schema-on-read. With heterogeneous data an enforced schema hurts more than it helps. When every record should look the same, an explicit schema documents and enforces that.",
+      "keyIdeaId": "ddia-1e.02.k6",
+      "tags": [
+        "schema",
+        "document-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c23",
+      "type": "basic",
+      "front": "When does a document database's locality advantage turn into a cost?",
+      "back": "When you need only a small part of a large document or update it often. The whole document is usually loaded and, unless the size stays the same, rewritten. Hence the advice to keep documents small.",
+      "keyIdeaId": "ddia-1e.02.k7",
+      "tags": [
+        "document-model",
+        "locality"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c24",
+      "type": "cloze",
+      "front": "Locality isn't unique to documents: a relational schema in Spanner can declare that child rows are stored {{c1::interleaved within their parent table's rows}}.",
+      "back": "Oracle's multi-table clusters and Bigtable-style column families aim at the same thing: keeping data that's read together stored together.",
+      "keyIdeaId": "ddia-1e.02.k7",
+      "tags": [
+        "locality",
+        "relational-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c25",
+      "type": "compare",
+      "front": "A loop over records with an if-check vs a SQL WHERE clause: why can the database reorganize storage under the SQL version but not the loop?",
+      "back": "SQL promises no order and only says which rows you want. With imperative code the database can't tell whether the program depends on the order records come back in.",
+      "keyIdeaId": "ddia-1e.02.k8",
+      "tags": [
+        "query-languages",
+        "declarative-queries",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c26",
+      "type": "cloze",
+      "front": "Declarative queries are easier to run across many cores or machines because they specify {{c1::the pattern of the result, not the algorithm}}.",
+      "back": "Imperative code fixes an order of steps, which is very hard to parallelize. CPUs now get faster mainly by adding cores.",
+      "keyIdeaId": "ddia-1e.02.k8",
+      "tags": [
+        "query-languages",
+        "declarative-queries",
+        "parallelism"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c27",
+      "type": "code",
+      "front": "This runs once on page load. What goes wrong when the active item changes, and how does the CSS rule `li.active > p { color: red }` avoid it?\n\n```javascript\nfor (const li of document.querySelectorAll(\"li.active\")) {\n  li.querySelector(\"p\").style.color = \"red\";\n}\n```",
+      "back": "The old item stays red until a reload, because nothing undoes the style. The browser re-evaluates the declarative rule whenever classes change, and can make it faster without your code changing.",
+      "keyIdeaId": "ddia-1e.02.k8",
+      "tags": [
+        "declarative-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c28",
+      "type": "basic",
+      "front": "Why is MapReduce querying neither declarative nor fully imperative?",
+      "back": "You write the logic as code snippets (map and reduce), but the framework decides when and where to call them and groups the emitted values by key.",
+      "keyIdeaId": "ddia-1e.02.k9",
+      "tags": [
+        "query-languages",
+        "mapreduce",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c29",
+      "type": "code",
+      "front": "These run over a collection of orders. Why must they be pure functions, with no side effects or extra queries?\n\n```javascript\nfunction map() {\n  emit(this.region, this.amount);\n}\nfunction reduce(key, amounts) {\n  return Array.sum(amounts);\n}\n```",
+      "back": "So the database can run them anywhere, in any order, and rerun them after a failure. (This computes the total order amount per region.)",
+      "keyIdeaId": "ddia-1e.02.k9",
+      "tags": [
+        "mapreduce"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c30",
+      "type": "cloze",
+      "front": "Because two coordinated map and reduce functions are harder to write and give the optimizer less to work with, MongoDB added {{c1::a declarative aggregation pipeline}}.",
+      "back": "It is roughly as expressive as a subset of SQL, written as JSON: a NoSQL system reinventing SQL in disguise.",
+      "keyIdeaId": "ddia-1e.02.k9",
+      "tags": [
+        "mapreduce",
+        "declarative-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c31",
+      "type": "basic",
+      "front": "Graphs aren't only for one kind of thing (people, pages, junctions). What's the other powerful way to use them?",
+      "back": "As one consistent store for very different kinds of objects, with labeled edges for each kind of relationship. Facebook's graph mixes people, places, events and comments.",
+      "keyIdeaId": "ddia-1e.02.k10",
+      "tags": [
+        "graph-model"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c32",
+      "type": "basic",
+      "front": "What is a property graph?",
+      "back": "A graph where vertices and edges both carry key-value properties, and each edge has a label and runs from a tail vertex to a head vertex.",
+      "keyIdeaId": "ddia-1e.02.k10",
+      "tags": [
+        "graph-model",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c33",
+      "type": "code",
+      "front": "This stores a property graph in relational tables. Which traversal will be slow, and why?\n\n```sql\nCREATE TABLE edges (\n  id    bigint PRIMARY KEY,\n  src   bigint REFERENCES nodes (id),\n  dst   bigint REFERENCES nodes (id),\n  kind  text,\n  props jsonb\n);\nCREATE INDEX ON edges (src);\n```",
+      "back": "Walking edges backward, from a vertex to whatever points at it, since there's no index on dst. A graph store lets you find both incoming and outgoing edges efficiently.",
+      "keyIdeaId": "ddia-1e.02.k10",
+      "tags": [
+        "graph-model",
+        "indexes"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c34",
+      "type": "basic",
+      "front": "Why are graphs good for evolvability?",
+      "back": "Any vertex may link to any other with no schema in the way, so new kinds of facts (say, allergens linked to people and foods) or data at different levels of detail fit without restructuring.",
+      "keyIdeaId": "ddia-1e.02.k10",
+      "tags": [
+        "graph-model",
+        "evolvability"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c35",
+      "type": "basic",
+      "front": "Why are many graph queries awkward to write in SQL?",
+      "back": "A relational query usually knows its joins in advance, but a graph query may follow an unknown number of edges, like climbing a location hierarchy of varying depth.",
+      "keyIdeaId": "ddia-1e.02.k11",
+      "tags": [
+        "graph-model",
+        "query-languages"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c36",
+      "type": "cloze",
+      "front": "To follow a path of unknown length in SQL, such as every location inside a country, you need a {{c1::recursive common table expression}}.",
+      "back": "Written WITH RECURSIVE. It works, but the same query is a few lines in Cypher or SPARQL and dozens in SQL.",
+      "keyIdeaId": "ddia-1e.02.k11",
+      "tags": [
+        "graph-model",
+        "sql",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c37",
+      "type": "code",
+      "front": "Does this query say whether to start from the people or from the place named Canada? Who decides?\n\n```cypher\nMATCH (p:Person)-[:WORKS_AT]->(:Company)\n      -[:LOCATED_IN*0..]->(:Place {name: 'Canada'})\nRETURN p.name\n```",
+      "back": "No, and the optimizer decides. It might scan people, or find Canada through an index and walk incoming edges backward. `*0..` means follow zero or more LOCATED_IN edges.",
+      "keyIdeaId": "ddia-1e.02.k11",
+      "tags": [
+        "graph-model",
+        "declarative-queries"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c38",
+      "type": "basic",
+      "front": "In a triple-store, when does a (subject, predicate, object) triple act as a property, and when as an edge?",
+      "back": "If the object is a plain value, the predicate and object are a property on the subject vertex. If the object is another vertex, the predicate is the edge label from subject to object.",
+      "keyIdeaId": "ddia-1e.02.k12",
+      "tags": [
+        "graph-model",
+        "triple-stores",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c39",
+      "type": "basic",
+      "front": "Why are RDF predicates often written as URIs rather than plain words like within?",
+      "back": "RDF is designed for combining data from different sources. Namespacing keeps your within from clashing with someone else's within that means something different. The URI doesn't have to resolve.",
+      "keyIdeaId": "ddia-1e.02.k12",
+      "tags": [
+        "triple-stores",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c40",
+      "type": "basic",
+      "front": "Do you need to care about the semantic web to use a triple-store?",
+      "back": "No. The triple model is independent of it, and triples with a query language like SPARQL can be a good internal data model even if you never publish RDF.",
+      "keyIdeaId": "ddia-1e.02.k12",
+      "tags": [
+        "triple-stores"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c41",
+      "type": "basic",
+      "front": "Graph databases and the CODASYL network model both let records link freely. Why isn't a graph database just CODASYL again?",
+      "back": "Any of: no schema limiting which records may link; any vertex reachable directly by ID or index, not only by an access path; no stored ordering to maintain; declarative query languages.",
+      "keyIdeaId": "ddia-1e.02.k13",
+      "tags": [
+        "graph-model",
+        "history"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c42",
+      "type": "basic",
+      "front": "How is a Datalog query built up?",
+      "back": "From rules, each deriving a new predicate from stored facts or other rules. Rules can call themselves recursively and be combined and reused across queries.",
+      "keyIdeaId": "ddia-1e.02.k14",
+      "tags": [
+        "datalog",
+        "query-languages",
+        "term"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c43",
+      "type": "code",
+      "front": "What does this Datalog query return?\n\n```prolog\nabove(E, M) :- manager(E, M).\nabove(E, M) :- manager(E, X), above(X, M).\n?- above(alice, Who).\n```",
+      "back": "Everyone above alice in the management chain, direct or indirect. The second rule is recursive, like Cypher's variable-length path.",
+      "keyIdeaId": "ddia-1e.02.k14",
+      "tags": [
+        "datalog"
+      ]
+    },
+    {
+      "id": "ddia-1e.02.c44",
+      "type": "compare",
+      "front": "Datalog vs Cypher or SPARQL: when is Datalog the better fit?",
+      "back": "When the data and queries are complex, because small rules can be composed and reused. For simple one-off queries it is less convenient.",
+      "keyIdeaId": "ddia-1e.02.k14",
+      "tags": [
+        "datalog",
+        "query-languages"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.02.q1",
+      "type": "mcq",
+      "question": "Which dataset is the best fit for a document database?",
+      "options": [
+        "A social network where users follow, tag and message each other",
+        "Order records each with their line items, always shown together, rarely referenced elsewhere",
+        "A road network used for shortest-path routing",
+        "Products, suppliers and warehouses that reference each other constantly"
+      ],
+      "answer": "Order records each with their line items, always shown together, rarely referenced elsewhere",
+      "explanation": "Documents shine for self-contained one-to-many trees loaded as a whole. The other options are dominated by many-to-many relationships, which need joins or graph traversal."
+    },
+    {
+      "id": "ddia-1e.02.q2",
+      "type": "short",
+      "question": "Your document-based app adds a feature: each recommendation on a profile shows the recommender's current name and photo. What changes about your data, and what are your options?",
+      "answer": "Recommendations now reference another user, a many-to-many relationship. You can resolve the reference with extra queries in application code (an emulated join), copy the name and photo into each recommendation and update every copy when they change (denormalize), or use a database with good join support.",
+      "explanation": "Data tends to get more connected as features are added, which erodes the join-free fit of the document model."
+    },
+    {
+      "id": "ddia-1e.02.q3",
+      "type": "mcq",
+      "question": "Why could a relational database speed up queries with a new index without the queries being rewritten, when CODASYL applications could not?",
+      "options": [
+        "Relational databases store data in sorted order",
+        "The query optimizer picks the access path, not the application code",
+        "SQL queries are compiled into the application binary",
+        "CODASYL had no indexes at all"
+      ],
+      "answer": "The query optimizer picks the access path, not the application code",
+      "explanation": "In CODASYL the programmer navigated pointer chains by hand, so a new path meant new code. In SQL the access path is chosen automatically."
+    },
+    {
+      "id": "ddia-1e.02.q4",
+      "type": "short",
+      "question": "You want to split a single name field into first and last name. How do schema-on-read and schema-on-write handle this differently?",
+      "answer": "Schema-on-read: start writing new records with the new fields and have reading code handle old records that lack them. Schema-on-write: run a migration that adds the columns and backfills them, or adds them as NULL and fills them in on read to avoid rewriting a large table.",
+      "explanation": "The difference shows most clearly when data formats change. Neither is right in general."
+    },
+    {
+      "id": "ddia-1e.02.q5",
+      "type": "mcq",
+      "question": "In which situation does storing data as one large document hurt performance most?",
+      "options": [
+        "Rendering a page that shows the whole document",
+        "Frequently updating one small field that makes the document grow",
+        "Reading a document by its primary key",
+        "Storing a document that is rarely read"
+      ],
+      "answer": "Frequently updating one small field that makes the document grow",
+      "explanation": "The database usually rewrites the whole document on an update that changes its size, and loads all of it even for a small read. Locality only helps when you need most of it at once."
+    },
+    {
+      "id": "ddia-1e.02.q6",
+      "type": "mcq",
+      "question": "Which is NOT an advantage of a declarative query language over an imperative query API?",
+      "options": [
+        "The database can choose indexes and join order",
+        "The database can move records around without breaking queries",
+        "Queries are easier to run in parallel",
+        "The programmer controls exactly which access path is used"
+      ],
+      "answer": "The programmer controls exactly which access path is used",
+      "explanation": "Giving up that control is the point: because the query only describes the result, the database is free to optimize and parallelize."
+    },
+    {
+      "id": "ddia-1e.02.q7",
+      "type": "short",
+      "question": "Locations are nested at different depths (city in region in country, or just state in country). Why is \"find everyone born anywhere in country X\" easy in a graph query language and awkward in plain SQL?",
+      "answer": "The query must follow a variable number of containment edges. Graph languages express \"zero or more of this edge\" in a short pattern, while SQL needs a recursive common table expression because ordinary joins must be known in advance.",
+      "explanation": "One model can emulate another, but the result is often awkward; that's why different models exist for different uses."
+    },
+    {
+      "id": "ddia-1e.02.q8",
+      "type": "mcq",
+      "question": "Which difference best explains why graph databases avoid CODASYL's problems?",
+      "options": [
+        "Graph databases store data on faster disks",
+        "Any vertex can be reached directly by ID or index and queries can be declarative",
+        "Graph databases forbid many-to-many relationships",
+        "Graph databases keep children of each vertex in a fixed order"
+      ],
+      "answer": "Any vertex can be reached directly by ID or index and queries can be declarative",
+      "explanation": "CODASYL forced navigation along predefined access paths with imperative code. Graph databases also drop the schema limits on links and the stored ordering."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, find a place where data is duplicated to avoid a join. What keeps the copies in sync, and what happens when that fails?",
+    "Pick one collection or table you own. Is its schema enforced on write or assumed on read? Where in the code would a reader break if an old record had a different shape?",
+    "Think of a feature that needed a chain of lookups of unknown length (an org chart, a category tree, a permission hierarchy). How did you query it, and would a graph model or a recursive query have been simpler?"
+  ],
+  "compareTables": [
+    {
+      "id": "ddia-1e.02.t1",
+      "title": "Document vs relational vs graph models",
+      "columns": [
+        "Best fit",
+        "Joins and references",
+        "Schema",
+        "Typical querying"
+      ],
+      "rows": [
+        {
+          "label": "Document",
+          "cells": [
+            "Self-contained trees loaded whole",
+            "Weak; often done in app code",
+            "Usually on read",
+            "Fetch whole document; MapReduce or pipelines"
+          ]
+        },
+        {
+          "label": "Relational",
+          "cells": [
+            "Regular records, simple many-to-many",
+            "Strong, chosen by optimizer",
+            "Usually on write",
+            "Declarative SQL"
+          ]
+        },
+        {
+          "label": "Graph",
+          "cells": [
+            "Highly interconnected data",
+            "First-class edges, variable-length paths",
+            "Usually on read",
+            "Pattern matching (Cypher, SPARQL, Datalog)"
+          ]
+        }
+      ]
+    }
+  ]
+}
