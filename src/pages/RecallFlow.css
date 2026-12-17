@@ -1,0 +1,23 @@
+/* After-reading flow and recall checks. Kept minimal; uses shared tokens so a design system can restyle it. */
+.stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0; margin: 0; }
+.stepper button { font: inherit; font-size: 0.85rem; background: none; border: 1px solid var(--border); border-radius: 99px; padding: 0.2rem 0.7rem; color: var(--muted); cursor: pointer; }
+.stepper .past button { color: var(--text); }
+.stepper .current button { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.step-num { font-variant-numeric: tabular-nums; }
+.book-closed { margin: 0; }
+.step-nav { justify-content: flex-end; }
+.recall-text { min-height: 12rem; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; }
+.field-label { font-size: 0.9rem; }
+.what-you-wrote { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; max-height: 16rem; overflow: auto; }
+.what-you-wrote summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.check-list, .missed-list, .qa-compare, .done-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.check-list label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+.check-list input { margin-top: 0.3rem; flex: none; }
+.missed-list li { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 0.5rem 0.7rem; border-radius: 0 8px 8px 0; display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.qa-compare li { border-top: 1px solid var(--border); padding-top: 0.5rem; }
+.qa-q { font-weight: 600; }
+.make-card { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; }
+.make-card label { display: flex; flex-direction: column; gap: 0.2rem; }
+.last-confusing { margin: 0; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.summary-compare summary { cursor: pointer; }
