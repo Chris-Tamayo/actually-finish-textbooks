@@ -6,7 +6,8 @@
 // parts and back matter, and toc.json with titles and word counts. Everything it writes is
 // under sources/, and it refuses to run unless git ignores that folder.
 //
-// EPUB: the nav document (EPUB 3) or NCX (EPUB 2) gives the sections; text follows the spine.
+// EPUB: the nav document (EPUB 3) or NCX (EPUB 2) gives the sections; text follows the spine. When the
+// nav document is missing from the zip or has no table of contents, the NCX is used, with a warning.
 // PDF: the outline (bookmarks) gives the sections. Without one, it lists pages that start with a
 // "Chapter" heading and asks for --starts (1-based page indices, as a PDF viewer shows them).
 import { execFileSync } from 'node:child_process'
@@ -333,7 +334,10 @@ interface EpubTocNode extends OutlineNode {
 
 function navToc(navPath: string, nav: DomNode): EpubTocNode[] {
   const navs = findAll(nav, 'nav')
-  const toc = navs.find((n) => /\btoc\b/.test(attr(n, 'type') ?? '') || attr(n, 'role') === 'doc-toc') ?? navs[0]
+  // An untyped nav can stand in for the TOC, but landmarks and page lists never do.
+  const toc =
+    navs.find((n) => /\btoc\b/.test(attr(n, 'type') ?? '') || attr(n, 'role') === 'doc-toc') ??
+    navs.find((n) => !/\b(?:landmarks|page-list)\b/.test(attr(n, 'type') ?? '') && attr(n, 'role') !== 'doc-pagelist')
   if (!toc) return []
   const list = (ol: DomNode | undefined): EpubTocNode[] =>
     ol
@@ -360,7 +364,12 @@ function ncxToc(ncxPath: string, ncx: DomNode): EpubTocNode[] {
   return map ? points(map) : []
 }
 
-export async function extractEpub(data: Uint8Array): Promise<RawSection[]> {
+export interface EpubOptions {
+  /** Told about recoverable problems, such as a nav document the manifest lists but the zip lacks. */
+  warn?: (message: string) => void
+}
+
+export async function extractEpub(data: Uint8Array, opts: EpubOptions = {}): Promise<RawSection[]> {
   const zip = await JSZip.loadAsync(data)
   const read = async (path: string) => {
     const f = zip.file(path)
@@ -385,15 +394,20 @@ export async function extractEpub(data: Uint8Array): Promise<RawSection[]> {
     .filter((p): p is string => !!p)
   if (spine.length === 0) throw new Error('EPUB spine is empty')
 
-  // EPUB 3 nav first, then EPUB 2 NCX.
+  // EPUB 3 nav first, then EPUB 2 NCX. Some EPUB 3 files list a nav document the zip doesn't hold
+  // (or hold under another name), but still ship the NCX: fall back to it instead of failing.
   let toc: EpubTocNode[] = []
   const nav = [...manifest.values()].find((m) => m.props.split(/\s+/).includes('nav'))
-  if (nav) toc = navToc(nav.path, parse(await read(nav.path)))
+  if (nav) {
+    if (zip.file(nav.path)) toc = navToc(nav.path, parse(await read(nav.path)))
+    else opts.warn?.(`EPUB lists a nav document at ${nav.path} but doesn't contain it; using the NCX instead.`)
+  }
   if (toc.length === 0) {
     const ncx = manifest.get(attr(spineEl, 'toc') ?? '') ?? [...manifest.values()].find((m) => m.type === 'application/x-dtbncx+xml')
-    if (ncx) toc = ncxToc(ncx.path, parse(await read(ncx.path)))
+    if (ncx && zip.file(ncx.path)) toc = ncxToc(ncx.path, parse(await read(ncx.path)))
+    if (nav && toc.length > 0 && zip.file(nav.path)) opts.warn?.(`EPUB nav document ${nav.path} has no table of contents; using the NCX instead.`)
   }
-  if (toc.length === 0) throw new Error('EPUB has no table of contents (nav or NCX)')
+  if (toc.length === 0) throw new Error('EPUB has no usable table of contents (nav or NCX)')
 
   const picked = pickSections(toc).filter((p) => spine.includes(p.node.file))
   if (picked.length === 0) throw new Error('No table-of-contents entry points into the spine')
@@ -633,7 +647,7 @@ export function writeSections(dir: string, source: string, format: 'epub' | 'pdf
   return toc
 }
 
-export interface ExtractOptions extends PdfOptions {
+export interface ExtractOptions extends PdfOptions, EpubOptions {
   /** Repository root. Defaults to the folder above scripts/. */
   root?: string
 }
@@ -649,7 +663,7 @@ export async function extract(file: string, bookId: string, opts: ExtractOptions
   let sections: RawSection[]
   if (ext === '.epub') {
     format = 'epub'
-    sections = await extractEpub(data)
+    sections = await extractEpub(data, { warn: opts.warn })
   } else if (ext === '.pdf') {
     format = 'pdf'
     sections = await extractPdf(data, opts)
@@ -683,7 +697,7 @@ function parseArgs(argv: string[]) {
 async function main() {
   try {
     const { file, bookId, opts } = parseArgs(process.argv.slice(2))
-    const { dir, toc } = await extract(file, bookId, opts)
+    const { dir, toc } = await extract(file, bookId, { ...opts, warn: (m) => console.warn(`Warning: ${m}`) })
     const root = resolve(import.meta.dirname, '..')
     console.log(`Wrote ${toc.sections.length} sections to ${relative(root, dir) || dir}/\n`)
     for (const s of toc.sections) {

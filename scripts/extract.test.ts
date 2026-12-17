@@ -66,14 +66,16 @@ async function epub3(): Promise<Uint8Array> {
   return zip.generateAsync({ type: 'uint8array' })
 }
 
-async function epub2(): Promise<Uint8Array> {
+/** An EPUB 2 book. `nav` adds an EPUB 3 nav entry to the manifest: 'missing' leaves its file out, 'empty' ships one with no TOC. */
+async function epub2(nav?: 'missing' | 'empty'): Promise<Uint8Array> {
   const zip = new JSZip()
+  if (nav === 'empty') zip.file('nav.xhtml', xhtml('<nav epub:type="landmarks"><ol><li><a href="a.html">Start</a></li></ol></nav>'))
   zip.file('mimetype', 'application/epub+zip')
   zip.file('META-INF/container.xml', `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>`)
   zip.file(
     'content.opf',
     `<?xml version="1.0"?><opf:package xmlns:opf="http://www.idpf.org/2007/opf" version="2.0"><opf:manifest>
-      <opf:item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+      <opf:item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>${nav ? '\n      <opf:item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>' : ''}
       <opf:item id="a" href="a.html" media-type="application/xhtml+xml"/>
       <opf:item id="b" href="b.html" media-type="application/xhtml+xml"/>
     </opf:manifest><opf:spine toc="ncx"><opf:itemref idref="a"/><opf:itemref idref="b"/></opf:spine></opf:package>`,
@@ -278,6 +280,37 @@ describe('EPUB', () => {
     expect(readOut('old-2e', '01.txt')).toContain('a49')
     expect(readOut('old-2e', '02.txt')).toContain('b0')
     expect(readOut('old-2e', '02.txt')).not.toContain('a49')
+  })
+
+  it('falls back to the NCX, with a warning, when the listed nav document is missing', async () => {
+    const warnings: string[] = []
+    const { toc } = await extract(fixture('nonav.epub', await epub2('missing')), 'nonav-1e', { root, warn: (m) => warnings.push(m) })
+    expect(toc.sections.map((s) => [s.file, s.title])).toEqual([
+      ['01.txt', 'Chapter 1 The Beginning'],
+      ['02.txt', 'Chapter 2 The End'],
+    ])
+    expect(readOut('nonav-1e', '02.txt')).not.toContain('a49')
+    expect(warnings).toEqual([expect.stringMatching(/nav\.xhtml.*NCX/)])
+  })
+
+  it('falls back to the NCX, with a warning, when the nav document has no table of contents', async () => {
+    const warnings: string[] = []
+    const { toc } = await extract(fixture('emptynav.epub', await epub2('empty')), 'emptynav-1e', { root, warn: (m) => warnings.push(m) })
+    expect(toc.sections.map((s) => s.file)).toEqual(['01.txt', '02.txt'])
+    expect(warnings).toEqual([expect.stringMatching(/no table of contents.*NCX/)])
+  })
+
+  it('does not warn when the nav document is used', async () => {
+    const warnings: string[] = []
+    await extract(fixture('book.epub', await epub3()), 'tiny-1e', { root, warn: (m) => warnings.push(m) })
+    expect(warnings).toEqual([])
+  })
+
+  it('fails clearly when there is no usable table of contents', async () => {
+    const zip = await JSZip.loadAsync(await epub2('missing'))
+    zip.remove('toc.ncx')
+    const file = fixture('notoc.epub', await zip.generateAsync({ type: 'uint8array' }))
+    await expect(extract(file, 'notoc-1e', { root })).rejects.toThrow(/no usable table of contents/)
   })
 
   it('clears an earlier run but leaves other files alone', async () => {
