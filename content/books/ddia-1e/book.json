@@ -1,0 +1,29 @@
+{
+  "id": "ddia-1e",
+  "title": "Designing Data-Intensive Applications",
+  "subtitle": "The Big Ideas Behind Reliable, Scalable, and Maintainable Systems",
+  "authors": ["Martin Kleppmann"],
+  "edition": "1st edition",
+  "year": 2017,
+  "publisher": "O'Reilly Media",
+  "tags": ["distributed-systems", "databases", "data-engineering"],
+  "groups": [
+    { "id": "part-1", "title": "Part I. Foundations of Data Systems" },
+    { "id": "part-2", "title": "Part II. Distributed Data" },
+    { "id": "part-3", "title": "Part III. Derived Data" }
+  ],
+  "chapters": [
+    { "id": "01", "number": 1, "title": "Reliable, Scalable, and Maintainable Applications", "group": "part-1" },
+    { "id": "02", "number": 2, "title": "Data Models and Query Languages", "group": "part-1" },
+    { "id": "03", "number": 3, "title": "Storage and Retrieval", "group": "part-1" },
+    { "id": "04", "number": 4, "title": "Encoding and Evolution", "group": "part-1" },
+    { "id": "05", "number": 5, "title": "Replication", "group": "part-2" },
+    { "id": "06", "number": 6, "title": "Partitioning", "group": "part-2" },
+    { "id": "07", "number": 7, "title": "Transactions", "group": "part-2" },
+    { "id": "08", "number": 8, "title": "The Trouble with Distributed Systems", "group": "part-2" },
+    { "id": "09", "number": 9, "title": "Consistency and Consensus", "group": "part-2" },
+    { "id": "10", "number": 10, "title": "Batch Processing", "group": "part-3" },
+    { "id": "11", "number": 11, "title": "Stream Processing", "group": "part-3" },
+    { "id": "12", "number": 12, "title": "The Future of Data Systems", "group": "part-3" }
+  ]
+}

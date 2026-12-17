@@ -1,0 +1,9 @@
+node_modules
+dist
+.env*
+
+# Source books and extracted text: never commit
+sources/
+*.epub
+*.pdf
+!.env.example

@@ -1,0 +1,372 @@
+import { chapterContent, deckCards, getPack, packs } from './content'
+import type { DeckCard } from './content/schema'
+import {
+  alive,
+  db,
+  getMeta,
+  save,
+  uid,
+  type CardState,
+  type CardType,
+  type ChapterNotes,
+  type ChapterProgress,
+  type OwnCard,
+  type Plan,
+  type RecallAttempt,
+  SYNCED_TABLES,
+} from './db'
+import { addDays, toDay } from './lib/dates'
+import { buildSchedule, readingDates } from './lib/plan'
+import { advanceRecall, firstRecallDue } from './lib/recall'
+import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
+
+export const progressId = (bookId: string, chapterId: string) => `${bookId}/${chapterId}`
+
+export interface Settings {
+  newPerDay: number
+  maxReviewsPerDay: number
+  retention: number
+}
+export const DEFAULT_SETTINGS: Settings = { newPerDay: 15, maxReviewsPerDay: 200, retention: 0.9 }
+export const getSettings = () => getMeta<Settings>('settings', DEFAULT_SETTINGS)
+
+function weightOf(bookId: string, chapterId: string) {
+  return chapterContent(bookId, chapterId)?.weight ?? 'core'
+}
+
+// ---------- Library and progress ----------
+
+export async function enroll(bookId: string) {
+  const existing = await db.enrollments.get(bookId)
+  if (existing && !existing.deleted) return
+  await save(db.enrollments, { id: bookId, bookId, startedAt: Date.now(), updatedAt: 0 })
+}
+
+export async function enrolledBookIds(): Promise<string[]> {
+  return alive(await db.enrollments.toArray())
+    .filter((e) => getPack(e.bookId))
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((e) => e.bookId)
+}
+
+export async function getProgress(bookId: string, chapterId: string): Promise<ChapterProgress> {
+  const id = progressId(bookId, chapterId)
+  return (
+    (await db.progress.get(id)) ?? {
+      id,
+      bookId,
+      chapterId,
+      status: 'not-started',
+      recallStage: 0,
+      reviewEnabled: false,
+      updatedAt: 0,
+    }
+  )
+}
+
+export async function bookProgress(bookId: string): Promise<Record<string, ChapterProgress>> {
+  const rows = await db.progress.where('bookId').equals(bookId).toArray()
+  return Object.fromEntries(rows.map((r) => [r.chapterId, r]))
+}
+
+export async function startReading(bookId: string, chapterId: string) {
+  await enroll(bookId)
+  const p = await getProgress(bookId, chapterId)
+  if (p.status === 'not-started') await save(db.progress, { ...p, status: 'reading', startedAt: Date.now() })
+}
+
+export async function markRead(bookId: string, chapterId: string) {
+  await enroll(bookId)
+  const p = await getProgress(bookId, chapterId)
+  if (p.status === 'read') return
+  const today = toDay()
+  await save(db.progress, {
+    ...p,
+    status: 'read',
+    startedAt: p.startedAt ?? Date.now(),
+    readAt: Date.now(),
+    recallStage: 0,
+    nextRecallDue: firstRecallDue(today, weightOf(bookId, chapterId)),
+    reviewEnabled: true,
+  })
+}
+
+export async function markUnread(bookId: string, chapterId: string) {
+  const p = await getProgress(bookId, chapterId)
+  await save(db.progress, { ...p, status: 'reading', readAt: undefined, nextRecallDue: undefined, recallStage: 0 })
+}
+
+export async function setReviewEnabled(bookId: string, chapterId: string, enabled: boolean) {
+  await enroll(bookId)
+  const p = await getProgress(bookId, chapterId)
+  await save(db.progress, { ...p, reviewEnabled: enabled })
+}
+
+// ---------- Notes ----------
+
+export function emptyNotes(bookId: string, chapterId: string): ChapterNotes {
+  return {
+    id: progressId(bookId, chapterId),
+    bookId,
+    chapterId,
+    questions: '',
+    qa: [],
+    recallDump: '',
+    bigIdeas: ['', '', ''],
+    connect: '',
+    confusing: '',
+    scratch: '',
+    updatedAt: 0,
+  }
+}
+
+export async function getNotes(bookId: string, chapterId: string): Promise<ChapterNotes> {
+  const n = await db.notes.get(progressId(bookId, chapterId))
+  return n && !n.deleted ? n : emptyNotes(bookId, chapterId)
+}
+
+export async function saveNotes(notes: ChapterNotes) {
+  await save(db.notes, notes)
+}
+
+// ---------- Cards ----------
+
+/** A card as the review screen sees it, whether authored (deck) or the user's own. */
+export interface ReviewCard {
+  id: string
+  bookId: string
+  chapterId: string
+  type: CardType
+  front: string
+  back: string
+  tags: string[]
+  source: 'deck' | 'own'
+  state?: CardState
+}
+
+export function fromDeck(bookId: string, chapterId: string, c: DeckCard): ReviewCard {
+  return { id: c.id, bookId, chapterId, type: c.type, front: c.front, back: c.back, tags: c.tags, source: 'deck' }
+}
+
+export function fromOwn(c: OwnCard): ReviewCard {
+  return { ...c, source: 'own' }
+}
+
+export async function chapterCards(bookId: string, chapterId: string): Promise<ReviewCard[]> {
+  const own = alive(await db.ownCards.where('chapterId').equals(chapterId).toArray()).filter((c) => c.bookId === bookId)
+  const cards = [...deckCards(bookId, chapterId).map((c) => fromDeck(bookId, chapterId, c)), ...own.map(fromOwn)]
+  const states = await db.cardStates.bulkGet(cards.map((c) => c.id))
+  return cards.map((c, i) => ({ ...c, state: states[i] ?? undefined }))
+}
+
+export async function addOwnCard(input: { bookId: string; chapterId: string; type: CardType; front: string; back: string; tags?: string[] }) {
+  return save(db.ownCards, { id: uid(), tags: [], createdAt: Date.now(), updatedAt: 0, ...input })
+}
+
+export async function updateOwnCard(card: OwnCard) {
+  return save(db.ownCards, card)
+}
+
+export async function setSuspended(card: ReviewCard, suspended: boolean) {
+  const state = card.state ?? { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs: newCard(), updatedAt: 0 }
+  await save(db.cardStates, { ...state, suspended })
+}
+
+export function isLeech(card: ReviewCard) {
+  return (card.state?.fsrs.lapses ?? 0) >= LEECH_LAPSES
+}
+
+/** Every card in the review queue scope: chapters with reviews enabled, across enrolled books. */
+async function cardsInScope(): Promise<ReviewCard[]> {
+  const enabled = alive(await db.progress.toArray()).filter((p) => p.reviewEnabled)
+  const out: ReviewCard[] = []
+  for (const p of enabled) out.push(...(await chapterCards(p.bookId, p.chapterId)))
+  return out
+}
+
+function newIntroducedToday(logs: { wasNew: boolean; reviewedAt: number }[]) {
+  const today = toDay()
+  return logs.filter((l) => l.wasNew && toDay(l.reviewedAt) === today).length
+}
+
+export interface Queue {
+  due: ReviewCard[]
+  fresh: ReviewCard[]
+  newLeftToday: number
+}
+
+/** Due cards first (oldest due first), then new cards up to today's cap. Interleaved across chapters and books. */
+export async function reviewQueue(now = new Date()): Promise<Queue> {
+  const settings = await getSettings()
+  const cards = (await cardsInScope()).filter((c) => !c.state?.suspended)
+  const due = cards
+    .filter((c) => c.state && c.state.fsrs.reps > 0 && new Date(c.state.fsrs.due) <= now)
+    .sort((a, b) => a.state!.fsrs.due.localeCompare(b.state!.fsrs.due))
+    .slice(0, settings.maxReviewsPerDay)
+  // Cards in learning steps that are due later today also count as due when their time comes;
+  // new cards are ones never reviewed.
+  const logs = await db.reviewLogs.where('reviewedAt').above(now.getTime() - 86_400_000).toArray()
+  const newLeftToday = Math.max(0, settings.newPerDay - newIntroducedToday(logs))
+  const fresh = interleave(cards.filter((c) => !c.state || c.state.fsrs.reps === 0)).slice(0, newLeftToday)
+  return { due: interleave(due), fresh, newLeftToday }
+}
+
+/** Round-robin across chapters so review isn't blocked by chapter. */
+function interleave(cards: ReviewCard[]): ReviewCard[] {
+  const groups = new Map<string, ReviewCard[]>()
+  for (const c of cards) {
+    const k = `${c.bookId}/${c.chapterId}`
+    groups.set(k, [...(groups.get(k) ?? []), c])
+  }
+  const lists = [...groups.values()]
+  const out: ReviewCard[] = []
+  for (let i = 0; out.length < cards.length; i++) for (const l of lists) if (l[i]) out.push(l[i])
+  return out
+}
+
+export async function gradeCard(card: ReviewCard, rating: Grade, now = new Date()) {
+  const settings = await getSettings()
+  const prev = card.state?.fsrs ?? newCard(now)
+  const wasNew = prev.reps === 0
+  const fsrs = grade(prev, rating, now, settings.retention)
+  const state: CardState = { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs, suspended: card.state?.suspended, updatedAt: 0 }
+  await save(db.cardStates, state)
+  await save(db.reviewLogs, { id: uid(), cardId: card.id, bookId: card.bookId, rating, wasNew, reviewedAt: now.getTime(), updatedAt: 0 })
+  return state
+}
+
+/** Pull a chapter's cards for specific key ideas forward (missed in a recall): make them due now. */
+export async function pullForward(bookId: string, chapterId: string, keyIdeaIds: string[]) {
+  const ids = deckCards(bookId, chapterId)
+    .filter((c) => c.keyIdeaId && keyIdeaIds.includes(c.keyIdeaId))
+    .map((c) => c.id)
+  const now = new Date().toISOString()
+  for (const id of ids) {
+    const s = await db.cardStates.get(id)
+    if (s && s.fsrs.reps > 0 && s.fsrs.due > now) await save(db.cardStates, { ...s, fsrs: { ...s.fsrs, due: now } })
+  }
+}
+
+// ---------- Recall checks and synthesis ----------
+
+export interface RecallDue {
+  kind: 'chapter-check' | 'synthesis'
+  bookId: string
+  chapterId?: string
+  synthesisId?: string
+  due: string
+  title: string
+}
+
+export async function recallDueList(today = toDay()): Promise<RecallDue[]> {
+  const out: RecallDue[] = []
+  const progress = alive(await db.progress.toArray())
+  for (const p of progress) {
+    if (p.status === 'read' && p.nextRecallDue && p.nextRecallDue <= today) {
+      const ch = getPack(p.bookId)?.book.chapters.find((c) => c.id === p.chapterId)
+      if (ch) out.push({ kind: 'chapter-check', bookId: p.bookId, chapterId: p.chapterId, due: p.nextRecallDue, title: `Ch ${ch.number}: ${ch.title}` })
+    }
+  }
+  const attempts = alive(await db.attempts.toArray())
+  for (const pack of packs) {
+    const read = new Map(progress.filter((p) => p.bookId === pack.book.id && p.status === 'read').map((p) => [p.chapterId, p]))
+    for (const s of pack.synthesis) {
+      if (s.retired) continue
+      const after = read.get(s.afterChapter)
+      if (!after || attempts.some((a) => a.synthesisId === s.id)) continue
+      out.push({ kind: 'synthesis', bookId: pack.book.id, synthesisId: s.id, due: toDay(after.readAt!), title: 'Synthesis review' })
+    }
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due))
+}
+
+/** At most one a day on Today (spec 5.5). Synthesis waits until no chapter check is overdue. */
+export async function todaysRecall(today = toDay()): Promise<RecallDue | undefined> {
+  const doneToday = alive(await db.attempts.toArray()).some((a) => a.kind !== 'after-reading' && toDay(a.createdAt) === today)
+  if (doneToday) return undefined
+  const list = await recallDueList(today)
+  return list.find((r) => r.kind === 'chapter-check') ?? list[0]
+}
+
+export async function saveAttempt(a: Omit<RecallAttempt, 'id' | 'createdAt' | 'updatedAt'>) {
+  const attempt = await save(db.attempts, { ...a, id: uid(), createdAt: Date.now(), updatedAt: 0 })
+  if (a.chapterId && a.missed.length) await pullForward(a.bookId, a.chapterId, a.missed)
+  if (a.kind === 'chapter-check' && a.chapterId) {
+    const p = await getProgress(a.bookId, a.chapterId)
+    const next = advanceRecall(p.recallStage, toDay(), weightOf(a.bookId, a.chapterId))
+    await save(db.progress, { ...p, recallStage: next.stage, nextRecallDue: next.nextDue })
+  }
+  return attempt
+}
+
+// ---------- Plans ----------
+
+export async function getPlan(bookId: string): Promise<Plan | undefined> {
+  const p = await db.plans.get(bookId)
+  return p && !p.deleted ? p : undefined
+}
+
+export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+  const pack = getPack(bookId)
+  if (!pack) throw new Error(`unknown book ${bookId}`)
+  const progress = await bookProgress(bookId)
+  const remaining = pack.book.chapters
+    .filter((c) => progress[c.id]?.status !== 'read')
+    .map((c) => ({ id: c.id, length: c.relativeLength ?? 1 }))
+  const schedule = buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+  await enroll(bookId)
+  return save(db.plans, { id: bookId, bookId, targetDate, readingDays, createdAt: Date.now(), schedule, updatedAt: 0 })
+}
+
+/** Re-plan: same target and days, from today. */
+export async function replan(plan: Plan) {
+  return makePlan(plan.bookId, plan.targetDate, plan.readingDays)
+}
+
+export async function pushTarget(plan: Plan, days: number) {
+  return makePlan(plan.bookId, addDays(plan.targetDate, days), plan.readingDays)
+}
+
+export async function deletePlan(bookId: string) {
+  const p = await db.plans.get(bookId)
+  if (p) await save(db.plans, { ...p, deleted: true })
+}
+
+// ---------- Streak ----------
+
+/** Consecutive days (ending today or yesterday) with a review, a recall, or a chapter finished. */
+export async function streak(today = toDay()): Promise<number> {
+  const days = new Set<string>()
+  for (const l of await db.reviewLogs.toArray()) days.add(toDay(l.reviewedAt))
+  for (const a of alive(await db.attempts.toArray())) days.add(toDay(a.createdAt))
+  for (const p of alive(await db.progress.toArray())) if (p.readAt) days.add(toDay(p.readAt))
+  let d = days.has(today) ? today : addDays(today, -1)
+  let n = 0
+  while (days.has(d)) {
+    n++
+    d = addDays(d, -1)
+  }
+  return n
+}
+
+// ---------- Backup ----------
+
+export async function exportAll() {
+  const data: Record<string, unknown[]> = {}
+  for (const t of SYNCED_TABLES) data[t] = await db[t].toArray()
+  return { app: 'actually-finish-textbooks', version: 1, exportedAt: new Date().toISOString(), data }
+}
+
+export async function importAll(json: { app?: string; data?: Record<string, unknown[]> }) {
+  if (json.app !== 'actually-finish-textbooks' || !json.data) throw new Error('Not an Actually Finish Textbooks backup')
+  await db.transaction('rw', SYNCED_TABLES.map((t) => db[t]), async () => {
+    for (const [t, rows] of Object.entries(json.data!)) {
+      if (!(SYNCED_TABLES as readonly string[]).includes(t)) continue
+      const table = db[t as (typeof SYNCED_TABLES)[number]] as unknown as import('dexie').Table<{ id: string; updatedAt: number; dirty?: number }, string>
+      for (const row of rows as { id: string; updatedAt: number }[]) {
+        const cur = await table.get(row.id)
+        if (!cur || cur.updatedAt < row.updatedAt) await table.put({ ...row, dirty: 1 })
+      }
+    }
+  })
+}
