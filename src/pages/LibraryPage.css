@@ -4,11 +4,6 @@
 .book-card-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .book-card h2 a { color: var(--text); }
 .book-card p { margin: 0; }
-.cover {
-  flex-shrink: 0; width: 48px; height: 64px; border-radius: var(--r-sm);
-  display: flex; align-items: flex-end; padding: 6px; background: var(--accent-deep); color: var(--bg);
-  font-size: 12px; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
-}
 .book-card-status { display: flex; justify-content: space-between; gap: var(--s-3); }
 .book-card-next { border-bottom: 0; border-top: 1px solid var(--divider); padding-bottom: 0; }
 .book-card-next:hover .list-row-title { color: var(--accent-strong); }

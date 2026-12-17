@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { BookCover } from '../components/BookCover'
 import { getPack } from '../content'
 import type { ChapterProgress } from '../db'
 import { chapterTrail, isSolid } from '../lib/chapter-status'
@@ -61,13 +62,16 @@ export function BookPage({ bookId }: { bookId: string }) {
 
   return (
     <div className="page book-page">
-      <header>
-        <h1>{book.title}</h1>
-        <p className="muted">
-          {book.authors.join(', ')}
-          {book.edition ? ` · ${book.edition}` : ''}
-          {book.year ? ` · ${book.year}` : ''}
-        </p>
+      <header className="book-head">
+        <BookCover title={book.title} isbn={book.isbn} size="lg" />
+        <div>
+          <h1>{book.title}</h1>
+          <p className="muted">
+            {book.authors.join(', ')}
+            {book.edition ? ` · ${book.edition}` : ''}
+            {book.year ? ` · ${book.year}` : ''}
+          </p>
+        </div>
       </header>
       <BookTabs bookId={bookId} current="chapters" />
       <div className="cols">

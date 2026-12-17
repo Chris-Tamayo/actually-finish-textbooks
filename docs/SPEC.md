@@ -174,7 +174,7 @@ AI is used **offline, by Chris, in a Claude Code session**, not inside the app.
 
 ```
 content/books/<book-id>/          e.g. ddia-1e
-  book.json                       outline: id, title, authors, edition, year, groups[], chapters[]
+  book.json                       outline: id, title, authors, edition, year, isbn?, groups[], chapters[]
   chapters/01.json ... NN.json    per-chapter study content
   synthesis.json                  cross-chapter prompts
 ```
@@ -189,6 +189,7 @@ content/books/<book-id>/          e.g. ddia-1e
 - `applyPrompts`: "in your own systems" prompts.
 - `compareTables`: `{ id, title, columns[], rows: [{ label, cells[] }] }` for trade-off chapters (optional).
 - optional `relativeLength` (1 = average chapter) for plan pacing.
+- optional `isbn` in book.json: the print ISBN-13, digits only, checksum validated. The cover is loaded at runtime from Open Library (`covers.openlibrary.org/b/isbn/<isbn>-M.jpg?default=false`), so no publisher artwork is committed. The browser fetches it directly (no referrer); when there's no ISBN, no cover or no network, the generated title tile shows instead.
 - optional `words` (reading words, references left out) and `sections: [{ title, level?: 1 | 2, words, page? }]` on each chapter in book.json: the chapter's headings in reading order, flat (level 1 and 2), each counting the words up to the next heading. `page` is the printed page label, display only. Plans refer to sections by position, so their order is permanent once published.
 
 **Amounts are decided by the material, not by quotas.** The author writes one card per idea worth remembering in six months, and stops there. A thin chapter might get 5 cards and a dense one 60. The content guide gives typical ranges only as a sanity check, and the validator warns (never fails) when a chapter falls far outside them, so a human takes a look.
