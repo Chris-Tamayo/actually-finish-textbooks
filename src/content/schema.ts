@@ -76,6 +76,8 @@ export const CompareTableSchema = z.object({
 export const ChapterContentSchema = z.object({
   chapterId: id,
   weight: z.enum(['core', 'supporting', 'light']),
+  /** A short, abstract framing (3 to 4 sentences) shown before reading and before the recall dump. */
+  preview: z.string().min(1).optional(),
   summary: z.string().min(1),
   preReadingQuestions: z.array(z.string()).default([]),
   keyIdeas: z.array(z.object({ id, text: z.string().min(1), retired: z.boolean().optional() })).default([]),
@@ -130,6 +132,9 @@ export const TYPICAL = {
   quiz: [3, 10],
   summaryWords: [100, 300],
 } as const
+
+/** A preview past this many words is turning into a summary. */
+export const PREVIEW_MAX_WORDS = 90
 
 /** Cross-file checks the schema alone can't express. Raw inputs are unparsed JSON. */
 export function validatePack(raw: {
@@ -206,6 +211,10 @@ export function validatePack(raw: {
     const activeCards = ch.cards.filter((c) => !c.retired)
     for (const k of ch.keyIdeas.filter((k) => !k.retired)) {
       if (!activeCards.some((c) => c.keyIdeaId === k.id)) warn(where, `key idea ${k.id} has no card`)
+    }
+    if (ch.preview) {
+      const n = ch.preview.split(/\s+/).filter(Boolean).length
+      if (n > PREVIEW_MAX_WORDS) warn(where, `preview: ${n} words. Keep it to 3 or 4 sentences (about ${PREVIEW_MAX_WORDS} words at most); the detail belongs in the summary.`)
     }
     if (ch.weight === 'core') {
       const range = (name: string, n: number, [lo, hi]: readonly [number, number]) => {

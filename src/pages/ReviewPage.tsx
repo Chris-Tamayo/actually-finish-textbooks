@@ -17,6 +17,7 @@ import {
   setStarred,
   setSuspended,
   starredCards,
+  TERM_TAG,
   updateOwnCard,
   type ReviewCard,
 } from '../store'
@@ -62,9 +63,14 @@ function formatWhen(iso: string, now = new Date()) {
 /**
  * #/review: one session over the review queue (spec 5.4).
  * #/review/starred: a session over every starred card, due or not (Quizlet-style "study starred").
+ * #/review/terms: the review queue narrowed to cards tagged as terms (definitions only).
  * Starred sessions grade with FSRS too; reviewing early is fine, it just grows the interval less.
  */
-export function ReviewPage({ starred = false }: { starred?: boolean }) {
+export type ReviewMode = 'due' | 'terms' | 'starred'
+const TAG: Partial<Record<ReviewMode, string>> = { terms: TERM_TAG }
+
+export function ReviewPage({ mode = 'due' }: { mode?: ReviewMode }) {
+  const starred = mode === 'starred'
   const [session, setSession] = useState<ReviewCard[]>()
   const [retention, setRetention] = useState<number>()
   const [stats, setStats] = useState<SessionStats>({ reviewed: 0, again: 0 })
@@ -77,12 +83,12 @@ export function ReviewPage({ starred = false }: { starred?: boolean }) {
 
   // Snapshot the queue once per session, so grading doesn't reshuffle the cards under you.
   const start = useCallback(async () => {
-    const [q, settings, stars] = await Promise.all([reviewQueue(), getSettings(), starred ? starredCards() : undefined])
+    const [q, settings, stars] = await Promise.all([reviewQueue(new Date(), { tag: TAG[mode] }), getSettings(), starred ? starredCards() : undefined])
     setRetention(settings.retention)
     setNewLeft(q.newLeftToday)
     setStats({ reviewed: 0, again: 0 })
     setSession(stars ?? [...q.due, ...q.fresh])
-  }, [starred])
+  }, [starred, mode])
   useEffect(() => void start(), [start])
 
   if (!session || retention === undefined) return null
@@ -91,8 +97,8 @@ export function ReviewPage({ starred = false }: { starred?: boolean }) {
   return (
     <div className="page focus review-screen">
       <div className="rv-top">
-        <h1>{starred ? 'Starred cards' : 'Review'}</h1>
-        <ModeSwitch starred={starred} />
+        <h1>{starred ? 'Starred cards' : mode === 'terms' ? 'Terms' : 'Review'}</h1>
+        <ModeSwitch mode={mode} />
       </div>
       {card ? (
         <>
@@ -119,14 +125,14 @@ export function ReviewPage({ starred = false }: { starred?: boolean }) {
           />
         </>
       ) : stats.reviewed > 0 ? (
-        <SessionEnd stats={stats} onAgain={start} starred={starred} />
+        <SessionEnd stats={stats} onAgain={start} mode={mode} />
       ) : starred ? (
         <Card>
           <Empty>No starred cards yet.</Empty>
           <p className="muted small">Tap the star on any card during review to save it here, then study just those whenever you like.</p>
         </Card>
       ) : (
-        <NothingDue newLeft={newLeft} />
+        <NothingDue newLeft={newLeft} terms={mode === 'terms'} />
       )}
     </div>
   )
@@ -417,22 +423,27 @@ function LeechBar({
   )
 }
 
-function ModeSwitch({ starred }: { starred: boolean }) {
+function ModeSwitch({ mode }: { mode: ReviewMode }) {
   const count = useLive(async () => (await starredCards()).length, [])
+  const cur = (m: ReviewMode) => (mode === m ? 'page' : undefined)
   return (
     <nav className="seg rv-modes" aria-label="Review mode">
-      <a aria-current={!starred ? 'page' : undefined} href={href('review')}>
+      <a aria-current={cur('due')} href={href('review')}>
         Due today
       </a>
-      <a aria-current={starred ? 'page' : undefined} href={href('review', 'starred')}>
+      <a aria-current={cur('terms')} href={href('review', 'terms')}>
+        Terms only
+      </a>
+      <a aria-current={cur('starred')} href={href('review', 'starred')}>
         Starred{count ? ` (${count})` : ''}
       </a>
     </nav>
   )
 }
 
-function SessionEnd({ stats, onAgain, starred }: { stats: SessionStats; onAgain: () => void; starred: boolean }) {
-  const next = useLive(async () => ({ due: await nextReviewDue(), q: await reviewQueue() }), [])
+function SessionEnd({ stats, onAgain, mode }: { stats: SessionStats; onAgain: () => void; mode: ReviewMode }) {
+  const starred = mode === 'starred'
+  const next = useLive(async () => ({ due: await nextReviewDue(), q: await reviewQueue(new Date(), { tag: TAG[mode] }) }), [mode])
   return (
     <Card title="Session done">
       <p>
@@ -465,8 +476,17 @@ function SessionEnd({ stats, onAgain, starred }: { stats: SessionStats; onAgain:
   )
 }
 
-function NothingDue({ newLeft }: { newLeft: number }) {
+function NothingDue({ newLeft, terms }: { newLeft: number; terms: boolean }) {
   const due = useLive(() => nextReviewDue(), [])
+  if (terms)
+    return (
+      <Card>
+        <Empty>No term cards to review right now.</Empty>
+        <p className="muted small">
+          This shows due and new cards that test a definition, from chapters in your reviews. <a href={href('review')}>Review everything due</a> instead.
+        </p>
+      </Card>
+    )
   return (
     <Card>
       <Empty>Nothing to review right now.</Empty>

@@ -235,6 +235,28 @@ describe('store', () => {
     expect(await store.afterReadingDue()).toEqual([])
   })
 
+  it('hasRecalled is true once the chapter has any recall attempt', async () => {
+    expect(await store.hasRecalled(BOOK, '01')).toBe(false)
+    await store.markRead(BOOK, '01')
+    expect(await store.hasRecalled(BOOK, '01')).toBe(false)
+    await store.finishChapter({ bookId: BOOK, chapterId: '01', text: 'dump', hit: [], missed: [] })
+    expect(await store.hasRecalled(BOOK, '01')).toBe(true)
+    expect(await store.hasRecalled(BOOK, '02')).toBe(false)
+  })
+
+  it('a tag filter narrows the queue and fills the new-card allowance from tagged cards', async () => {
+    await store.setReviewEnabled(BOOK, '05', true)
+    for (let i = 0; i < 3; i++) await store.addOwnCard({ bookId: BOOK, chapterId: '05', type: 'basic', front: `Plain ${i}?`, back: 'x' })
+    const term = await store.addOwnCard({ bookId: BOOK, chapterId: '05', type: 'basic', front: 'Define quorum.', back: 'Enough nodes.', tags: [store.TERM_TAG] })
+    await store.saveSettings({ newPerDay: 2 })
+    const deckTerms = (await store.chapterCards(BOOK, '05')).filter((c) => c.source === 'deck' && c.tags.includes(store.TERM_TAG)).map((c) => c.id)
+    const q = await store.reviewQueue(new Date(), { tag: store.TERM_TAG })
+    expect(q.fresh.every((c) => c.tags.includes(store.TERM_TAG))).toBe(true)
+    expect(q.fresh.map((c) => c.id)).toEqual([...deckTerms, term.id].slice(0, 2))
+    // Without the filter the allowance goes to whatever is first in line.
+    expect((await store.reviewQueue()).fresh).toHaveLength(2)
+  })
+
   it('plan days can be checked off, and a re-plan keeps going from them', async () => {
     const plan = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6])
     const first = plan.schedule[0]

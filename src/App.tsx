@@ -39,7 +39,8 @@ function page(route: string[]): ReactNode {
       if (b && c && !d) return <RecallPage key={`${b}/${c}`} bookId={b} chapterId={c} />
       break
     case 'review':
-      if (b === 'starred') return <ReviewPage key="starred" starred />
+      if (b === 'starred') return <ReviewPage key="starred" mode="starred" />
+      if (b === 'terms') return <ReviewPage key="terms" mode="terms" />
       if (!b) return <ReviewPage key="due" />
       break
     case 'quiz':
