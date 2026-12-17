@@ -95,4 +95,23 @@ describe('store', () => {
     await store.importAll(JSON.parse(JSON.stringify(backup)))
     expect((await store.getProgress(BOOK, '01')).status).toBe('read')
   })
+
+  it('updateNotes merges concurrent section saves instead of overwriting', async () => {
+    await Promise.all([
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, scratch: 'scratch' })),
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, confusing: 'SSTables?' })),
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, qa: [...n.qa, { id: 'q1', q: 'Why LSM?', a: 'Fast writes.' }] })),
+    ])
+    const notes = await store.getNotes(BOOK, '03')
+    expect(notes).toMatchObject({ scratch: 'scratch', confusing: 'SSTables?', qa: [{ id: 'q1' }] })
+    expect((await db.notes.get(notes.id))?.dirty).toBe(1)
+  })
+
+  it('a Q&A pair becomes an own card in the chapter, and own cards can be deleted', async () => {
+    const card = await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'Why LSM?', back: 'Fast writes.' })
+    await store.updateNotes(BOOK, '03', (n) => ({ ...n, qa: [{ id: 'q1', q: 'Why LSM?', a: 'Fast writes.', cardId: card.id }] }))
+    expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).toContain(card.id)
+    await store.deleteOwnCard(card.id)
+    expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).not.toContain(card.id)
+  })
 })
