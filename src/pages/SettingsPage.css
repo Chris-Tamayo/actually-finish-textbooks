@@ -1,0 +1,6 @@
+.settings-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.settings-field input[type='number'] { max-width: 8rem; }
+.settings-field input[type='range'] { max-width: 20rem; accent-color: var(--accent); }
+.settings-error { color: var(--bad); }
+.settings-reminder { margin: 0; padding: 0.5rem 0.7rem; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+.settings .card p { margin: 0; }

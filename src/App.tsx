@@ -5,6 +5,7 @@ import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
+import { SettingsPage } from './pages/SettingsPage'
 import { PlanPage } from './pages/PlanPage'
 import { QuizPage } from './pages/QuizPage'
 import { RecallPage } from './pages/RecallPage'
@@ -43,7 +44,7 @@ function page(route: string[]): ReactNode {
       if (b && c) return <QuizPage bookId={b} chapterId={c} />
       break
     case 'settings':
-      return <Placeholder title="Settings, backup, account" task="T6" />
+      return <SettingsPage />
   }
   return <NotFound />
 }
