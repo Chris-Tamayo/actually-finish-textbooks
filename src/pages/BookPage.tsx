@@ -3,7 +3,7 @@ import { getPack } from '../content'
 import type { ChapterProgress } from '../db'
 import { chapterTrail, isSolid } from '../lib/chapter-status'
 import { formatDay, toDay } from '../lib/dates'
-import { planStatus } from '../lib/plan'
+import { dayDone, dayRange, planStatus } from '../lib/plan'
 import { href } from '../router'
 import { bookProgress, getPlan, markRead, uncheckChapter } from '../store'
 import { useLive } from '../useLive'
@@ -33,13 +33,14 @@ export function BookPage({ bookId }: { bookId: string }) {
   const readIds = new Set(book.chapters.filter((c) => prog[c.id]?.status === 'read').map((c) => c.id))
   const solid = book.chapters.filter((c) => isSolid(prog[c.id], weightOf(c.id))).length
   const total = book.chapters.length
-  const status = data.plan && planStatus(data.plan.schedule, readIds, today)
+  const checked = new Set(data.plan?.checked ?? [])
+  const status = data.plan && planStatus(data.plan.schedule, readIds, today, checked)
   const firstDay = new Map<string, string>()
   for (const d of data.plan?.schedule ?? []) if (!firstDay.has(d.chapterId)) firstDay.set(d.chapterId, d.date)
   // Next few reading days: anything overdue first, then today and later.
-  const firstUnread = data.plan?.schedule.find((x) => !readIds.has(x.chapterId))
+  const firstUnread = data.plan?.schedule.find((x) => !dayDone(x, readIds, checked))
   const upcoming = (data.plan?.schedule ?? [])
-    .filter((d) => !readIds.has(d.chapterId) && (d.date >= today || d === firstUnread))
+    .filter((d) => !dayDone(d, readIds, checked) && (d.date >= today || d === firstUnread))
     .filter((d, i, all) => all.findIndex((x) => x.chapterId === d.chapterId) === i)
     .slice(0, 3)
   // Mark chapters without study material only when some chapters do have it; otherwise say it once.
@@ -145,10 +146,8 @@ export function BookPage({ bookId }: { bookId: string }) {
                           <span className="list-row-title small">
                             Ch {c?.number}: {c?.title}
                           </span>
-                          {d.parts > 1 && (
-                            <span className="list-row-meta">
-                              {d.part > 1 ? `day ${d.part} of ${d.parts}` : `${d.parts} reading days`}
-                            </span>
+                          {(dayRange(d, c?.sections) || d.parts > 1) && (
+                            <span className="list-row-meta">{dayRange(d, c?.sections) ?? (d.part > 1 ? `day ${d.part} of ${d.parts}` : `${d.parts} reading days`)}</span>
                           )}
                         </span>
                         <span className="list-row-end">{d.date === today ? 'Today' : d.date < today ? 'Catch up' : formatDay(d.date)}</span>

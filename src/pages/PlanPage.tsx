@@ -3,9 +3,9 @@ import { Card, Empty } from '../components/ui'
 import { getPack } from '../content'
 import type { Plan, PlanDay } from '../db'
 import { addDays, formatDay, parseDay, toDay, WEEKDAYS } from '../lib/dates'
-import { paceTargetDate, planStatus, todaysAssignment } from '../lib/plan'
+import { dayDone, dayKey, dayRange, paceTargetDate, planChapters, planStatus, todaysAssignment } from '../lib/plan'
 import { href } from '../router'
-import { bookProgress, deletePlan, getPlan, makePlan, previewSchedule, pushTarget, remainingChapters, replan } from '../store'
+import { bookProgress, deletePlan, getPlan, makePlan, previewSchedule, pushTarget, remainingChapters, replan, setDayDone } from '../store'
 import { useLive } from '../useLive'
 import { NotFound } from './Placeholder'
 import { BookTabs } from './BookTabs'
@@ -26,6 +26,11 @@ export function PlanPage({ bookId }: { bookId: string }) {
   if (!pack) return <NotFound />
   if (!data) return null
   const { plan, remaining, readIds } = data
+  const sectionsOf = (id: string) => pack.book.chapters.find((x) => x.id === id)?.sections
+  // The load of an average chapter, so a pace stays "chapters a week" when loads are word counts.
+  const all = planChapters(pack.book.chapters, new Set())
+  const chapterUnit = all.reduce((s, c) => s + c.length, 0) / (all.length || 1)
+  const hasWords = pack.book.chapters.some((c) => c.words || c.sections?.length)
   const chapterLabel = (id: string) => {
     const c = pack.book.chapters.find((x) => x.id === id)
     return c ? `Ch ${c.number}: ${c.title}` : id
@@ -38,7 +43,7 @@ export function PlanPage({ bookId }: { bookId: string }) {
         <p className="muted">{pack.book.authors.join(', ')}</p>
       </header>
       <BookTabs bookId={bookId} current="plan" />
-      {plan && !editing && <PlanSummary plan={plan} readIds={readIds} chapterLabel={chapterLabel} onEdit={() => setEditing(true)} />}
+      {plan && !editing && <PlanSummary plan={plan} readIds={readIds} chapterLabel={chapterLabel} sectionsOf={sectionsOf} onEdit={() => setEditing(true)} />}
       {(!plan || editing) &&
         (remaining.length ? (
           <PlanEditor
@@ -48,6 +53,9 @@ export function PlanPage({ bookId }: { bookId: string }) {
             remaining={remaining}
             readIds={readIds}
             chapterLabel={chapterLabel}
+            sectionsOf={sectionsOf}
+            chapterUnit={chapterUnit}
+            hasWords={hasWords}
             onDone={() => setEditing(false)}
           />
         ) : (
@@ -59,12 +67,16 @@ export function PlanPage({ bookId }: { bookId: string }) {
   )
 }
 
-function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; readIds: Set<string>; chapterLabel: (id: string) => string; onEdit: () => void }) {
+type SectionsOf = (chapterId: string) => { title: string }[] | undefined
+
+function PlanSummary({ plan, readIds, chapterLabel, sectionsOf, onEdit }: { plan: Plan; readIds: Set<string>; chapterLabel: (id: string) => string; sectionsOf: SectionsOf; onEdit: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const today = toDay()
-  const status = planStatus(plan.schedule, readIds, today)
-  const assignment = todaysAssignment(plan.schedule, readIds, today)
-  const next = plan.schedule.find((d) => d.date > today && !readIds.has(d.chapterId))
+  const checked = new Set(plan.checked ?? [])
+  const status = planStatus(plan.schedule, readIds, today, checked)
+  const assignment = todaysAssignment(plan.schedule, readIds, today, checked)
+  const next = plan.schedule.find((d) => d.date > today && !dayDone(d, readIds, checked))
+  const range = (d: PlanDay) => dayRange(d, sectionsOf(d.chapterId)) ?? (d.parts > 1 ? `day ${d.part} of ${d.parts}` : undefined)
   const targetPassed = plan.targetDate < today
   const tone = status.finished || status.daysBehind < 0 ? 'good' : status.daysBehind > 0 ? 'warn' : ''
 
@@ -78,13 +90,13 @@ function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; read
           <p className="plan-facts">
             {assignment.date < today ? 'Catch up: ' : 'Today: '}
             <a href={href('book', plan.bookId, 'ch', assignment.chapterId)}>{chapterLabel(assignment.chapterId)}</a>
-            {assignment.parts > 1 && <span className="muted"> (day {assignment.part} of {assignment.parts})</span>}
+            {range(assignment) && <span className="muted"> ({range(assignment)})</span>}
           </p>
         )}
         {!assignment && !status.finished && next && (
           <p className="plan-facts">
             Next: <a href={href('book', plan.bookId, 'ch', next.chapterId)}>{chapterLabel(next.chapterId)}</a> on {formatDay(next.date)}
-            {next.parts > 1 && <span className="muted"> (day {next.part} of {next.parts})</span>}
+            {range(next) && <span className="muted"> ({range(next)})</span>}
           </p>
         )}
         {targetPassed && !status.finished && <p className="plan-facts warn-text">The target date has passed. Push it back or edit the plan to set a new one.</p>}
@@ -124,7 +136,8 @@ function PlanSummary({ plan, readIds, chapterLabel, onEdit }: { plan: Plan; read
         </div>
       </Card>
       <Card title="Schedule">
-        <ScheduleList schedule={plan.schedule} readIds={readIds} chapterLabel={chapterLabel} />
+        <p className="muted small">Tick each day off as you read it. That's what keeps the status above honest.</p>
+        <ScheduleList schedule={plan.schedule} readIds={readIds} chapterLabel={chapterLabel} sectionsOf={sectionsOf} checked={checked} onToggle={(d, done) => setDayDone(plan.bookId, d, done)} />
       </Card>
     </>
   )
@@ -136,6 +149,9 @@ function PlanEditor({
   remaining,
   readIds,
   chapterLabel,
+  sectionsOf,
+  chapterUnit,
+  hasWords,
   onDone,
 }: {
   bookId: string
@@ -143,6 +159,9 @@ function PlanEditor({
   remaining: { id: string; length: number }[]
   readIds: Set<string>
   chapterLabel: (id: string) => string
+  sectionsOf: SectionsOf
+  chapterUnit: number
+  hasWords: boolean
   onDone: () => void
 }) {
   const today = toDay()
@@ -152,7 +171,7 @@ function PlanEditor({
   const [days, setDays] = useState<number[]>(plan?.readingDays ?? DEFAULT_DAYS)
   const [saving, setSaving] = useState(false)
 
-  const target = mode === 'date' ? date : paceTargetDate(remaining, pace, days, today)
+  const target = mode === 'date' ? date : paceTargetDate(remaining, pace, days, today, chapterUnit)
   const schedule = target && target >= today ? previewSchedule(remaining, target, days, today) : []
   const readingDayCount = new Set(schedule.map((d) => d.date)).size
   const problem = !days.length
@@ -164,7 +183,9 @@ function PlanEditor({
         : !schedule.length
           ? 'None of the reading days fall before the target date.'
           : undefined
-  const perDay = readingDayCount ? remaining.reduce((s, c) => s + c.length, 0) / readingDayCount : 0
+  const load = remaining.reduce((s, c) => s + c.length, 0)
+  const perDay = readingDayCount ? load / chapterUnit / readingDayCount : 0
+  const wordsPerDay = readingDayCount && hasWords ? Math.round(load / readingDayCount / 100) * 100 : 0
 
   const toggle = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort()))
   const save = async () => {
@@ -220,7 +241,10 @@ function PlanEditor({
         ) : (
           <p className="plan-facts">
             {remaining.length} chapter{remaining.length === 1 ? '' : 's'} over {readingDayCount} reading day{readingDayCount === 1 ? '' : 's'}, finishing{' '}
-            <strong>{formatDay(schedule[schedule.length - 1].date)}</strong>. About {perDay >= 1 ? `${round(perDay)} chapters per reading day` : `${round(1 / perDay)} reading days per chapter`}.
+            <strong>{formatDay(schedule[schedule.length - 1].date)}</strong>.{' '}
+            {wordsPerDay
+              ? `About ${wordsPerDay.toLocaleString()} words a reading day, split at section breaks.`
+              : `About ${perDay >= 1 ? `${round(perDay)} chapters per reading day` : `${round(1 / perDay)} reading days per chapter`}.`}
           </p>
         )}
         <div className="row">
@@ -236,7 +260,7 @@ function PlanEditor({
       </Card>
       {!problem && (
         <Card title="Preview">
-          <ScheduleList schedule={schedule} readIds={readIds} chapterLabel={chapterLabel} />
+          <ScheduleList schedule={schedule} readIds={readIds} chapterLabel={chapterLabel} sectionsOf={sectionsOf} />
         </Card>
       )}
     </>
@@ -244,7 +268,22 @@ function PlanEditor({
 }
 
 /** The schedule as a list of reading days grouped by month. One row per date; a date can hold more than one chapter. */
-function ScheduleList({ schedule, readIds, chapterLabel }: { schedule: PlanDay[]; readIds: Set<string>; chapterLabel: (id: string) => string }) {
+function ScheduleList({
+  schedule,
+  readIds,
+  chapterLabel,
+  sectionsOf,
+  checked,
+  onToggle,
+}: {
+  schedule: PlanDay[]
+  readIds: Set<string>
+  chapterLabel: (id: string) => string
+  sectionsOf: SectionsOf
+  /** With these, each day gets a check circle to tick it off. */
+  checked?: Set<string>
+  onToggle?: (d: PlanDay, done: boolean) => void
+}) {
   if (!schedule.length) return <Empty>No reading days in this plan.</Empty>
   const today = toDay()
   const byDate = new Map<string, PlanDay[]>()
@@ -264,18 +303,32 @@ function ScheduleList({ schedule, readIds, chapterLabel }: { schedule: PlanDay[]
               <li key={date} className={`schedule-day${date === today ? ' today' : ''}${date < today ? ' past' : ''}`}>
                 <span className="schedule-date">{date === today ? 'Today' : formatDay(date)}</span>
                 <span className="schedule-items">
-                  {items.map((d) => (
-                    <span key={d.chapterId} className={`schedule-item${readIds.has(d.chapterId) ? ' done' : ''}`}>
-                      {chapterLabel(d.chapterId)}
-                      {d.parts > 1 && (
-                        <span className="muted">
-                          {' '}
-                          · day {d.part} of {d.parts}
+                  {items.map((d) => {
+                    const done = checked ? dayDone(d, readIds, checked) : readIds.has(d.chapterId)
+                    const range = dayRange(d, sectionsOf(d.chapterId))
+                    return (
+                      <span key={d.chapterId} className={`schedule-item${done ? ' done' : ''}`}>
+                        {onToggle && (
+                          <button
+                            type="button"
+                            className={`check ${done ? 'done' : ''}`}
+                            aria-pressed={done}
+                            aria-label={`${formatDay(d.date)}, ${chapterLabel(d.chapterId)}: read`}
+                            disabled={readIds.has(d.chapterId)}
+                            title={readIds.has(d.chapterId) ? 'The chapter is Read' : done ? 'Tap to uncheck' : 'Tick off as read'}
+                            onClick={() => onToggle(d, !checked!.has(dayKey(d)))}
+                          >
+                            {done && CHECK}
+                          </button>
+                        )}
+                        <span className="schedule-text">
+                          {chapterLabel(d.chapterId)}
+                          {range ? <span className="muted schedule-range">{range}</span> : d.parts > 1 && <span className="muted"> · day {d.part} of {d.parts}</span>}
                         </span>
-                      )}
-                      {readIds.has(d.chapterId) && <span className="pill good">Read</span>}
-                    </span>
-                  ))}
+                        {readIds.has(d.chapterId) && <span className="pill good">Read</span>}
+                      </span>
+                    )
+                  })}
                 </span>
               </li>
             ))}
@@ -290,5 +343,11 @@ function dayNames(days: number[]) {
   const names = PICKER_ORDER.filter((d) => days.includes(d)).map((d) => WEEKDAYS[d])
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? 'no days')
 }
+
+const CHECK = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
 
 const round = (n: number) => String(Math.round(n * 10) / 10)

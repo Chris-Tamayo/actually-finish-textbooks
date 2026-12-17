@@ -94,10 +94,18 @@ export interface ChapterNotes extends Synced {
 export interface PlanDay {
   date: string
   chapterId: string
+  /** This is day `part` of the `parts` days the chapter is spread over. */
   part: number
   parts: number
   /** Cumulative units of reading done by the end of this day, per the plan. */
   cumulative: number
+  /** Reading load of this day's share of the chapter (words when the book has word counts). */
+  load?: number
+  /**
+   * The chapter's sections read this day, by index into the chapter's `sections` in book.json. A long
+   * section can be split: `part` of `parts`. Absent when the chapter has no section data.
+   */
+  segments?: { section: number; part?: number; parts?: number }[]
 }
 
 export interface Plan extends Synced {
@@ -106,6 +114,8 @@ export interface Plan extends Synced {
   readingDays: number[]
   createdAt: number
   schedule: PlanDay[]
+  /** Days checked off as read, by `dayKey` (date|chapterId). */
+  checked?: string[]
 }
 
 export interface RecallAttempt extends Synced {

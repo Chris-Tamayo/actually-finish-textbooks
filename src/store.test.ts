@@ -235,6 +235,19 @@ describe('store', () => {
     expect(await store.afterReadingDue()).toEqual([])
   })
 
+  it('plan days can be checked off, and a re-plan keeps going from them', async () => {
+    const plan = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6])
+    const first = plan.schedule[0]
+    await store.setDayDone(BOOK, first, true)
+    expect((await store.getPlan(BOOK))?.checked).toEqual([`${first.date}|${first.chapterId}`])
+    await store.setDayDone(BOOK, first, false)
+    expect((await store.getPlan(BOOK))?.checked).toEqual([])
+    // Without section data a re-plan still plans every unread chapter.
+    const again = await store.replan((await store.getPlan(BOOK))!)
+    expect(new Set(again.schedule.map((d) => d.chapterId)).size).toBe(12)
+    expect(again.checked).toBeUndefined()
+  })
+
   it('doneToday counts today\'s reviews and recall attempts, and streak counts activity days', async () => {
     expect(await store.doneToday()).toEqual({ reviews: 0, recall: false })
     expect(await store.streak()).toBe(0)
