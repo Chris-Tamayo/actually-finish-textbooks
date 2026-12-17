@@ -1,0 +1,204 @@
+{
+  "chapterId": "11",
+  "weight": "supporting",
+  "preview": "Most of us build the first design that occurs to us and move on. This short chapter argues that for any major decision, sketching and comparing a few genuinely different alternatives produces a much better result for a small cost. It shows what to compare, how weak alternatives can point to a better one, and why the habit is hardest for people who are used to being right the first time.",
+  "summary": "Software design is hard enough that your first idea for a module's structure is unlikely to be the best one. So for each major decision, sketch several alternatives before committing. Make them radically different, since contrast teaches more, and include a second design even when you're sure only one approach is reasonable; studying its weaknesses still sharpens your view of the others. A rough outline of the key methods is enough.\n\nThen list each alternative's pros and cons. For an interface the main question is how easy it is for higher-level code to use; other factors are simplicity, generality and whether it allows an efficient implementation. In the book's example of a text class for an editor, a line-based interface makes callers split and join lines, and a character-based one makes them loop and is slow. The winner may be one alternative, a blend of several, or a new design driven by the flaws you found: here, noticing that both force callers to manipulate text leads to a range-based interface that matches what the editor actually does.\n\nThe practice applies at every level: choosing an interface, then separately its implementation (where simplicity and performance matter most), and at larger scales such as decomposing a system or choosing user-facing features. It costs little, perhaps an hour or two for a class against days or weeks of implementation, and a better design repays that many times over.\n\nVery smart people often resist this, because their early success taught them first ideas are good enough. Large systems are hard for everyone, and comparing alternatives also builds your design judgement over time.",
+  "preReadingQuestions": [
+    "If you're confident only one design makes sense, is there still a reason to sketch another?",
+    "What is the most important thing to judge when comparing alternative interfaces for a module?",
+    "What should you do when every design you've sketched looks awkward?",
+    "Why might the people who are best at solving problems quickly be worst at this habit?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.11.k1",
+      "text": "Your first idea for a design is unlikely to be the best, so considering several options for each major decision leads to a much better result."
+    },
+    {
+      "id": "aposd-2e.11.k2",
+      "text": "Alternatives should be radically different from one another, and even an approach you expect to be bad is worth sketching because its weaknesses clarify the others."
+    },
+    {
+      "id": "aposd-2e.11.k3",
+      "text": "When comparing interfaces, ease of use for higher-level code matters most, with simplicity, generality and efficiency of implementation as further factors."
+    },
+    {
+      "id": "aposd-2e.11.k4",
+      "text": "The best design may combine features of several alternatives, and when none is attractive the problems found in them can drive a new and better design."
+    },
+    {
+      "id": "aposd-2e.11.k5",
+      "text": "Designing it twice applies at every level: a module's interface, its implementation (judged mainly on simplicity and performance), and larger choices such as system decomposition."
+    },
+    {
+      "id": "aposd-2e.11.k6",
+      "text": "Considering alternatives costs little compared with implementation and is repaid by the better design, for small and large modules alike."
+    },
+    {
+      "id": "aposd-2e.11.k7",
+      "text": "Large system design is hard enough that nobody gets it right first time, so insisting on your first idea, however smart you are, means underperforming."
+    },
+    {
+      "id": "aposd-2e.11.k8",
+      "text": "Regularly devising and comparing alternatives improves your design skill, not just the design at hand, by teaching what makes designs better or worse."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Design it twice",
+      "definition": "The practice of sketching and comparing several substantially different alternatives for each major design decision before choosing one."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.11.c1",
+      "type": "basic",
+      "front": "What does the principle \"design it twice\" ask you to do?",
+      "back": "For each major design decision, sketch several substantially different alternatives and compare them before committing, instead of building the first idea that comes to mind.",
+      "keyIdeaId": "aposd-2e.11.k1",
+      "tags": ["design-process", "term"]
+    },
+    {
+      "id": "aposd-2e.11.c2",
+      "type": "basic",
+      "front": "How detailed do the alternatives need to be when you design it twice?",
+      "back": "Not very. A rough sketch of the few most important methods of each is enough to compare them; there's no need to settle every detail.",
+      "keyIdeaId": "aposd-2e.11.k1",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.11.c3",
+      "type": "basic",
+      "front": "You're sure there is only one sensible way to structure a module. Why sketch a second design anyway?",
+      "back": "Thinking through the weaknesses of even a poor alternative and contrasting them with your preferred design teaches you something about both, and sometimes shows your favourite isn't as clear-cut as you thought.",
+      "keyIdeaId": "aposd-2e.11.k2",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.11.c4",
+      "type": "cloze",
+      "front": "When designing it twice, pick alternatives that are {{c1::radically different}} from each other, because you learn more from the contrast.",
+      "back": "Three small variations on one idea tell you little about the design space.",
+      "keyIdeaId": "aposd-2e.11.k2",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.11.c5",
+      "type": "basic",
+      "front": "When comparing alternative interfaces for a module, what is the most important criterion?",
+      "back": "How easy the interface is for higher-level software to use. Simplicity, generality and whether it allows an efficient implementation are worth weighing too.",
+      "keyIdeaId": "aposd-2e.11.k3",
+      "tags": ["design-process", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.11.c6",
+      "type": "compare",
+      "front": "Character-at-a-time vs range-of-characters interface for an editor's text class: which and why?",
+      "back": "Range-based. A character-based interface makes callers loop for any change bigger than one character and costs a call per character, so it's slow. A range-based one matches the editor's real operations (cut, paste, delete selection) in a single call.",
+      "keyIdeaId": "aposd-2e.11.k3",
+      "tags": ["design-process", "interfaces", "performance"]
+    },
+    {
+      "id": "aposd-2e.11.c7",
+      "type": "code",
+      "front": "A text class offers only whole-line operations, and the editor's paste command ends up like this. What red flag does it show, and what does it suggest?\n```python\ndef paste(doc, row, col, clip):\n    lines = clip.split(\"\\n\")\n    head = doc.get_line(row)[:col]\n    tail = doc.get_line(row)[col:]\n    doc.replace_line(row, head + lines[0])\n    for i, extra in enumerate(lines[1:], 1):\n        doc.insert_line(row + i, extra)\n    last = row + len(lines) - 1\n    doc.replace_line(last, doc.get_line(last) + tail)\n```",
+      "back": "Higher-level code is doing text manipulation (splitting and joining lines) that belongs in the text class. The interface doesn't match the operations callers actually perform; an insert-text-at-position call would absorb all of this.",
+      "keyIdeaId": "aposd-2e.11.k4",
+      "tags": ["design-process", "interfaces", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.11.c8",
+      "type": "basic",
+      "front": "You've sketched two designs and neither looks good. What next?",
+      "back": "Come up with more, using the problems you found to steer them. If both force callers to do the same awkward work, design an interface that removes that work. The result may also blend features of the originals.",
+      "keyIdeaId": "aposd-2e.11.k4",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.11.c9",
+      "type": "compare",
+      "front": "Designing it twice for a module's interface vs for its implementation: what do you mainly judge each on?",
+      "back": "The interface on ease of use for callers. The implementation on simplicity and performance, for example choosing between a list of lines, fixed-size blocks or a gap buffer for a text class.",
+      "keyIdeaId": "aposd-2e.11.k5",
+      "tags": ["design-process", "interfaces", "performance"]
+    },
+    {
+      "id": "aposd-2e.11.c10",
+      "type": "cloze",
+      "front": "Design it twice isn't only for classes: it also helps at higher levels, such as {{c1::decomposing a system into major modules}} or choosing user interface features.",
+      "back": "At any level, the best approach is easier to see when you can compare a few alternatives.",
+      "keyIdeaId": "aposd-2e.11.k5",
+      "tags": ["design-process", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.11.c11",
+      "type": "basic",
+      "front": "A teammate says sketching alternatives is a luxury the schedule can't afford. How do you answer?",
+      "back": "For a class it might take an hour or two, against days or weeks of implementation, and a noticeably better design repays that many times. Larger modules need more exploration, but they also take longer to build and gain more from a good design.",
+      "keyIdeaId": "aposd-2e.11.k6",
+      "tags": ["design-process", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.11.c12",
+      "type": "basic",
+      "front": "Why do very smart engineers often resist designing it twice, and why is that a mistake?",
+      "back": "Early on, their first quick idea was always good enough, so they never built the habit, and may feel needing alternatives means they're not smart. But large systems are hard for everyone; nobody gets them right first time.",
+      "keyIdeaId": "aposd-2e.11.k7",
+      "tags": ["design-process"]
+    },
+    {
+      "id": "aposd-2e.11.c13",
+      "type": "basic",
+      "front": "Apart from a better design for the current problem, what do you gain by habitually comparing alternatives?",
+      "back": "Better design skill. Comparing approaches teaches you which factors make designs better or worse, so over time you rule out bad designs faster and find good ones more easily.",
+      "keyIdeaId": "aposd-2e.11.k8",
+      "tags": ["design-process"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.11.q1",
+      "type": "mcq",
+      "question": "You are designing a module's interface and have three candidates. Which question should weigh most in choosing between them?",
+      "options": [
+        "Which one has the fewest methods?",
+        "Which one makes the code that uses it simplest?",
+        "Which one is quickest to implement?",
+        "Which one most closely mirrors the internal data structure?"
+      ],
+      "answer": "Which one makes the code that uses it simplest?",
+      "explanation": "Ease of use for higher-level software matters most for an interface. Simplicity and efficiency are secondary factors, and mirroring the internals is often a sign of a shallow design."
+    },
+    {
+      "id": "aposd-2e.11.q2",
+      "type": "short",
+      "question": "Both of your candidate designs for a module force callers to do similar extra work. What does that tell you, and how should it shape your next attempt?",
+      "answer": "It's a sign the interface doesn't match what callers actually need to do, and the module should take on that work. Design a new alternative aimed at removing it, for example an interface built around the callers' real operations.",
+      "explanation": "Problems shared by the alternatives are clues. In the text-editor example they lead from line- and character-based interfaces to a range-based one."
+    },
+    {
+      "id": "aposd-2e.11.q3",
+      "type": "mcq",
+      "question": "Which is the strongest reason to sketch a design you already believe is worse?",
+      "options": [
+        "Reviewers expect to see two options",
+        "Contrasting its weaknesses with your favourite sharpens your understanding of both",
+        "It might be faster to implement",
+        "It documents the design for future readers"
+      ],
+      "answer": "Contrasting its weaknesses with your favourite sharpens your understanding of both",
+      "explanation": "The value of a second design is what you learn from comparing them, which can improve or overturn your first choice."
+    },
+    {
+      "id": "aposd-2e.11.q4",
+      "type": "short",
+      "question": "Why is designing it twice usually cheap relative to its benefit?",
+      "answer": "Comparing rough sketches takes hours, while implementation takes days or weeks; a better design saves far more than that over the module's life. The ratio holds for bigger modules too, since both costs and benefits scale up.",
+      "explanation": "The exploration is small next to building and maintaining the code, so even a modest improvement in the design pays for it."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a module you designed recently. Sketch one radically different interface for it now. What does the comparison reveal about the design you chose?",
+    "Think of a design decision on your team that was made with only one option on the table. What alternative would you have wanted to see, and what would you have compared?"
+  ]
+}

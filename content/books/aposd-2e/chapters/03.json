@@ -1,0 +1,264 @@
+{
+  "chapterId": "03",
+  "weight": "core",
+  "preview": "Most programmers treat a task as done once the code works. This chapter argues that this habit, however reasonable it looks, is how systems end up complicated. It contrasts two mindsets for approaching everyday programming work, asks how much time good design is worth, and looks at whether the pressure in a fast-moving company changes the answer.",
+  "summary": "Tactical programming aims to get the current feature or fix working as fast as possible. Each task adds a small kludge that seems a fair price for speed, but complexity is incremental, so these shortcuts pile up, especially when the whole team works this way. When they start to hurt, refactoring feels too slow, so developers patch around them, adding more complexity, until cleanup would take months and seems pointless. The extreme case is the tactical tornado: a very fast programmer whom management may admire, but who leaves messes for others to clean up, making those others look slow.\n\nStrategic programming starts from the view that working code isn't enough. Most code is written by extending existing code, so the main job is to make future changes easy: the goal is a great design that also works. That takes an investment mindset. Proactive investments include trying a couple of designs for each new class, imagining likely future changes, and writing good documentation. Reactive investments mean fixing a design problem when you find it instead of patching around it.\n\nThe investment should be small and continuous, not a big up-front design, since good designs emerge with experience. The author suggests roughly a tenth to a fifth of development time; the strategic approach starts slightly slower but soon overtakes the tactical one, after which the investments pay for themselves. Technical debt is the tactical alternative, and it is usually never fully repaid.\n\nStartups feel the strongest pull towards tactical work, but a spaghetti codebase is nearly impossible to fix, the payoff from design comes fairly quickly, and a messy codebase makes it harder to hire the best engineers. Companies have succeeded either way. The key is to invest today, every time, because deferring cleanup until after a crunch tends to become permanent.",
+  "preReadingQuestions": [
+    "If your code works and passes review, what else could be wrong with it?",
+    "Why might the fastest programmer on a team actually be slowing the team down?",
+    "How much of your time should go into design rather than features, and when does that time pay for itself?",
+    "Does a startup racing to its first release have a good excuse to skip design work?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.03.k1",
+      "text": "Tactical programming, focused on getting each task working as fast as possible, makes a good design nearly impossible because each small shortcut adds complexity that accumulates."
+    },
+    {
+      "id": "aposd-2e.03.k2",
+      "text": "Once a team is on the tactical path, problems get patched instead of fixed, which adds more complexity, until cleanup seems too costly and the team stays tactical."
+    },
+    {
+      "id": "aposd-2e.03.k3",
+      "text": "A tactical tornado produces code very fast but leaves a mess for others, and those who clean it up look slower even though they are doing the more valuable work."
+    },
+    {
+      "id": "aposd-2e.03.k4",
+      "text": "Strategic programming treats working code as necessary but not sufficient: because most code extends existing code, the primary goal is a great design that also works."
+    },
+    {
+      "id": "aposd-2e.03.k5",
+      "text": "Strategic programming needs both proactive investments, such as comparing alternative designs and documenting, and reactive ones, such as fixing design problems instead of patching around them."
+    },
+    {
+      "id": "aposd-2e.03.k6",
+      "text": "The right investment is a small, continuous share of development time rather than a big up-front design, and it soon pays for itself as the strategic approach overtakes the tactical one."
+    },
+    {
+      "id": "aposd-2e.03.k7",
+      "text": "Technical debt borrows time from the future at a price above what was borrowed, and unlike financial debt it is usually never fully paid off."
+    },
+    {
+      "id": "aposd-2e.03.k8",
+      "text": "Startup pressure doesn't justify tactical programming: messy codebases are nearly impossible to fix later, the payoff from design comes quickly, and poor code quality makes it harder to hire great engineers."
+    },
+    {
+      "id": "aposd-2e.03.k9",
+      "text": "Design investment has to happen now, consistently, because putting cleanup off until after a crunch tends to become permanent."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Tactical programming",
+      "definition": "A mindset whose main goal is getting the current feature or fix working as quickly as possible, accepting small added complexity to do it."
+    },
+    {
+      "term": "Strategic programming",
+      "definition": "A mindset whose main goal is a great long-term design that also works, investing time now to make future changes easier."
+    },
+    {
+      "term": "Tactical tornado",
+      "definition": "A prolific programmer who turns out features far faster than others by working entirely tactically, leaving complexity for others to clean up."
+    },
+    {
+      "term": "Technical debt",
+      "definition": "The future cost created by tactical shortcuts: development is faster now but slower later, by more than the time saved."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.03.c1",
+      "type": "basic",
+      "front": "What is tactical programming?",
+      "back": "Approaching each task with the main goal of getting it working as fast as possible, accepting a little extra complexity or a kludge if it gets the job done sooner.",
+      "keyIdeaId": "aposd-2e.03.k1",
+      "tags": ["strategic-programming", "term"]
+    },
+    {
+      "id": "aposd-2e.03.c2",
+      "type": "basic",
+      "front": "Each tactical shortcut looks like a reasonable compromise on its own. Why does tactical programming still produce complicated systems?",
+      "back": "Complexity is incremental: it comes from many small things, not one. Every tactical task adds a few, and when everyone works that way they accumulate fast.",
+      "keyIdeaId": "aposd-2e.03.k1",
+      "tags": ["strategic-programming", "complexity"]
+    },
+    {
+      "id": "aposd-2e.03.c3",
+      "type": "basic",
+      "front": "A team's earlier shortcuts are starting to cause bugs. They decide refactoring would slow the current feature, so they patch around the problems. Where does this lead?",
+      "back": "The patches add more complexity, which needs more patches. Soon the code is a mess that would take months to clean up, fixing one or two issues seems pointless, and the team keeps working tactically. Once on that path it's hard to get off.",
+      "keyIdeaId": "aposd-2e.03.k2",
+      "tags": ["strategic-programming", "complexity"]
+    },
+    {
+      "id": "aposd-2e.03.c4",
+      "type": "basic",
+      "front": "What is a tactical tornado?",
+      "back": "A prolific programmer who ships features far faster than anyone else by working entirely tactically, and leaves a trail of complexity behind.",
+      "keyIdeaId": "aposd-2e.03.k3",
+      "tags": ["strategic-programming", "term"]
+    },
+    {
+      "id": "aposd-2e.03.c5",
+      "type": "basic",
+      "front": "Management praises one engineer for shipping features twice as fast as everyone else, while others seem slow. What might be really going on?",
+      "back": "The fast engineer may be a tactical tornado, and the others may be slow because they're cleaning up the messes left behind. The engineers who must work with that code rarely see the tornado as a hero; the cleaners are the real heroes.",
+      "keyIdeaId": "aposd-2e.03.k3",
+      "tags": ["strategic-programming", "code-review"]
+    },
+    {
+      "id": "aposd-2e.03.c6",
+      "type": "basic",
+      "front": "What is strategic programming?",
+      "back": "Treating a great long-term design, which also happens to work, as the primary goal, and investing time now to improve the system's structure even if it slows the current task a little.",
+      "keyIdeaId": "aposd-2e.03.k4",
+      "tags": ["strategic-programming", "term"]
+    },
+    {
+      "id": "aposd-2e.03.c7",
+      "type": "cloze",
+      "front": "Since most new code gets built on top of what already exists, a developer's main job is to {{c1::make future extensions easy}}.",
+      "back": "That's why working code isn't enough: code that works today but makes the next change harder has failed at the main job.",
+      "keyIdeaId": "aposd-2e.03.k4",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c8",
+      "type": "basic",
+      "front": "You're about to implement a new class. What proactive design investments are worth a little extra time?",
+      "back": "Try a couple of alternative designs instead of the first idea and pick the cleanest, imagine a few ways the system might need to change and check your design makes them easy, and write good documentation.",
+      "keyIdeaId": "aposd-2e.03.k5",
+      "tags": ["strategic-programming", "design-process"]
+    },
+    {
+      "id": "aposd-2e.03.c9",
+      "type": "compare",
+      "front": "You find a design flaw while fixing a bug. Patch around it, or take extra time to fix the design?",
+      "back": "Fix the design (a reactive investment). Mistakes are inevitable however much you plan, and strategic programming means continually making small improvements, where patching continually adds small bits of complexity.",
+      "keyIdeaId": "aposd-2e.03.k5",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c10",
+      "type": "compare",
+      "front": "A big up-front design of the whole system vs many small design investments along the way: which works, and why?",
+      "back": "Many small, continual investments. A huge up-front design is the waterfall approach, which fails because good designs emerge in pieces as you gain experience with the system.",
+      "keyIdeaId": "aposd-2e.03.k6",
+      "tags": ["strategic-programming", "design-process"]
+    },
+    {
+      "id": "aposd-2e.03.c11",
+      "type": "basic",
+      "front": "Strategic programming makes your first projects a bit slower. Why does it end up costing nothing?",
+      "back": "The better design soon speeds up development by at least as much as the investment costs, so past investments cover future ones. The author suggests roughly 10 to 20% of development time, and guesses (without data) that it pays back within months to a year or so.",
+      "keyIdeaId": "aposd-2e.03.k6",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c12",
+      "type": "basic",
+      "front": "Why does complex code start slowing a team down within months, even for the people who wrote it?",
+      "back": "Developers forget most of what they had in mind once code is a few months old. Complex code then has to be re-learned on every change, and those costs quickly outweigh any time the shortcuts saved.",
+      "keyIdeaId": "aposd-2e.03.k6",
+      "tags": ["strategic-programming", "complexity"]
+    },
+    {
+      "id": "aposd-2e.03.c13",
+      "type": "basic",
+      "front": "What is technical debt?",
+      "back": "The future cost of tactical shortcuts: you borrow time from the future, going faster now and slower later.",
+      "keyIdeaId": "aposd-2e.03.k7",
+      "tags": ["strategic-programming", "term"]
+    },
+    {
+      "id": "aposd-2e.03.c14",
+      "type": "cloze",
+      "front": "Like financial debt, technical debt costs more to pay back than you borrowed, but unlike it, technical debt is usually {{c1::never fully repaid}}.",
+      "back": "You keep paying the extra cost for the rest of the system's life.",
+      "keyIdeaId": "aposd-2e.03.k7",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c15",
+      "type": "basic",
+      "front": "A startup founder says: \"We'll skip design for now; once we're successful we'll hire engineers to clean up.\" What are the problems with that plan?",
+      "back": "A codebase that has turned to spaghetti is nearly impossible to fix, so high costs last for the product's life. The payoff from design comes fast enough that shortcuts may not even speed up the first release. (Facebook's \"move fast and break things\" era is the book's example.)",
+      "keyIdeaId": "aposd-2e.03.k8",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c16",
+      "type": "basic",
+      "front": "How does a messy codebase affect a company's hiring, and why does that matter for costs?",
+      "back": "The best engineers care about design and avoid known messes, so the company ends up with weaker engineers. Great engineers cost little more but are far more productive, so losing them raises costs and degrades the code further. (Google and VMware are the book's examples of strong design cultures that attracted talent.)",
+      "keyIdeaId": "aposd-2e.03.k8",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.03.c17",
+      "type": "basic",
+      "front": "In a deadline crunch, a team agrees to \"do the cleanup after the release.\" Why is this risky?",
+      "back": "There will be another crunch after this one, and another. Deferred cleanup tends to become permanent, problems grow and look more intimidating, and the culture slides into tactical programming. Invest today, not tomorrow.",
+      "keyIdeaId": "aposd-2e.03.k9",
+      "tags": ["strategic-programming", "design-process"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.03.q1",
+      "type": "mcq",
+      "question": "Which habit best captures strategic programming?",
+      "options": [
+        "Designing the whole system thoroughly before coding starts",
+        "Shipping fast now and scheduling a cleanup quarter later",
+        "Spending a small share of every task improving the design and fixing flaws you find",
+        "Rewriting any module once it becomes hard to change"
+      ],
+      "answer": "Spending a small share of every task improving the design and fixing flaws you find",
+      "explanation": "The book recommends small, continuous investments. Big up-front design is waterfall, scheduled cleanups tend to never happen, and rewrites are not the investment habit described."
+    },
+    {
+      "id": "aposd-2e.03.q2",
+      "type": "short",
+      "question": "Why does the tactical approach become harder to escape the longer a team follows it?",
+      "answer": "Each shortcut adds complexity, which causes problems that get patched rather than fixed, adding more complexity. Eventually cleanup would take months, no single fix seems to help, and the schedule can't absorb a big delay, so the team keeps working tactically.",
+      "explanation": "Because complexity is incremental, its cost is spread across many small items. That makes each shortcut easy to justify and each individual fix feel worthless."
+    },
+    {
+      "id": "aposd-2e.03.q3",
+      "type": "mcq",
+      "question": "Why does the book say technical debt is worse than financial debt?",
+      "options": [
+        "It accrues interest faster",
+        "It is usually never fully repaid",
+        "It can't be measured",
+        "Only new engineers pay it"
+      ],
+      "answer": "It is usually never fully repaid",
+      "explanation": "Both cost more to repay than you borrowed, but most technical debt sticks around: the system keeps running slower for the rest of its life."
+    },
+    {
+      "id": "aposd-2e.03.q4",
+      "type": "short",
+      "question": "Your manager asks why the team should spend time on design work in a startup that needs to ship fast. Give two arguments from the chapter.",
+      "answer": "Any two of: a spaghetti codebase is nearly impossible to fix later, so costs stay high for the product's life; the payoff from good design comes quickly, so tactical work may not even speed up the first release; a messy codebase makes it harder to hire great engineers, who are far more productive.",
+      "explanation": "The chapter also notes companies have succeeded both ways, so the argument is about cost and hiring, not that tactical companies always fail."
+    }
+  ],
+  "applyPrompts": [
+    "Look at your last few pull requests. Which changes were purely tactical, and where would a small extra investment have improved the design?",
+    "Is there a design problem your team has been patching around for months? What would it take to fix it properly, and what is it costing you each time you work around it?",
+    "Roughly what share of your week goes to design improvement? Is it a deliberate choice, or whatever is left after features?"
+  ],
+  "compareTables": [
+    {
+      "id": "aposd-2e.03.t1",
+      "title": "Tactical vs strategic programming",
+      "columns": ["Primary goal", "Short-term speed", "Long-term speed", "Handling design flaws"],
+      "rows": [
+        { "label": "Tactical", "cells": ["Get the task working", "Somewhat faster", "Keeps slowing as complexity grows", "Patch around them"] },
+        { "label": "Strategic", "cells": ["Great design that also works", "Somewhat slower", "Overtakes tactical and stays ahead", "Take time to fix them"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "chapterId": "14",
+  "weight": "core",
+  "preview": "Names are the most common piece of documentation in any codebase, and the least deliberately chosen. This chapter treats naming as a design activity rather than a cosmetic one: a name either helps the reader guess what something is or quietly misleads them. It lays out what makes a name good, when short names are fine, and what it means when a good name refuses to come.",
+  "summary": "Names are documentation. Each one matters only a little, but complexity is incremental and a system has thousands of them, so the total effect is large. A single ambiguous name can be costly: in the Sprite file system one variable name meant a disk block in some places and a file block in others, and the resulting data corruption took months to track down because everyone reading the code trusted the name. Distinct names, or better distinct types, would have prevented it.\n\nA name is a small abstraction. It should create an image of the thing in a reader's mind, telling them what it is and what it is not, in two or three words. Good names have two properties. The first is precision: the most common failure is a name so generic (count, status, result, x) that it fits many things. Boolean names should be predicates. Short names are fine when the whole range of use is visible at a glance, like a loop index, and names can also be too specific. If you struggle to find a precise, short name, that is a red flag that the thing itself has no clean definition.\n\nThe second is consistency: use one name for each common purpose, never use it for anything else, and keep the purpose narrow enough that every variable with that name behaves the same. Add prefixes to tell instances apart. Drop words that carry nothing, such as generic nouns, type information or a repeated class name.\n\nSome Go developers prefer very short names. Ousterhout's answer is that readers, not writers, decide what is readable, though he agrees names should grow longer as the distance between declaration and use grows. Careful naming is an investment that gets cheap with practice.",
+  "preReadingQuestions": [
+    "How could a perfectly reasonable variable name cause a bug that takes months to find?",
+    "Is a single-letter variable name ever the right choice?",
+    "Can a name be too specific?",
+    "What might it mean about your design if you can't come up with a good name for something?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.14.k1",
+      "text": "Names are a form of documentation, and because complexity is incremental, choosing good names across thousands of variables has a large effect on a system's complexity."
+    },
+    {
+      "id": "aposd-2e.14.k2",
+      "text": "A name that is only roughly right can cause severe, hard-to-find bugs, because readers trust what a name tells them instead of checking where the value came from."
+    },
+    {
+      "id": "aposd-2e.14.k3",
+      "text": "A good name is a small abstraction: seen in isolation, it should let a reader guess what the entity is and what it is not, using only a few words."
+    },
+    {
+      "id": "aposd-2e.14.k4",
+      "text": "The most common naming problem is a name too generic or vague to tell readers which of many possible things it refers to."
+    },
+    {
+      "id": "aposd-2e.14.k5",
+      "text": "Boolean variables should be named as predicates, so a reader can tell what true and false mean."
+    },
+    {
+      "id": "aposd-2e.14.k6",
+      "text": "Short generic names are fine when the whole range of a variable's use is visible at once; the farther a name's uses are from its declaration, the longer it should be."
+    },
+    {
+      "id": "aposd-2e.14.k7",
+      "text": "A name can also be too specific, implying a narrower use than the entity actually supports."
+    },
+    {
+      "id": "aposd-2e.14.k8",
+      "text": "Difficulty finding a precise, intuitive, short name is a red flag that the entity lacks a clear definition, often because one variable is doing several jobs."
+    },
+    {
+      "id": "aposd-2e.14.k9",
+      "text": "Consistent naming means always using the common name for a purpose, never using it for anything else, and keeping the purpose narrow enough that every variable with that name behaves the same."
+    },
+    {
+      "id": "aposd-2e.14.k10",
+      "text": "When several variables refer to the same kind of thing, keep the common name and add distinguishing prefixes, so readers can carry their assumptions across."
+    },
+    {
+      "id": "aposd-2e.14.k11",
+      "text": "Every word in a name should add information, so generic nouns, type information and a repeated class name should be left out."
+    },
+    {
+      "id": "aposd-2e.14.k12",
+      "text": "Readability is decided by readers, not writers, and reusing one short name for several different things invites the same confusion as any ambiguous name."
+    },
+    {
+      "id": "aposd-2e.14.k13",
+      "text": "Choosing good names is an investment: it feels slow at first, but with practice it costs almost nothing and pays back in clearer code and fewer bugs."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Vague name",
+      "definition": "A red flag: a name so general it could mean many things, so it conveys little and invites misuse."
+    },
+    {
+      "term": "Hard to pick name",
+      "definition": "A red flag: difficulty finding a simple name that creates a clear image of an entity, hinting that the entity's design is unclear."
+    },
+    {
+      "term": "Hungarian Notation",
+      "definition": "A naming style in which every variable name carries a prefix encoding its full type."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.14.c1",
+      "type": "basic",
+      "front": "One mediocre variable name barely affects a system. Why is naming still worth real design effort?",
+      "back": "Complexity is incremental. A system has thousands of names, and good choices across all of them add up to code that is much easier to understand, needs less other documentation and makes errors easier to spot.",
+      "keyIdeaId": "aposd-2e.14.k1",
+      "tags": [
+        "naming",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c2",
+      "type": "basic",
+      "front": "A file system uses the variable name `block` both for block numbers within a file and for block numbers on disk. Several people review the code that occasionally zeroes an unrelated disk block and see nothing wrong. Why?",
+      "back": "Readers trust the name: when `block` appeared where a disk block was needed, everyone assumed it held one, and no one checked where the value came from. (This was Sprite's data-loss bug, which took Ousterhout six months to find.)",
+      "keyIdeaId": "aposd-2e.14.k2",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c3",
+      "type": "code",
+      "front": "How would you make the bug in this code impossible to write, not just easier to spot?\n```python\ndef zero_block(disk, block):\n    disk.write(block, bytes(BLOCK_SIZE))\n\nblock = inode.block_for_offset(offset)  # index within the file\nzero_block(disk, block)\n```",
+      "back": "First give the two kinds different names, such as `file_block` and `disk_block`, so the misuse looks wrong. Better still, give them distinct types (e.g. `FileBlock` and `DiskBlock`) so a type checker rejects passing one where the other is expected.",
+      "keyIdeaId": "aposd-2e.14.k2",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c4",
+      "type": "basic",
+      "front": "What question should you ask to judge whether a name is good?",
+      "back": "If someone saw this name alone, without its declaration, documentation or uses, how accurately could they guess what it refers to? Could a different name give them a sharper idea?",
+      "keyIdeaId": "aposd-2e.14.k3",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c5",
+      "type": "cloze",
+      "front": "A name is a form of {{c1::abstraction}}: it gives a simplified way to think about the entity, highlighting what matters most and leaving out lesser details.",
+      "back": "So the challenge is to pick the two or three words that capture the most important aspects. Longer names become unwieldy.",
+      "keyIdeaId": "aposd-2e.14.k3",
+      "tags": [
+        "naming",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c6",
+      "type": "cloze",
+      "front": "A good name tells the reader what an entity is and, just as importantly, {{c1::what it is not}}.",
+      "back": "A precise name rules out the other things a reader might otherwise assume it refers to.",
+      "keyIdeaId": "aposd-2e.14.k3",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c7",
+      "type": "code",
+      "front": "What's wrong with this method name, and what would you call it?\n```java\n/** Returns how many sessions are currently open. */\nint SessionPool::getSize() { ... }\n```",
+      "back": "Red flag: vague name. \"Size\" of what: capacity, open sessions, memory? A caller seeing `getSize()` can't tell without the docs. Something like `numOpenSessions()` lets most readers guess the result. (The book's example is an `IndexletManager::getCount`.)",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c8",
+      "type": "basic",
+      "front": "What is the vague name red flag, and why does it matter beyond readability?",
+      "back": "A name so general it could mean many things. It conveys little to the developer, and because readers may guess the wrong meaning, the entity is more likely to be misused.",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming",
+        "red-flags",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c9",
+      "type": "code",
+      "front": "This code is in a text editor's document model. What's wrong with the names?\n```java\nvoid insertChar(char c, int x, int y) {\n    lines.get(y).insert(x, c);\n}\n```",
+      "back": "`x` and `y` are too generic: they could just as easily be pixel coordinates on screen. Names such as `charIndex` and `lineIndex` reflect the abstraction the code actually works with. (From a student text editor project.)",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c10",
+      "type": "code",
+      "front": "This method returns nothing. What's wrong with the variable name?\n```python\ndef log_summary(orders):\n    result = sum(o.total for o in orders)\n    logger.info(\"total revenue: %s\", result)\n```",
+      "back": "`result` falsely suggests it will be the return value, and it says nothing about what it holds. Name what it is, such as `total_revenue`. In a method that does return the value, `result` is acceptable, since the docs describe it.",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c11",
+      "type": "code",
+      "front": "How would you rename this constant?\n```java\n// No lock holder has been assigned yet for this resource.\nstatic final String OWNER_SENTINEL_VALUE = \"\";\n```",
+      "back": "The name says the value is special but not what it means. Name the meaning, such as `NO_OWNER_YET`. (The book's example is a consensus project's \"voted for\" sentinel.)",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c12",
+      "type": "basic",
+      "front": "Two struct types in a codebase are named almost identically, and one embeds the other as its first field. What's the naming problem and the fix?",
+      "back": "Names that similar are hard to tell apart and say nothing about how the types relate. Pick names that are easy to tell apart and that show the relationship, such as a base name and a specialized name. (Linux's `struct socket` and `struct sock`.)",
+      "keyIdeaId": "aposd-2e.14.k4",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c13",
+      "type": "code",
+      "front": "How would you rename this field, and why?\n```java\n// true while the dialog is shown on screen\nprivate boolean dialogState = false;\n```",
+      "back": "\"State\" gives no hint what true means. Boolean names should be predicates, such as `dialogVisible`, so a reader can guess the meaning of each value without the comment. (The book's example is a `blinkStatus` field renamed `cursorVisible`.)",
+      "keyIdeaId": "aposd-2e.14.k5",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c14",
+      "type": "basic",
+      "front": "When is a one-letter variable name like `i` fine, and when should it become longer?",
+      "back": "It's fine when you can see the variable's whole range of use at once, as in a short loop, because the code makes its meaning obvious. If the loop grows beyond one screen or the meaning gets harder to infer, use a descriptive name.",
+      "keyIdeaId": "aposd-2e.14.k6",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c15",
+      "type": "cloze",
+      "front": "A name should get longer as the {{c1::distance between its declaration and its uses}} grows.",
+      "back": "A point Ousterhout shares with the Go community's naming advice. Short loop variables are the everyday example.",
+      "keyIdeaId": "aposd-2e.14.k6",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c16",
+      "type": "code",
+      "front": "This method can clear any range of cells, not only the user's highlighted ones. What's wrong with the parameter name?\n```java\nvoid clearCells(CellRange highlighted) { ... }\n```",
+      "back": "It is too specific: it implies the method only works on the current highlighted selection. A more general name like `range` matches what the method actually accepts.",
+      "keyIdeaId": "aposd-2e.14.k7",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c17",
+      "type": "basic",
+      "front": "You've spent a while trying to name a variable and nothing is precise, intuitive and short. What might that tell you?",
+      "back": "Red flag: hard to pick name. The variable may lack a clean definition, for example because it represents several things at once. Consider splitting it or refactoring so each piece has a simple meaning.",
+      "keyIdeaId": "aposd-2e.14.k8",
+      "tags": [
+        "naming",
+        "red-flags",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c18",
+      "type": "basic",
+      "front": "Why does consistent naming reduce cognitive load?",
+      "back": "Like reusing a familiar class, once a reader has learned what a name means in one place, they can safely carry that assumption to every other place it appears.",
+      "keyIdeaId": "aposd-2e.14.k9",
+      "tags": [
+        "naming",
+        "consistency"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c19",
+      "type": "basic",
+      "front": "A codebase always uses `block` for block numbers and never uses it for anything else. Why can this still mislead readers?",
+      "back": "Consistency also requires the purpose to be narrow enough that every variable with the name behaves the same. If `block` covers both file-relative and disk-relative numbers, readers make false assumptions, as in the Sprite bug.",
+      "keyIdeaId": "aposd-2e.14.k9",
+      "tags": [
+        "naming",
+        "consistency"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c20",
+      "type": "cloze",
+      "front": "A copy routine needs two file block numbers. Keep the common name and add {{c1::distinguishing prefixes}}, e.g. `srcFileBlock` and `dstFileBlock`.",
+      "back": "Readers still recognise both as file blocks. The same idea applies to loops: if you use `i` and `j`, always use `i` for the outer loop and `j` for the inner.",
+      "keyIdeaId": "aposd-2e.14.k10",
+      "tags": [
+        "naming",
+        "consistency"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c21",
+      "type": "code",
+      "front": "What would you remove from these names?\n```java\nclass Invoice {\n    private List<LineItem> invoiceLineItemList;\n    private Customer customerObject;\n}\n```",
+      "back": "Words that carry no information: the class name repeated in a field (`invoice`), type information (`List`) and a generic noun (`Object`). `lineItems` and `customer` say everything useful.",
+      "keyIdeaId": "aposd-2e.14.k11",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c22",
+      "type": "basic",
+      "front": "What is Hungarian Notation, and why does Ousterhout no longer recommend putting type information in names?",
+      "back": "A style where every variable name starts with a prefix encoding its full type. Modern IDEs show a variable's type or jump to its declaration in one click, so the prefix only adds clutter.",
+      "keyIdeaId": "aposd-2e.14.k11",
+      "tags": [
+        "naming",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c23",
+      "type": "compare",
+      "front": "Very short names (`n`, `d`) vs longer descriptive ones (`count`, `distance`): how should a team decide?",
+      "back": "Readers, not writers, decide what's readable. If readers find short names clear, fine; if they complain the code is cryptic, lengthen them. A short name works only if it's used consistently for one thing across the system.",
+      "keyIdeaId": "aposd-2e.14.k12",
+      "tags": [
+        "naming",
+        "consistency"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c24",
+      "type": "basic",
+      "front": "A style guide encourages `d` for data, difference or distance depending on context. What's the risk?",
+      "back": "One short name meaning several things is ambiguous in the same way `block` was in the Sprite bug, so readers will guess wrong and introduce errors. (Ousterhout's objection to parts of Go naming culture.)",
+      "keyIdeaId": "aposd-2e.14.k12",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.14.c25",
+      "type": "basic",
+      "front": "Picking careful names slows you down when you first start doing it. Why is it still worth it?",
+      "back": "It's an investment: good names make future work easier and bugs less likely, and the skill improves with practice until good names take almost no extra time.",
+      "keyIdeaId": "aposd-2e.14.k13",
+      "tags": [
+        "naming",
+        "strategic-programming"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.14.q1",
+      "type": "mcq",
+      "question": "Which name is the best choice for a boolean that is true when a user's email address has been confirmed?",
+      "options": [
+        "emailStatus",
+        "emailFlag",
+        "emailConfirmed",
+        "confirmationState"
+      ],
+      "answer": "emailConfirmed",
+      "explanation": "Boolean names should be predicates so a reader can tell what true means. \"Status\", \"flag\" and \"state\" say nothing about which value means what."
+    },
+    {
+      "id": "aposd-2e.14.q2",
+      "type": "short",
+      "question": "Why is defining separate types for two kinds of block number better than just giving them separate names?",
+      "answer": "Separate names make a misuse look wrong to a careful reader, but separate types make it impossible: the compiler rejects using one where the other is needed, so the mistake can't happen even if no one notices it.",
+      "explanation": "The Sprite bug survived several readings because people trusted the name. Distinct names help, and distinct types remove the reliance on readers noticing."
+    },
+    {
+      "id": "aposd-2e.14.q3",
+      "type": "mcq",
+      "question": "You can't find a short, precise name for a variable that holds either a retry count or an error code depending on the code path. What does the book suggest?",
+      "options": [
+        "Use a longer name that mentions both meanings",
+        "Use a generic name like value and document it",
+        "Treat it as a sign of unclear design and split it into two variables",
+        "Encode the type in the name with a prefix"
+      ],
+      "answer": "Treat it as a sign of unclear design and split it into two variables",
+      "explanation": "Hard to pick name is a red flag that the entity lacks a clear definition. A variable representing several things is a common cause, and separating them gives each a simple, nameable meaning."
+    },
+    {
+      "id": "aposd-2e.14.q4",
+      "type": "short",
+      "question": "A colleague argues every variable should have a long descriptive name, including loop indexes. How would you respond?",
+      "answer": "Short names are fine when the whole range of the variable's use is visible, as in a short loop, because the code makes its meaning obvious. Length should grow with the distance between declaration and use, not apply uniformly.",
+      "explanation": "Precision matters most when the reader can't see the context. A long name for a three-line loop index adds clutter without adding information."
+    },
+    {
+      "id": "aposd-2e.14.q5",
+      "type": "mcq",
+      "question": "Which consistency requirement does a codebase violate if it uses `id` for both user IDs and order IDs, and nothing else?",
+      "options": [
+        "Always use the common name for its purpose",
+        "Never use the common name for any other purpose",
+        "Keep its meaning narrow enough that every variable with that name behaves alike",
+        "Add a prefix to distinguish the class name"
+      ],
+      "answer": "Keep its meaning narrow enough that every variable with that name behaves alike",
+      "explanation": "The name is used for one broad purpose, but that purpose covers two kinds of value that aren't interchangeable, so readers may make false assumptions, as with the file system's block variable."
+    }
+  ],
+  "applyPrompts": [
+    "Find the most generic names in a module you own (data, info, result, status, count). For each, what name would let a newcomer guess its meaning without reading the declaration?",
+    "Pick one concept your codebase uses everywhere, such as a user ID or a timestamp. Is it named the same way everywhere, and is that name ever used for something else?",
+    "Think of a variable or class you struggled to name. Looking back, was the struggle a sign that it was doing more than one job?"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "chapterId": "15",
+  "weight": "supporting",
+  "preview": "Most developers treat comments as cleanup work to do once the code settles. This short chapter argues for flipping the order and writing comments before the code they describe. The claim is not only that the comments come out better, but that the design does too, because describing an abstraction is a way of testing it. It also takes on the usual objection that early comments waste effort.",
+  "summary": "Developers usually postpone comments until the code is stable, partly to avoid rewriting them and partly because documentation feels like drudgery. Postponing tends to mean the comments never get written: the backlog keeps growing and there's never a good moment to stop and fill it in. When they are written late they are poor, because the author has mentally moved on, has forgotten much of the design reasoning, and ends up describing the code they are looking at instead of the ideas behind it.\n\nThe alternative is to write comments first. For a new class, start with the class's interface comment, then write signatures and interface comments for the main public methods with empty bodies, and iterate until the structure feels right. Then document the key instance variables, and only then fill in method bodies. Any new method gets its interface comment before its body. When the code is finished, so are the comments.\n\nThis has three benefits. The comments are better, since the design is fresh and writing each interface comment first keeps attention on the abstraction rather than the implementation. The design is better, which matters most: an abstraction is only fully described in its comments, so writing them early lets you review it before coding, and a comment that has to be long and complicated is a red flag that the abstraction is poor or the module shallow. And comment-writing becomes enjoyable, since finding the simplest complete description is how you find the best design.\n\nEarly comments are cheap. Typing code and comments is a small slice of development time, and stabler abstractions may mean fewer code revisions, so comments-first could even be faster overall.",
+  "preReadingQuestions": [
+    "Why do comments written after the code is finished tend to just restate the code?",
+    "How could writing a comment tell you that a method's design is wrong before you implement it?",
+    "Is it really wasteful to write comments for code that is still going to change?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.15.k1",
+      "text": "Postponing documentation until the code stabilizes usually means it never gets written, because the backlog only grows and there is never a convenient time to clear it."
+    },
+    {
+      "id": "aposd-2e.15.k2",
+      "text": "Comments written after the fact are poor: the author has moved on, has forgotten the design reasoning, and ends up repeating the code in front of them."
+    },
+    {
+      "id": "aposd-2e.15.k3",
+      "text": "In a comments-first process you write the class and method interface comments before any method bodies, and every new method gets its interface comment before its code, so there is never a comment backlog."
+    },
+    {
+      "id": "aposd-2e.15.k4",
+      "text": "Writing an interface comment before the method body keeps your attention on the abstraction instead of the implementation, and the comments improve as coding and testing expose problems."
+    },
+    {
+      "id": "aposd-2e.15.k5",
+      "text": "Comments are a design tool: they are the only complete description of an abstraction, so writing them early lets you review and tune the abstraction before writing code."
+    },
+    {
+      "id": "aposd-2e.15.k6",
+      "text": "If a method or variable needs a long, complicated comment to be described completely, that is a red flag that its abstraction or decomposition is poor."
+    },
+    {
+      "id": "aposd-2e.15.k7",
+      "text": "For a strategic programmer, early comments are enjoyable, because searching for the simplest complete description is how you find the best design."
+    },
+    {
+      "id": "aposd-2e.15.k8",
+      "text": "Writing comments early costs little, since typing is a small part of development time, and the stabler abstractions it produces may save more coding time than the comment revisions cost."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Hard to describe",
+      "definition": "A red flag: difficulty writing a comment for a method or variable that is both simple and complete, suggesting a problem with its design."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.15.c1",
+      "type": "basic",
+      "front": "\"I'll write the docs once the code stops changing.\" Why does that plan usually fail?",
+      "back": "There's always a reason to wait a bit longer, and by the time the code is clearly stable there's so much undocumented code that the job is huge. There's never a good moment to stop feature work for it, so it doesn't happen.",
+      "keyIdeaId": "aposd-2e.15.k1",
+      "tags": ["comments", "design-process"]
+    },
+    {
+      "id": "aposd-2e.15.c2",
+      "type": "basic",
+      "front": "Even when someone does go back and comment finished code, why are those comments usually weak?",
+      "back": "The author has mentally moved on and wants to get through it quickly, the design reasoning has faded, and looking at the code while writing makes the comments repeat it. The non-obvious design ideas are what's missing.",
+      "keyIdeaId": "aposd-2e.15.k2",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.15.c3",
+      "type": "basic",
+      "front": "You're starting a new class using the comments-first approach. What do you write before any method body?",
+      "back": "The class's interface comment, then signatures and interface comments for the most important public methods, iterating until the structure feels right, then declarations and comments for the key instance variables.",
+      "keyIdeaId": "aposd-2e.15.k3",
+      "tags": ["comments", "design-process"]
+    },
+    {
+      "id": "aposd-2e.15.c4",
+      "type": "cloze",
+      "front": "While filling in method bodies you discover you need a helper method. In a comments-first process you write its {{c1::interface comment}} before its body.",
+      "back": "Instance variables likewise get their comment as they're declared. The result is that the comments are done when the code is done.",
+      "keyIdeaId": "aposd-2e.15.k3",
+      "tags": ["comments", "design-process"]
+    },
+    {
+      "id": "aposd-2e.15.c5",
+      "type": "code",
+      "front": "A developer starts a class like this, before writing any logic. What step of their design are they doing, and why is it useful?\n```python\nclass RateLimiter:\n    \"\"\"Decides whether a client may make a request now,\n    allowing short bursts but capping the average rate.\"\"\"\n\n    def allow(self, client_id: str) -> bool:\n        \"\"\"True if the request may proceed; records it if so.\"\"\"\n        ...\n```",
+      "back": "Writing the class and method interface comments first, with empty bodies. It lets them judge and tune the abstraction (what callers need to know) before implementation details distract them.",
+      "keyIdeaId": "aposd-2e.15.k4",
+      "tags": ["comments", "design-process", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.15.c6",
+      "type": "basic",
+      "front": "Why do comments written first tend to get better over the course of development rather than staler?",
+      "back": "You write them while the design issues are fresh, and as you code and test you notice where they're wrong or incomplete and fix them along the way.",
+      "keyIdeaId": "aposd-2e.15.k4",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.15.c7",
+      "type": "basic",
+      "front": "What is the most important benefit of writing comments before code?",
+      "back": "A better design. Code alone can't express an abstraction completely; comments are where it is written down. Writing them first forces you to identify the essence of each piece and lets you review and adjust the abstraction before coding it.",
+      "keyIdeaId": "aposd-2e.15.k5",
+      "tags": ["comments", "abstraction", "design-process"]
+    },
+    {
+      "id": "aposd-2e.15.c8",
+      "type": "cloze",
+      "front": "Comments act as a {{c1::canary in the coal mine}} for complexity: a method that needs a long comment probably has a poor abstraction.",
+      "back": "You learn this before writing the implementation, when fixing the design is cheapest.",
+      "keyIdeaId": "aposd-2e.15.k6",
+      "tags": ["comments", "complexity", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.15.c9",
+      "type": "basic",
+      "front": "You try to write an interface comment for a method and it keeps growing, yet still isn't complete. What red flag is this, and what does it suggest?",
+      "back": "Hard to describe. A method or variable should be describable simply and completely; if it can't be, its design probably has a problem, such as a complex interface or the wrong decomposition.",
+      "keyIdeaId": "aposd-2e.15.k6",
+      "tags": ["comments", "red-flags", "term"]
+    },
+    {
+      "id": "aposd-2e.15.c10",
+      "type": "basic",
+      "front": "How can you use a method's interface comment to judge whether the method is deep or shallow?",
+      "back": "Compare it with the implementation. If a short comment gives callers everything they need, the interface is simple. If the comment has to walk through most of the implementation, the method is shallow.",
+      "keyIdeaId": "aposd-2e.15.k6",
+      "tags": ["comments", "deep-modules", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.15.c11",
+      "type": "basic",
+      "front": "A method has a short interface comment. Why doesn't that alone prove it has a simple interface?",
+      "back": "Comment length is only a good signal if the comment is complete and clear. A short comment that leaves out what callers need, or is cryptic, says nothing about the method's depth.",
+      "keyIdeaId": "aposd-2e.15.k6",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.15.c12",
+      "type": "basic",
+      "front": "Why does Ousterhout find writing comments early enjoyable rather than a chore?",
+      "back": "The early design phase is where abstractions take shape, and comments are how he records and tests them. He's looking for the design that can be described completely in the fewest words, so finding a simple comment is a sign of a good design.",
+      "keyIdeaId": "aposd-2e.15.k7",
+      "tags": ["comments", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.15.c13",
+      "type": "compare",
+      "front": "Comments first vs comments after the code settles: which costs less overall, and why?",
+      "back": "Probably comments first. Typing code and comments is a small slice of total development time (the book estimates around a tenth), so avoiding comment rework saves little, while abstractions settled up front may mean fewer code revisions.",
+      "keyIdeaId": "aposd-2e.15.k8",
+      "tags": ["comments", "design-process"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.15.q1",
+      "type": "mcq",
+      "question": "Which is the main reason the book gives for writing comments before code?",
+      "options": [
+        "It guarantees the comments will never need revising",
+        "It improves the design by letting you evaluate abstractions before implementing them",
+        "It makes code reviews faster",
+        "It lets documentation be generated automatically"
+      ],
+      "answer": "It improves the design by letting you evaluate abstractions before implementing them",
+      "explanation": "Better comments and more enjoyable work are benefits too, but the design benefit matters most: an abstraction is only fully described in its comments, so drafting them first is a cheap way to test it."
+    },
+    {
+      "id": "aposd-2e.15.q2",
+      "type": "short",
+      "question": "While writing the interface comment for a new method, you find you have to explain its internal caching strategy for callers to use it correctly. What does that tell you, and what would you do?",
+      "answer": "The comment is hard to describe simply, a red flag that the interface leaks implementation details and the method is shallow. Rework the design so callers don't need to know about the caching, before writing the body.",
+      "explanation": "An interface comment that must describe the major features of the implementation means the abstraction hides little. Catching this before coding is the point of writing comments first."
+    },
+    {
+      "id": "aposd-2e.15.q3",
+      "type": "short",
+      "question": "Rebut the argument that comments should wait until the code is stable so they don't have to be rewritten.",
+      "answer": "Rewriting comments is cheap because typing is a small part of development time. Waiting usually means the comments never get written, or are written poorly from fading memory. And stable abstractions decided up front can save code revisions, so comments first may be faster overall.",
+      "explanation": "The supposed saving is a fraction of a small cost, while the losses (no comments, worse comments, worse design) are large."
+    }
+  ],
+  "applyPrompts": [
+    "For the next class or module you start, write the interface comments and empty method signatures first. Did any comment come out long or awkward, and what did that tell you about the design?",
+    "Find a module in your codebase that was documented after the fact. Do its comments explain design reasoning, or mostly restate the code?"
+  ]
+}

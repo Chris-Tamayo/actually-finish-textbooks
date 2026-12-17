@@ -1,0 +1,313 @@
+{
+  "chapterId": "18",
+  "weight": "supporting",
+  "preview": "Obscurity, important information a reader can't easily see, is one of the two root causes of complexity. This chapter asks what makes code easy to grasp on a first read and what quietly misleads. It looks at a few habits that help, a few common constructs that hurt, and ends by recasting obviousness as a question of what information the reader has.",
+  "summary": "Code is obvious when someone can read it quickly and their first guesses about what it does turn out to be right. Nonobvious code costs readers time and leads to misunderstandings and bugs, and it needs more comments to compensate. Since obviousness lives in the reader's head, and you can't easily judge your own code, code review is the real test: if a reviewer finds it unclear, it is unclear.\n\nThe strongest tools are ones covered earlier, precise names and consistency. Formatting helps too: blank lines split a method into blocks (especially with a comment heading each block), spaces inside a statement show its structure, and laid-out parameter docs are easy to scan. Where code can't be made obvious, comments must supply what the reader is missing.\n\nSome constructs make code harder to follow. Event-driven code hides control flow because handlers are called indirectly, and which one runs is decided at runtime; document when each handler is invoked. Generic containers such as a pair give the values meaningless names; a small purpose-built class is clearer, because code should serve its readers rather than its author. Declaring a variable as one type and allocating another can mislead about its behaviour. Code that breaks conventions, such as a main program that returns while other threads keep the process running, needs a comment.\n\nUnderneath, nonobvious code means the reader lacks some information. You can fix that by needing less information (abstraction, fewer special cases), by reusing what readers already know (conventions), or by putting the information in front of them (names and comments).",
+  "preReadingQuestions": [
+    "If code seems perfectly clear to you, how can you find out whether it actually is?",
+    "Why might returning two values in a generic pair object make code harder to read, even though it saves effort?",
+    "What makes event-driven code harder to reason about than ordinary function calls?",
+    "What are the different ways to make sure a reader has the information they need?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.18.k1",
+      "text": "Code is obvious when a reader can understand it quickly and their first guesses about its behaviour are correct; nonobvious code wastes time and invites bugs."
+    },
+    {
+      "id": "aposd-2e.18.k2",
+      "text": "Obviousness is judged by the reader, so code review is the best test: if a reviewer says code isn't obvious, it isn't, however clear it seems to the author."
+    },
+    {
+      "id": "aposd-2e.18.k3",
+      "text": "Good names and consistency are the most powerful ways to make code obvious, because they let readers infer meaning without reading the details."
+    },
+    {
+      "id": "aposd-2e.18.k4",
+      "text": "Careful use of white space, such as blank lines between blocks and spaces within statements, makes the structure of code and documentation visible."
+    },
+    {
+      "id": "aposd-2e.18.k5",
+      "text": "When nonobvious code can't be avoided, comments should supply the missing information, chosen by imagining what will confuse the reader."
+    },
+    {
+      "id": "aposd-2e.18.k6",
+      "text": "Event-driven code obscures the flow of control because handlers are invoked indirectly and chosen at runtime, so each handler's comment should say when it is called."
+    },
+    {
+      "id": "aposd-2e.18.k7",
+      "text": "Generic containers hide what their elements mean, so a small purpose-built class is better: code should be optimized for its readers rather than its author."
+    },
+    {
+      "id": "aposd-2e.18.k8",
+      "text": "Declaring a variable with a more general type than the object actually allocated can mislead readers about properties that affect how it should be used."
+    },
+    {
+      "id": "aposd-2e.18.k9",
+      "text": "Code that breaks the conventions readers expect must be documented at the point where they would form the wrong expectation."
+    },
+    {
+      "id": "aposd-2e.18.k10",
+      "text": "Nonobvious code means the reader lacks information; fix it by reducing what they need to know, reusing what they already know, or showing it to them in the code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Obvious code",
+      "definition": "Code a reader can understand quickly, with little effort, where their first guesses about its behaviour and meaning are correct."
+    },
+    {
+      "term": "Event-driven programming",
+      "definition": "A style where parts of an application register handlers with an event module, which calls them when external events such as packet arrivals or clicks occur."
+    },
+    {
+      "term": "Generic container",
+      "definition": "A library class, such as a pair or tuple, that bundles several values under generic element names rather than names that describe them."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.18.c1",
+      "type": "basic",
+      "front": "What makes a piece of code obvious?",
+      "back": "A reader can understand it quickly, with little effort, and their first guesses about it are right.",
+      "keyIdeaId": "aposd-2e.18.k1",
+      "tags": [
+        "obviousness",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c2",
+      "type": "basic",
+      "front": "Why is nonobvious code a source of bugs, not just a waste of reading time?",
+      "back": "Readers who must work hard to piece together the information they need are more likely to misunderstand it, and they make changes based on the wrong picture.",
+      "keyIdeaId": "aposd-2e.18.k1",
+      "tags": [
+        "obviousness",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c3",
+      "type": "basic",
+      "front": "You think your code is perfectly clear, but a reviewer says it's confusing. Who is right?",
+      "back": "The reviewer. Obviousness is in the reader's mind, and authors are poor judges of their own code. Work out what confused them; that teaches you how to write clearer code next time.",
+      "keyIdeaId": "aposd-2e.18.k2",
+      "tags": [
+        "obviousness",
+        "code-review"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c4",
+      "type": "basic",
+      "front": "Why are good names and consistency so effective at making code obvious?",
+      "back": "Precise names tell readers what something is without them reading its code. Consistency lets them spot a familiar pattern and draw safe conclusions without analysing the details.",
+      "keyIdeaId": "aposd-2e.18.k3",
+      "tags": [
+        "obviousness",
+        "naming",
+        "consistency"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c5",
+      "type": "code",
+      "front": "Both lines are legal. Why does the second make the code more obvious?\n```c\nfor(int i=n-1;i>=0&&!done;i--) {\nfor (int i = n - 1; i >= 0 && !done; i--) {\n```",
+      "back": "Spaces around operators and after separators expose the structure of the statement: the three parts of the loop header and the two conditions are easy to pick out at a glance.",
+      "keyIdeaId": "aposd-2e.18.k4",
+      "tags": [
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c6",
+      "type": "cloze",
+      "front": "Separating a long method into blocks with blank lines works best when the first line of each block is {{c1::a comment describing that block}}.",
+      "back": "The blank lines make the comments stand out, so a reader can skim the method's structure before reading any block in detail.",
+      "keyIdeaId": "aposd-2e.18.k4",
+      "tags": [
+        "obviousness",
+        "comments"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c7",
+      "type": "basic",
+      "front": "Some code simply can't be made obvious. What should you do, and how do you decide what to write?",
+      "back": "Add comments that supply the missing information. Put yourself in the reader's place: figure out what will puzzle them and what would resolve it.",
+      "keyIdeaId": "aposd-2e.18.k5",
+      "tags": [
+        "obviousness",
+        "comments"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c8",
+      "type": "basic",
+      "front": "In event-driven programming, how do handlers get invoked, and why does that make the code hard to reason about?",
+      "back": "Code registers handlers with an event module, which calls them when events such as packet arrivals occur, never directly, but through a function pointer or interface. Even at the call site you can't tell which handler will run, because that depends on what was registered at runtime.",
+      "keyIdeaId": "aposd-2e.18.k6",
+      "tags": [
+        "obviousness",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c9",
+      "type": "code",
+      "front": "This is a handler in an event-driven system. What should its comment say to make the code less obscure?\n```java\n// ???\nvoid onTimeout(Request r) {\n    r.retryOrFail();\n}\n```",
+      "back": "When and from where it is invoked: for example, that the event loop's thread calls it when a request has had no response before its deadline. Readers can't find that out by following calls.",
+      "keyIdeaId": "aposd-2e.18.k6",
+      "tags": [
+        "obviousness",
+        "comments"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c10",
+      "type": "basic",
+      "front": "You can't understand what a piece of code does or means after a quick read. Which red flag is this, and what does it usually indicate?",
+      "back": "Nonobvious code. Usually some important information isn't clear to the reader, so the code needs a clearer design, better names or a comment.",
+      "keyIdeaId": "aposd-2e.18.k6",
+      "tags": [
+        "obviousness",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c11",
+      "type": "code",
+      "front": "What makes this harder to read for every caller, and what would you do instead?\n```java\nPair<Integer, Boolean> r = log.append(entry);\nif (r.getValue()) {\n    commitUpTo(r.getKey());\n}\n```",
+      "back": "The generic container hides what the values mean: `getKey()` and `getValue()` say nothing. Define a small class such as `AppendResult` with named fields (`lastIndex`, `accepted`) and document them in its declaration.",
+      "keyIdeaId": "aposd-2e.18.k7",
+      "tags": [
+        "obviousness",
+        "naming"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c12",
+      "type": "cloze",
+      "front": "When a shortcut helps the author but confuses later readers, choose the reader: code should be optimized for {{c1::ease of reading}}.",
+      "back": "Shortcuts like generic containers save the author a few minutes and cost every later reader time. Spending a little more effort up front is the better trade.",
+      "keyIdeaId": "aposd-2e.18.k7",
+      "tags": [
+        "obviousness",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c13",
+      "type": "basic",
+      "front": "What is a generic container, and why does it make code less obvious?",
+      "back": "A library class like a pair or tuple that bundles several values. Its element names are generic, so they give no clue what each value means, and you can't document them where they are declared.",
+      "keyIdeaId": "aposd-2e.18.k7",
+      "tags": [
+        "obviousness",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c14",
+      "type": "code",
+      "front": "Why might this field declaration mislead a reader?\n```java\nprivate List<Job> pending;\n// ... far away, in the constructor:\npending = new LinkedList<Job>();\n```",
+      "back": "A reader who sees only the declaration doesn't know the actual type, yet it affects how the field should be used: different list implementations differ in performance and thread safety. Matching the declared type to the allocated one avoids the surprise.",
+      "keyIdeaId": "aposd-2e.18.k8",
+      "tags": [
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c15",
+      "type": "basic",
+      "front": "An app's main function builds a client object and returns, but the process keeps running because the constructor started background threads. What should you do?",
+      "back": "Document the behaviour in the constructor's interface comment, and because it is so surprising, add a brief note where main returns saying the program carries on in other threads. Code that breaks conventions must explain itself where readers would guess wrong.",
+      "keyIdeaId": "aposd-2e.18.k9",
+      "tags": [
+        "obviousness",
+        "comments"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c16",
+      "type": "basic",
+      "front": "Viewed in terms of information, what does it mean when code is nonobvious?",
+      "back": "The reader is missing some important fact about it, such as that a constructor starts threads or what a pair's first element holds.",
+      "keyIdeaId": "aposd-2e.18.k10",
+      "tags": [
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c17",
+      "type": "cloze",
+      "front": "The best way to make code obvious is to {{c1::reduce the amount of information the reader needs}}, for example with abstraction or by removing special cases.",
+      "back": "The other two ways are to rely on knowledge readers already have, by following conventions, and to present the information in the code with names and comments.",
+      "keyIdeaId": "aposd-2e.18.k10",
+      "tags": [
+        "obviousness",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.18.c18",
+      "type": "compare",
+      "front": "Following conventions vs writing a comment: which is better for making a behaviour obvious, and why?",
+      "back": "Following conventions, when possible: readers reuse knowledge they already have and learn nothing new. A comment is the fallback when the code has to behave unexpectedly.",
+      "keyIdeaId": "aposd-2e.18.k10",
+      "tags": [
+        "obviousness",
+        "consistency",
+        "comments"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.18.q1",
+      "type": "mcq",
+      "question": "A teammate wants to return a count and a success flag from a method using a generic two-element tuple, because defining a class \"isn't worth it\". What's the best response?",
+      "options": [
+        "Agree: fewer classes means a simpler system",
+        "Use the tuple but name the variables well at each call site",
+        "Define a small result class with named, documented fields",
+        "Return the count and signal failure with a negative value"
+      ],
+      "answer": "Define a small result class with named, documented fields",
+      "explanation": "The tuple saves the author a few minutes but every reader has to work out what each element means. A dedicated class gives the values meaningful names and a place for documentation; the reader's time matters more than the author's."
+    },
+    {
+      "id": "aposd-2e.18.q2",
+      "type": "short",
+      "question": "Why is code review a better test of obviousness than the author's own judgment?",
+      "answer": "Obviousness depends on what the reader knows. The author already has all the context in their head, so gaps are invisible to them, while a reviewer meets the code the way future readers will.",
+      "explanation": "If a reviewer finds code nonobvious, that settles it. Understanding why they were confused is how authors learn to write clearer code."
+    },
+    {
+      "id": "aposd-2e.18.q3",
+      "type": "mcq",
+      "question": "Which change makes code more obvious by reducing the information readers need, rather than by presenting it?",
+      "options": [
+        "Adding a comment explaining an unusual return value",
+        "Renaming a variable from `val` to `retryDelayMs`",
+        "Redesigning a method so it no longer has a special case for empty input",
+        "Adding a blank line before each block in a long method"
+      ],
+      "answer": "Redesigning a method so it no longer has a special case for empty input",
+      "explanation": "Eliminating the special case means there is less to know at all. Comments, names and formatting help readers find information, but the information still has to be absorbed."
+    },
+    {
+      "id": "aposd-2e.18.q4",
+      "type": "short",
+      "question": "Event-driven designs are often the right choice. If you use one, how do you limit the obscurity it adds?",
+      "answer": "Document each handler's interface comment with when it is invoked and in what context, such as which thread calls it and which event triggers it, since readers can't discover that by tracing calls.",
+      "explanation": "Some constructs that make code less obvious are still worth using. The fix is extra documentation where the missing information would otherwise be."
+    }
+  ],
+  "applyPrompts": [
+    "In a recent code review, what did a reviewer find confusing in your code, or you in theirs? What information was missing, and which of the three fixes (need less, reuse conventions, show it) would have helped most?",
+    "Search a codebase you work on for tuples or pairs returned from functions. Pick one and decide whether a named result type would make its callers clearer."
+  ]
+}

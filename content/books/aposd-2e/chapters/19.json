@@ -1,0 +1,393 @@
+{
+  "chapterId": "19",
+  "weight": "supporting",
+  "preview": "Software development has gone through many fashions, and each arrives promising better code. This chapter uses the book's principles as a lens to judge several of them, from inheritance to test-first development to popular patterns. Some hold up well, some help only in moderation, and some quietly push developers toward tactical programming. The broader lesson is a habit: question every new practice by asking what it does to complexity.",
+  "summary": "Each popular trend is judged by one question: does it reduce complexity?\n\nObject-oriented programming offers useful tools, such as private members for information hiding. Interface inheritance gives real leverage: one interface serves many purposes, and the more implementations it has, the deeper it is, because it must capture what they share. Implementation inheritance avoids duplicated code, so it cuts change amplification, but it ties parent and subclasses together, often through shared instance variables, so changing one class means studying the others. Prefer composition with helper classes; if you must inherit, let the parent own its state and give subclasses read-only or method access. None of these mechanisms makes a design good by itself.\n\nAgile's incremental, iterative development matches the book's view of design, but its focus on features and on deferring generality pushes toward tactical programming. Increments should be abstractions: defer an abstraction until it's needed, then design it properly.\n\nUnit tests support good design because they make refactoring safe; without them, developers minimize changes and complexity builds up. Test-driven development, though, centres attention on making the next test pass rather than on design, so it is too incremental. Writing the test first does make sense for a bug fix, so you know the test actually reproduces the bug.\n\nDesign patterns are usually clean solutions when they fit, but forcing problems into them is a mistake. Getters and setters are a pattern that is overused: they are shallow and still expose implementation state, so it's better not to expose instance variables at all.",
+  "preReadingQuestions": [
+    "Why might a deep class hierarchy that shares code through a parent class be harder to change than one with some duplication?",
+    "Agile and this book both favour incremental development. Where might they disagree?",
+    "If unit tests are so valuable, why would someone argue against writing them first?",
+    "Is a class full of getters and setters well encapsulated?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.19.k1",
+      "text": "Interface inheritance provides leverage against complexity: one interface serves many implementations, and the more implementations it has, the deeper it becomes."
+    },
+    {
+      "id": "aposd-2e.19.k2",
+      "text": "Implementation inheritance reduces change amplification by avoiding duplicated code, but it creates dependencies and information leakage between a parent class and its subclasses."
+    },
+    {
+      "id": "aposd-2e.19.k3",
+      "text": "Prefer composition with helper classes to implementation inheritance; when inheritance is unavoidable, keep the parent's state managed by the parent and expose it to subclasses read-only."
+    },
+    {
+      "id": "aposd-2e.19.k4",
+      "text": "Object-oriented mechanisms don't guarantee good design: shallow classes, complex interfaces and exposed state still produce complexity."
+    },
+    {
+      "id": "aposd-2e.19.k5",
+      "text": "Agile's incremental development fits good design, but its focus on features over abstractions encourages tactical programming; so each increment should build an abstraction rather than a feature."
+    },
+    {
+      "id": "aposd-2e.19.k6",
+      "text": "Unit tests improve design because they make refactoring safe; without them developers minimize changes and design mistakes never get fixed."
+    },
+    {
+      "id": "aposd-2e.19.k7",
+      "text": "Test-driven development focuses attention on making the next feature work rather than on finding the best design, so it leads to tactical programming."
+    },
+    {
+      "id": "aposd-2e.19.k8",
+      "text": "Writing the test first does make sense for bug fixes, because it proves the test reproduces the bug and therefore that the fix worked."
+    },
+    {
+      "id": "aposd-2e.19.k9",
+      "text": "Design patterns are good when they fit a problem, but forcing a problem into a pattern when a custom design would be cleaner makes things worse."
+    },
+    {
+      "id": "aposd-2e.19.k10",
+      "text": "Getters and setters are shallow methods that still expose implementation state; it's better not to expose instance variables at all."
+    },
+    {
+      "id": "aposd-2e.19.k11",
+      "text": "Any new development practice should be judged by whether it actually reduces complexity in large systems."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Interface inheritance",
+      "definition": "Inheritance where a parent declares method signatures without implementing them, and each subclass provides its own implementation."
+    },
+    {
+      "term": "Implementation inheritance",
+      "definition": "Inheritance where a parent provides default method implementations that subclasses can reuse or override."
+    },
+    {
+      "term": "Unit test",
+      "definition": "A small, focused test, usually written by the developer, that checks a small piece of code in isolation without a production environment."
+    },
+    {
+      "term": "System test",
+      "definition": "A test, also called an integration test, that runs the application as a whole under production-like conditions to check its parts work together."
+    },
+    {
+      "term": "Test-driven development",
+      "definition": "A practice where developers write unit tests for a class before its code, then write just enough code to make each test pass in turn."
+    },
+    {
+      "term": "Design pattern",
+      "definition": "A widely used, well-known approach to solving a problem that keeps coming up, such as iterator or observer."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.19.c1",
+      "type": "basic",
+      "front": "Interface inheritance vs implementation inheritance: what's the difference?",
+      "back": "With interface inheritance the parent only declares method signatures and each subclass implements them. With implementation inheritance the parent also supplies default implementations that subclasses can reuse or override.",
+      "keyIdeaId": "aposd-2e.19.k1",
+      "tags": [
+        "inheritance",
+        "interfaces",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c2",
+      "type": "basic",
+      "front": "Why does an interface become deeper the more implementations it has?",
+      "back": "To fit many implementations it must capture what they all share and leave out what differs, which is the essence of abstraction. And what callers learn using it for one purpose, like disk files, carries over to others, like sockets.",
+      "keyIdeaId": "aposd-2e.19.k1",
+      "tags": [
+        "inheritance",
+        "abstraction",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c3",
+      "type": "cloze",
+      "front": "Implementation inheritance reduces {{c1::change amplification}}, because shared code lives in the parent instead of being copied into each subclass.",
+      "back": "Without it, every fix to a duplicated method would have to be repeated in each copy. That benefit comes at the cost of dependencies between parent and subclasses.",
+      "keyIdeaId": "aposd-2e.19.k2",
+      "tags": [
+        "inheritance",
+        "complexity",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c4",
+      "type": "basic",
+      "front": "Why do class hierarchies that rely heavily on implementation inheritance tend to be complex?",
+      "back": "Parent and subclasses often share instance variables, which leaks information between them. Changing the parent means checking every subclass, overriding a method means reading the parent's version, and at worst you need to know the whole hierarchy to change any class.",
+      "keyIdeaId": "aposd-2e.19.k2",
+      "tags": [
+        "inheritance",
+        "information-hiding",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c5",
+      "type": "code",
+      "front": "Several report classes share formatting code. How would you restructure this to avoid the dependencies of implementation inheritance?\n```python\nclass BaseReport:\n    def format_row(self, row): ...\n    def format_header(self): ...\n\nclass SalesReport(BaseReport): ...\nclass AuditReport(BaseReport): ...\n```",
+      "back": "Use composition: move the shared code into a small helper class, such as a `RowFormatter`, and have each report hold one and call it. The reports then depend only on the helper's interface, not on each other's or a parent's internals.",
+      "keyIdeaId": "aposd-2e.19.k3",
+      "tags": [
+        "inheritance",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c6",
+      "type": "cloze",
+      "front": "If implementation inheritance can't be avoided, reduce dependencies by having {{c1::the parent class's own methods manage its instance variables}}, with subclasses reading them or going through parent methods.",
+      "back": "This applies information hiding inside the class hierarchy, so subclasses don't depend on how the parent maintains its state.",
+      "keyIdeaId": "aposd-2e.19.k3",
+      "tags": [
+        "inheritance",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c7",
+      "type": "basic",
+      "front": "A codebase uses classes, private members and inheritance throughout. Does that mean it is well designed?",
+      "back": "No. Those mechanisms can help, but shallow classes, complicated interfaces or state that outside code can reach still produce high complexity.",
+      "keyIdeaId": "aposd-2e.19.k4",
+      "tags": [
+        "inheritance",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c8",
+      "type": "basic",
+      "front": "Agile development and this book both favour incremental development. What is the main risk the book sees in agile?",
+      "back": "It pushes toward tactical programming: developers focus on features rather than abstractions and defer design decisions to ship working software quickly, so complexity piles up.",
+      "keyIdeaId": "aposd-2e.19.k5",
+      "tags": [
+        "design-process",
+        "strategic-programming"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c9",
+      "type": "cloze",
+      "front": "In the book's version of incremental development, each step should deliver {{c1::an abstraction}} rather than a feature.",
+      "back": "You can ignore an abstraction until some feature needs it. Once it does, take the time to design it cleanly and make it somewhat general-purpose.",
+      "keyIdeaId": "aposd-2e.19.k5",
+      "tags": [
+        "design-process",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c10",
+      "type": "compare",
+      "front": "A new feature needs a mechanism for scheduling jobs. Build a minimal special-purpose version now and generalize later, or design a somewhat general-purpose one now?",
+      "back": "Design a clean, somewhat general-purpose one now that you know it's needed. \"Minimal now, refactor later\" is an argument against investing, and the later refactor often never happens.",
+      "keyIdeaId": "aposd-2e.19.k5",
+      "tags": [
+        "general-purpose",
+        "strategic-programming"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c11",
+      "type": "basic",
+      "front": "How do unit tests improve a system's design, not just its correctness?",
+      "back": "They make refactoring safe. Without a good suite, developers avoid big structural changes and keep each change as small as possible, so complexity accumulates and design mistakes stay. With one, they can restructure knowing most new bugs will be caught.",
+      "keyIdeaId": "aposd-2e.19.k6",
+      "tags": [
+        "testing",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c12",
+      "type": "compare",
+      "front": "Unit tests vs system tests: which is more useful as a safety net when refactoring, and why?",
+      "back": "Unit tests. They cover far more of the code than system tests, so they catch more of the bugs a refactor introduces. (When Tcl's interpreter was replaced by a byte-code compiler, its unit tests caught nearly every bug before release.)",
+      "keyIdeaId": "aposd-2e.19.k6",
+      "tags": [
+        "testing"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c13",
+      "type": "basic",
+      "front": "What is a unit test?",
+      "back": "A small, focused test, usually written by the developer, that checks a small piece of code such as part of one method, and runs in isolation without a production setup.",
+      "keyIdeaId": "aposd-2e.19.k6",
+      "tags": [
+        "testing",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c14",
+      "type": "basic",
+      "front": "What is a system test?",
+      "back": "A test (also called an integration test) that runs the whole application under conditions like production to check that its parts work together. It is often written by a separate QA team.",
+      "keyIdeaId": "aposd-2e.19.k6",
+      "tags": [
+        "testing",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c15",
+      "type": "basic",
+      "front": "Why does the book argue test-driven development leads to poor design?",
+      "back": "It centres work on making the next test pass, so at every step it's tempting to hack in just that feature. There's no natural moment to step back and design, so the result is tactical programming.",
+      "keyIdeaId": "aposd-2e.19.k7",
+      "tags": [
+        "testing",
+        "strategic-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c16",
+      "type": "compare",
+      "front": "Building a new abstraction test by test, vs designing its core all at once: which tends to give a cleaner result, and why?",
+      "back": "Designing the core functions together. When pieces are designed at once they fit together well; built piecemeal to satisfy one test at a time, they tend not to.",
+      "keyIdeaId": "aposd-2e.19.k7",
+      "tags": [
+        "testing",
+        "design-process",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c17",
+      "type": "basic",
+      "front": "Why write the failing test before fixing a bug, rather than after?",
+      "back": "It proves the test actually triggers the bug. If you fix first, the new test might not reproduce the problem, so it passing tells you nothing about whether the fix worked.",
+      "keyIdeaId": "aposd-2e.19.k8",
+      "tags": [
+        "testing"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c18",
+      "type": "basic",
+      "front": "What is a design pattern, and when is it a good choice?",
+      "back": "A well-known approach to a problem that keeps coming up, such as iterator or observer. When one fits, it is usually a clean solution that would be hard to beat.",
+      "keyIdeaId": "aposd-2e.19.k9",
+      "tags": [
+        "design-patterns",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c19",
+      "type": "cloze",
+      "front": "The biggest risk with design patterns is {{c1::over-application}}: forcing a problem into a pattern when a custom design would be cleaner.",
+      "back": "Patterns only help when they fit, so more patterns isn't automatically better.",
+      "keyIdeaId": "aposd-2e.19.k9",
+      "tags": [
+        "design-patterns",
+        "taking-it-too-far"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c20",
+      "type": "code",
+      "front": "A reviewer says this is well encapsulated because the field is private. Do you agree?\n```java\nclass Order {\n    private int status;\n    public int getStatus() { return status; }\n    public void setStatus(int s) { status = s; }\n}\n```",
+      "back": "No. The getter and setter expose the field just as surely as making it public, so implementation details leak into the interface, and they are shallow one-line methods that add clutter. Better to offer meaningful operations like `cancel()` and avoid exposing the field.",
+      "keyIdeaId": "aposd-2e.19.k10",
+      "tags": [
+        "information-hiding",
+        "deep-modules",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c21",
+      "type": "basic",
+      "front": "What is the strongest argument for getters and setters, and why isn't it a reason to add them everywhere?",
+      "back": "They let you later add work such as validation, notifying listeners or updating related values without changing the interface. But it's better still not to expose the variable at all; treating the pattern as always good led to its overuse in Java.",
+      "keyIdeaId": "aposd-2e.19.k10",
+      "tags": [
+        "information-hiding",
+        "design-patterns"
+      ]
+    },
+    {
+      "id": "aposd-2e.19.c22",
+      "type": "basic",
+      "front": "A colleague proposes adopting a new development methodology. What question should you ask first?",
+      "back": "Does it really reduce complexity in large systems? Many proposals sound good but make complexity worse when you look closely.",
+      "keyIdeaId": "aposd-2e.19.k11",
+      "tags": [
+        "complexity",
+        "design-principles"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.19.q1",
+      "type": "mcq",
+      "question": "Which use of inheritance gives the most leverage against complexity?",
+      "options": [
+        "A parent class with protected fields that every subclass updates directly",
+        "A storage interface implemented separately by local-disk, cloud object store and in-memory classes",
+        "A deep hierarchy where each level overrides a few parent methods",
+        "A base class with default implementations for every method"
+      ],
+      "answer": "A storage interface implemented separately by local-disk, cloud object store and in-memory classes",
+      "explanation": "Interface inheritance reuses one interface for many purposes, and many implementations make it deeper. The other options rely on implementation inheritance or shared state, which create dependencies between classes."
+    },
+    {
+      "id": "aposd-2e.19.q2",
+      "type": "short",
+      "question": "Both agile and this book recommend incremental development. Explain how they differ on what an increment should be.",
+      "answer": "Agile tends to make each increment a feature and to postpone generality. The book says increments should be abstractions: you may ignore an abstraction until a feature needs it, but then you design it cleanly and somewhat generally all at once.",
+      "explanation": "Feature-by-feature increments encourage tactical programming, where complexity accumulates quickly. Abstraction-sized increments keep the investment mindset."
+    },
+    {
+      "id": "aposd-2e.19.q3",
+      "type": "mcq",
+      "question": "Where does the book say writing the test before the code makes sense?",
+      "options": [
+        "When designing a new class",
+        "When fixing a bug",
+        "When refactoring an existing module",
+        "Never: tests should always follow the code"
+      ],
+      "answer": "When fixing a bug",
+      "explanation": "A test that fails before the fix and passes after shows that it really triggers the bug. For new classes, test-first pushes attention toward features instead of design."
+    },
+    {
+      "id": "aposd-2e.19.q4",
+      "type": "short",
+      "question": "A team avoids restructuring a module even though everyone agrees its design is poor. What might be missing, and why does it matter for design?",
+      "answer": "A good unit test suite. Without one, structural changes are risky because bugs won't show up until deployment, so developers keep changes minimal and the design never improves.",
+      "explanation": "Tests matter to design because they make refactoring safe, which is what lets a design be corrected over time."
+    },
+    {
+      "id": "aposd-2e.19.q5",
+      "type": "mcq",
+      "question": "Why are getters and setters a weak form of encapsulation?",
+      "options": [
+        "They are slower than direct field access",
+        "They expose implementation state through shallow methods that clutter the interface",
+        "They can't enforce constraints on values",
+        "They prevent subclasses from overriding behaviour"
+      ],
+      "answer": "They expose implementation state through shallow methods that clutter the interface",
+      "explanation": "Wrapping a field in accessor methods still makes it part of the interface. The better aim is to not expose instance variables at all."
+    }
+  ],
+  "applyPrompts": [
+    "Find a class hierarchy in your codebase that shares code through a parent class. Could the shared behaviour live in a helper class instead? What dependencies would that remove?",
+    "Think of a practice your team adopted because it was popular (a pattern, a process, a testing style). Has it reduced complexity, or added it?",
+    "Look at a class with many getters and setters. What higher-level operations do callers actually need, and could those replace the accessors?"
+  ]
+}

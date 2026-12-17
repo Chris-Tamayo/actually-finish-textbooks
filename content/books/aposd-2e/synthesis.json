@@ -1,0 +1,161 @@
+{
+  "bookId": "aposd-2e",
+  "items": [
+    {
+      "id": "aposd-2e.s1",
+      "afterChapter": "03",
+      "chapterIds": [
+        "01",
+        "02",
+        "03"
+      ],
+      "prompt": "A teammate argues that shipping features fast matters more than design, and that cleanup can wait. Using the first three chapters, explain what complexity is, how it builds up, and what kind of investment you'd propose instead.",
+      "keyPoints": [
+        "Complexity is whatever makes a system hard to understand or change, felt by developers rather than measured by size.",
+        "It shows up as change amplification, cognitive load and unknown unknowns, and comes from dependencies and obscurity.",
+        "It accumulates through many small shortcuts, so no single tactical change looks harmful.",
+        "Strategic programming spends a modest, steady share of effort on good design, which pays back as faster work later.",
+        "Design is continuous in incremental development, so the investment never stops."
+      ]
+    },
+    {
+      "id": "aposd-2e.s2",
+      "afterChapter": "06",
+      "chapterIds": [
+        "04",
+        "05",
+        "06"
+      ],
+      "prompt": "You're designing a module that wraps a key-value storage service for the rest of your codebase. Using chapters 4 to 6, describe how you'd shape its interface and what you'd keep inside it.",
+      "keyPoints": [
+        "Aim for a deep module: a small, simple interface over substantial functionality.",
+        "Hide design decisions (formats, retries, caching) so other modules don't depend on them; watch for information leakage.",
+        "Structure around knowledge, not the order operations happen in, to avoid temporal decomposition.",
+        "Make the common case easy with sensible defaults, and don't make every caller learn rare options.",
+        "Prefer a somewhat general-purpose interface that serves today's needs without baking in one caller's specifics."
+      ]
+    },
+    {
+      "id": "aposd-2e.s3",
+      "afterChapter": "09",
+      "chapterIds": [
+        "07",
+        "08",
+        "09"
+      ],
+      "prompt": "A service has five layers, several of which mostly forward calls, a config file with dozens of tuning knobs, and some very long methods. Using chapters 7 to 9, how would you decide what to merge, split or push down?",
+      "keyPoints": [
+        "Each layer should offer a different abstraction; pass-through methods and variables signal layers that add little.",
+        "Pull complexity downward: a module should absorb hard decisions rather than export them as parameters.",
+        "Only expose a setting when callers can choose better than the module can.",
+        "Combine code that shares information, simplifies the interface or removes duplication; separate general-purpose from special-purpose code.",
+        "Split a method only when the parts can be understood independently; length alone isn't the reason."
+      ]
+    },
+    {
+      "id": "aposd-2e.s4",
+      "afterChapter": "11",
+      "chapterIds": [
+        "10",
+        "11"
+      ],
+      "prompt": "An API you own returns or throws errors that most callers either ignore or work around. Using chapters 10 and 11, propose alternative designs and how you would choose between them.",
+      "keyPoints": [
+        "Aim to reduce the number of places that must handle exceptions.",
+        "Try to define errors out of existence by changing semantics so the case is normal behaviour.",
+        "Mask errors at a low level or aggregate them in one high-level handler where that fits.",
+        "Crash for rare, unrecoverable errors, unless recovery is the system's job; never hide errors callers truly need.",
+        "Sketch at least two radically different designs and compare them before committing."
+      ]
+    },
+    {
+      "id": "aposd-2e.s5",
+      "afterChapter": "15",
+      "chapterIds": [
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "prompt": "Your team says good code is self-documenting and comments just rot. Using chapters 12 to 15, make the case for a commenting practice and show what good interface comments and names look like.",
+      "keyPoints": [
+        "Code can't express abstractions, rationale or usage rules, so comments carry information the code can't.",
+        "Comments should describe what isn't obvious from the code, at a different level of detail: more precise or more abstract.",
+        "Interface comments describe what a caller needs; implementation comments explain what and why, not how.",
+        "Names should be precise and consistent and create a clear picture; a hard-to-name thing hints at a design problem.",
+        "Writing comments first turns them into a design tool and exposes shallow or muddled interfaces early."
+      ]
+    },
+    {
+      "id": "aposd-2e.s6",
+      "afterChapter": "18",
+      "chapterIds": [
+        "16",
+        "17",
+        "18"
+      ],
+      "prompt": "You're joining a large, older codebase and have a bug fix and a small feature to make. Using chapters 16 to 18, explain how you'd change it without making it worse.",
+      "keyPoints": [
+        "Stay strategic: leave the design as if it had been built with your change in mind, not with the smallest possible patch.",
+        "Keep comments next to the code they describe, avoid duplicating them, and check diffs so documentation stays accurate.",
+        "Follow existing conventions; consistency gives readers leverage and changing a convention needs a strong reason.",
+        "Aim for obvious code, where readers' first guesses are right; avoid event-driven or generic structures that hide behaviour without explanation.",
+        "Code that breaks expectations must say so where a reader would otherwise guess wrong."
+      ]
+    },
+    {
+      "id": "aposd-2e.s7",
+      "afterChapter": "22",
+      "chapterIds": [
+        "19",
+        "20",
+        "21",
+        "22"
+      ],
+      "prompt": "Your team wants to adopt test-driven development, design patterns everywhere, and a performance-first rewrite. Using chapters 19 to 22, evaluate each through the lens of complexity.",
+      "keyPoints": [
+        "Judge each trend by whether it reduces complexity, not by popularity.",
+        "Agile and TDD help when increments are abstractions, but can encourage tactical, feature-by-feature design.",
+        "Patterns and getters/setters help where they fit and hurt when forced.",
+        "Performance work starts with measurement; design around the critical path, and simple code is often also fast.",
+        "Decide what matters, minimize it, and emphasize it; good design is about telling the important from the unimportant."
+      ]
+    },
+    {
+      "id": "aposd-2e.s8",
+      "afterChapter": "22",
+      "chapterIds": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22"
+      ],
+      "prompt": "Explain the book's whole philosophy to a new engineer in a few minutes: what problem it addresses, its main techniques, and how you'd recognize that a design is going wrong.",
+      "keyPoints": [
+        "Complexity is the central problem, and it accumulates from dependencies and obscurity.",
+        "Strategic programming invests continuously in design rather than chasing working code.",
+        "Deep modules with simple interfaces and good information hiding encapsulate complexity.",
+        "Pull complexity down, define errors out of existence, and design it twice.",
+        "Comments and names capture what code can't, and red flags show when a design needs another look."
+      ]
+    }
+  ]
+}

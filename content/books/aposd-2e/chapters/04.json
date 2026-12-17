@@ -1,0 +1,367 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "preview": "Modular design lets a developer face only a small slice of a system's complexity at a time, but only if the modules are shaped well. This chapter introduces the vocabulary the rest of the book builds on: interfaces, implementations and abstractions. It then proposes a single test for whether a module earns its keep, and argues that much popular advice about keeping classes small pushes in exactly the wrong direction.",
+  "summary": "Modular design splits a system into relatively independent modules (classes, methods, subsystems, services) so developers can work on one without knowing the others. Full independence is impossible, since modules call each other, so the goal is to minimize dependencies between them. Each module has an interface, everything another developer must know to use it, and an implementation that keeps the interface's promises. You should only need to understand your own module's implementation plus the interfaces of what it uses.\n\nAn interface has a formal part, such as signatures the language can check, and an informal part, such as behaviour and ordering constraints, which only comments can describe and which is usually larger. An interface is an abstraction: a simplified view that leaves out unimportant details. Abstractions fail in two ways: including details that don't matter adds cognitive load, and omitting ones that do creates a false abstraction that looks simple but isn't. A file system can hide block allocation but must expose when data is flushed to storage.\n\nThe best modules are deep: lots of functionality behind a simple interface. Depth is cost against benefit, since the interface is the complexity a module imposes on everyone else. Unix file I/O hides an enormous implementation behind a handful of calls, and a garbage collector has no interface at all. Shallow modules, whose interfaces are nearly as complex as what they do, are a red flag; a one-line wrapper method can make things worse.\n\nThe common advice to keep classes and methods small leads to classitis: many shallow classes whose interfaces add up to more system complexity. Java's stream classes, which needed several objects just to get buffered reading, show the cost. Interfaces should make the common case simple, as Unix does by defaulting to sequential access.",
+  "preReadingQuestions": [
+    "If a module's implementation can change without anyone else noticing, what does that tell you about its interface?",
+    "Can an interface be too simple? What would go wrong?",
+    "Why might a class with a large implementation be better than several small ones?",
+    "What makes a short, tidy method actually harmful to a codebase?",
+    "If most users of a library need the same option, should they have to ask for it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.04.k1",
+      "text": "Modules can never be fully independent, so modular design aims to keep the dependencies between them as few as possible."
+    },
+    {
+      "id": "aposd-2e.04.k2",
+      "text": "Splitting each module into an interface and an implementation means a developer only needs to understand their own module's implementation and the interfaces of the modules it uses."
+    },
+    {
+      "id": "aposd-2e.04.k3",
+      "text": "A module is any unit of code with an interface and an implementation, from a single method up to a subsystem or service, and the same design principles apply at every level."
+    },
+    {
+      "id": "aposd-2e.04.k4",
+      "text": "An interface includes informal elements, such as behaviour and usage constraints, that only comments can capture, and these are usually larger than the formal signatures."
+    },
+    {
+      "id": "aposd-2e.04.k5",
+      "text": "An abstraction is a simplified view that omits unimportant details, and it goes wrong either by including details that don't matter or by omitting ones that do."
+    },
+    {
+      "id": "aposd-2e.04.k6",
+      "text": "A false abstraction looks simple because it hides details that users actually need, which creates obscurity."
+    },
+    {
+      "id": "aposd-2e.04.k7",
+      "text": "The best modules are deep: a module's interface is its cost to the rest of the system and its functionality is its benefit, so deep modules hide a lot behind a simple interface."
+    },
+    {
+      "id": "aposd-2e.04.k8",
+      "text": "A simple interface lets a module's implementation change radically without affecting any other module."
+    },
+    {
+      "id": "aposd-2e.04.k9",
+      "text": "A shallow module, whose interface is nearly as complex as its functionality, is a red flag because learning its interface costs about as much as it saves."
+    },
+    {
+      "id": "aposd-2e.04.k10",
+      "text": "Classitis, the belief that more and smaller classes are better, produces many shallow classes whose interfaces add up to more system complexity and boilerplate."
+    },
+    {
+      "id": "aposd-2e.04.k11",
+      "text": "Interfaces should make the common case simple: what nearly everyone needs should be the default, and rarely used options should stay out of the way."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Module",
+      "definition": "Any unit of code with an interface and an implementation, such as a class, method, subsystem or service."
+    },
+    {
+      "term": "Interface",
+      "definition": "Everything a developer working in another module must know in order to use a given module."
+    },
+    {
+      "term": "Implementation",
+      "definition": "The code inside a module that carries out the promises made by its interface."
+    },
+    {
+      "term": "Formal vs informal interface",
+      "definition": "The formal interface is what code declares and the language can check, such as signatures; the informal interface is behaviour and constraints that only documentation can describe."
+    },
+    {
+      "term": "Abstraction",
+      "definition": "A simplified view of an entity that omits unimportant details."
+    },
+    {
+      "term": "False abstraction",
+      "definition": "An abstraction that appears simple because it omits details its users actually need to know."
+    },
+    {
+      "term": "Deep module",
+      "definition": "A module that provides a lot of functionality through a simple interface."
+    },
+    {
+      "term": "Shallow module",
+      "definition": "A module whose interface costs nearly as much to learn as the work it does for you."
+    },
+    {
+      "term": "Classitis",
+      "definition": "The belief that splitting code into ever more classes is always good, which leaves many small, shallow ones."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.04.c1",
+      "type": "basic",
+      "front": "In an ideal modular system, modules would be fully independent. Why can't that happen, and what's the realistic goal?",
+      "back": "Modules have to call each other, so they must know something about each other, and changes in one can force changes in another. The goal is to minimize those dependencies.",
+      "keyIdeaId": "aposd-2e.04.k1",
+      "tags": ["modular-design"]
+    },
+    {
+      "id": "aposd-2e.04.c2",
+      "type": "code",
+      "front": "What dependency does this class create that its method signatures don't show?\n```python\nclass Report:\n    def load(self, path): ...\n    def render(self):\n        # uses self.rows, set by load()\n        return \"\\n\".join(self.rows)\n```",
+      "back": "An ordering dependency: `render` only works after `load` has been called. That constraint is part of the interface even though no signature expresses it, so callers must learn it from documentation (or a crash).",
+      "keyIdeaId": "aposd-2e.04.k1",
+      "tags": ["modular-design", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c3",
+      "type": "basic",
+      "front": "What is a module's interface?",
+      "back": "Everything a developer working in another module must know in order to use it. It usually describes what the module does, not how.",
+      "keyIdeaId": "aposd-2e.04.k2",
+      "tags": ["interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c4",
+      "type": "basic",
+      "front": "What is a module's implementation?",
+      "back": "The code that does what the module's interface says it will.",
+      "keyIdeaId": "aposd-2e.04.k2",
+      "tags": ["interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c5",
+      "type": "cloze",
+      "front": "When working in one module, you need to understand its interface and implementation, plus only the {{c1::interfaces}} of the other modules it uses.",
+      "back": "You shouldn't need to know how other modules are implemented. A balanced-tree module, for example, hides its rebalancing logic behind simple insert, remove and lookup operations.",
+      "keyIdeaId": "aposd-2e.04.k2",
+      "tags": ["modular-design", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c6",
+      "type": "basic",
+      "front": "Does the advice about modules apply to a single function, or only to classes and services?",
+      "back": "It applies at every level. Anything with an interface and an implementation is a module: a method, a class, a subsystem, a service reached over HTTP. The same design principles apply.",
+      "keyIdeaId": "aposd-2e.04.k3",
+      "tags": ["modular-design", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c7",
+      "type": "basic",
+      "front": "Formal vs informal interface: what's the difference?",
+      "back": "The formal interface is what the code declares and the language can check, such as signatures, types and public fields. The informal interface is behaviour and usage rules (what the method does, which calls must come first) that only comments can describe.",
+      "keyIdeaId": "aposd-2e.04.k4",
+      "tags": ["interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c8",
+      "type": "basic",
+      "front": "How do you decide whether a fact about a module belongs to its interface?",
+      "back": "If a developer needs to know it to use the module, it is part of the interface, whether or not the code declares it. For most interfaces, these informal parts are larger and more complex than the signatures.",
+      "keyIdeaId": "aposd-2e.04.k4",
+      "tags": ["interfaces", "comments"]
+    },
+    {
+      "id": "aposd-2e.04.c9",
+      "type": "basic",
+      "front": "How does a clearly specified interface help with unknown unknowns?",
+      "back": "It states exactly what you need to know to use the module, so there's no hidden information you have to discover by reading code or causing bugs.",
+      "keyIdeaId": "aposd-2e.04.k4",
+      "tags": ["interfaces", "complexity"]
+    },
+    {
+      "id": "aposd-2e.04.c10",
+      "type": "basic",
+      "front": "What is an abstraction?",
+      "back": "A simplified view of an entity that omits unimportant details. In modular design, each module's interface is its abstraction.",
+      "keyIdeaId": "aposd-2e.04.k5",
+      "tags": ["abstraction", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c11",
+      "type": "basic",
+      "front": "An interface exposes configuration knobs for internal details no caller ever needs to change. Which way has the abstraction gone wrong, and what's the cost?",
+      "back": "It includes details that aren't important, making the abstraction more complicated than necessary and raising cognitive load for everyone who uses it.",
+      "keyIdeaId": "aposd-2e.04.k5",
+      "tags": ["abstraction", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c12",
+      "type": "basic",
+      "front": "What is a false abstraction?",
+      "back": "An abstraction that looks simple because it leaves out details users actually need. It creates obscurity: developers relying on the interface can't use the module correctly.",
+      "keyIdeaId": "aposd-2e.04.k6",
+      "tags": ["abstraction", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c13",
+      "type": "basic",
+      "front": "A file system can hide how it picks disk blocks for a file. Which implementation detail must it expose, and to whom does it matter?",
+      "back": "When cached writes are actually flushed to storage. Applications such as databases need that to guarantee data survives a crash, so the flushing rules belong in the interface even though block allocation doesn't.",
+      "keyIdeaId": "aposd-2e.04.k6",
+      "tags": ["abstraction", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c14",
+      "type": "cloze",
+      "front": "A good abstraction comes from knowing which details matter to users, then choosing a design in which {{c1::as few details as possible matter}}.",
+      "back": "Omit as many details as possible, but only those that really don't matter to users.",
+      "keyIdeaId": "aposd-2e.04.k5",
+      "tags": ["abstraction", "design-principles"]
+    },
+    {
+      "id": "aposd-2e.04.c15",
+      "type": "basic",
+      "front": "What is a deep module?",
+      "back": "A module that provides a lot of functionality behind a simple interface, so only a small part of its internal complexity is visible to users.",
+      "keyIdeaId": "aposd-2e.04.k7",
+      "tags": ["deep-modules", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c16",
+      "type": "cloze",
+      "front": "Module depth is a cost-benefit judgement: a module's functionality is its benefit, and its {{c1::interface}} is its cost to the rest of the system.",
+      "back": "So more or bigger interfaces aren't automatically better. The best modules give the most functionality for the least interface.",
+      "keyIdeaId": "aposd-2e.04.k7",
+      "tags": ["deep-modules", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c17",
+      "type": "basic",
+      "front": "A file I/O API offers just open, read, write, seek and close. Why is that a model deep module?",
+      "back": "Those few simple calls hide a huge implementation: on-disk layout, directory lookup, permissions, caching, scheduling and support for many device types. Behind that same small set of calls, the implementation has been rewritten many times without callers noticing.",
+      "keyIdeaId": "aposd-2e.04.k7",
+      "tags": ["deep-modules", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c18",
+      "type": "basic",
+      "front": "How can adding a garbage collector make a language's interface smaller?",
+      "back": "It has no interface of its own and removes the need for one to free memory. Its implementation is complex, but programmers never see it, so it's about as deep as a module gets.",
+      "keyIdeaId": "aposd-2e.04.k7",
+      "tags": ["deep-modules"]
+    },
+    {
+      "id": "aposd-2e.04.c19",
+      "type": "basic",
+      "front": "Besides imposing less complexity on callers, what does a module with a much simpler interface than implementation let you do?",
+      "back": "Change many aspects of the implementation without affecting any other module, since no change that leaves the interface alone can ripple outward.",
+      "keyIdeaId": "aposd-2e.04.k8",
+      "tags": ["deep-modules", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c20",
+      "type": "basic",
+      "front": "What is a shallow module?",
+      "back": "One whose interface costs nearly as much to learn as the work it does, so it hides very little. A simple linked-list class is a typical, sometimes unavoidable, example.",
+      "keyIdeaId": "aposd-2e.04.k9",
+      "tags": ["deep-modules", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c21",
+      "type": "code",
+      "front": "A reviewer flags this method. Which red flag is it, and why does it make things worse rather than better?\n```java\nprivate void markUnset(String key) {\n    settings.put(key, null);\n}\n```",
+      "back": "Shallow module. Its interface reveals everything it does, callers likely still need to know about `settings`, its documentation would be longer than its body, and calling it takes more typing than the code it wraps. It adds an interface to learn with no compensating benefit. (The book's example comes from a student project.)",
+      "keyIdeaId": "aposd-2e.04.k9",
+      "tags": ["deep-modules", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.04.c22",
+      "type": "basic",
+      "front": "What is classitis?",
+      "back": "The belief that more classes are always better, so each class gets as little behaviour as possible and new behaviour means new classes.",
+      "keyIdeaId": "aposd-2e.04.k10",
+      "tags": ["deep-modules", "term"]
+    },
+    {
+      "id": "aposd-2e.04.c23",
+      "type": "basic",
+      "front": "A style guide says any method over a dozen lines must be split up. What does this book say that tends to produce?",
+      "back": "Lots of shallow methods and classes. Each is simple on its own, but every one adds an interface, and together they create more system-level complexity plus a lot of boilerplate.",
+      "keyIdeaId": "aposd-2e.04.k10",
+      "tags": ["deep-modules", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.04.c24",
+      "type": "code",
+      "front": "Callers of this library must write the following to read records from a file efficiently. What's wrong with the design?\n```python\nraw = RawFile(path)\nbuffered = BufferedReader(raw)\nreader = RecordReader(buffered)\nfor rec in reader:\n    process(rec)\n```",
+      "back": "Classitis: three objects for one job, two of them never used again. Worse, buffering is opt-in even though nearly every caller wants it, so forgetting the middle line silently makes I/O slow. (The book's example is Java's FileInputStream, BufferedInputStream and ObjectInputStream.)",
+      "keyIdeaId": "aposd-2e.04.k10",
+      "tags": ["deep-modules", "api-design"]
+    },
+    {
+      "id": "aposd-2e.04.c25",
+      "type": "compare",
+      "front": "Not every caller wants buffered file I/O. Make buffering a separate opt-in wrapper, or build it in by default with a way to turn it off?",
+      "back": "Build it in by default. Almost every user wants it, so the common case should be simple. Put the way to disable it somewhere separate (another constructor, a method) so most developers never need to know it exists.",
+      "keyIdeaId": "aposd-2e.04.k11",
+      "tags": ["api-design", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.04.c26",
+      "type": "cloze",
+      "front": "When most callers use only a few of an interface's many features, its {{c1::effective complexity}} is roughly the complexity of those few.",
+      "back": "Unix I/O makes sequential access the default, and someone who never needs random access never has to learn about seek.",
+      "keyIdeaId": "aposd-2e.04.k11",
+      "tags": ["api-design", "interfaces", "complexity"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.04.q1",
+      "type": "mcq",
+      "question": "Which of these is part of a method's informal interface?",
+      "options": [
+        "The types of its parameters",
+        "Its return type",
+        "The rule that it must not be called before init()",
+        "Its name"
+      ],
+      "answer": "The rule that it must not be called before init()",
+      "explanation": "Ordering constraints can't be checked by the language; only documentation can describe them. Yet callers must know them, so they're part of the interface."
+    },
+    {
+      "id": "aposd-2e.04.q2",
+      "type": "short",
+      "question": "Two teams propose a key-value cache. One exposes get, put and delete; the other also exposes eviction-policy hooks, a resize call and segment counts. When is the first one a false abstraction rather than a better one?",
+      "answer": "When callers actually need some of the hidden information to use it correctly, for example if entries can disappear at any time and callers must know eviction behaviour to avoid relying on stale assumptions. If they don't need it, the smaller interface is simply deeper.",
+      "explanation": "Simplicity alone doesn't make an abstraction good. Omitting a detail is right only if the detail truly doesn't matter to users; otherwise the abstraction creates obscurity."
+    },
+    {
+      "id": "aposd-2e.04.q3",
+      "type": "mcq",
+      "question": "By the book's measure, which module is deepest?",
+      "options": [
+        "A wrapper class that renames each method of a library it calls",
+        "A linked-list class with insert, remove and iterate methods",
+        "A garbage collector with no public API",
+        "A configuration class with a getter and setter per field"
+      ],
+      "answer": "A garbage collector with no public API",
+      "explanation": "Depth is functionality relative to interface. A garbage collector hides a complex implementation and even removes an interface (manual freeing). The others expose about as much as they do."
+    },
+    {
+      "id": "aposd-2e.04.q4",
+      "type": "short",
+      "question": "A teammate argues that splitting a 200-line class into eight 25-line classes must reduce complexity because each class is simpler. Respond using this chapter.",
+      "answer": "Each class may be simpler, but each now has an interface others must learn, and the interfaces add up. Small classes tend to be shallow, so the overall system can get more complex, with extra boilerplate. What matters is depth: functionality relative to interface.",
+      "explanation": "This is classitis. The goal isn't small modules but deep ones; total system complexity, not per-class size, is what counts."
+    },
+    {
+      "id": "aposd-2e.04.q5",
+      "type": "mcq",
+      "question": "What is the main benefit of a simple interface in front of a large implementation, beyond being easy to call?",
+      "options": [
+        "The implementation can change without affecting other modules",
+        "The module needs no documentation",
+        "The module will run faster",
+        "Other modules can access its internals more easily"
+      ],
+      "answer": "The implementation can change without affecting other modules",
+      "explanation": "Any change that leaves the interface alone is invisible to other modules, and a small interface leaves most of the module free to change."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class you wrote recently. Compare the size of its interface (including its informal rules) with what it actually does. Is it deep or shallow?",
+    "Find a library or internal API where callers always pass the same options or wire up the same helper objects. What would making the common case the default look like?",
+    "Does your team have a rule about maximum method or class length? Has it produced shallow pieces that would be simpler merged back together?"
+  ]
+}

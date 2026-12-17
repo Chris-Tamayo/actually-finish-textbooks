@@ -1,0 +1,455 @@
+{
+  "chapterId": "13",
+  "weight": "core",
+  "preview": "Most comments people complain about say nothing the code doesn't already say. This chapter gives one guiding rule for what a comment is for and works through what it means in practice, from a single field declaration up to a class's public description and decisions that span several modules. The recurring theme is that useful comments work at a different level of detail from the code, and that writing them well depends on separating what users need from how the code works.",
+  "summary": "Code can't hold everything its author knew, so comments should describe what isn't obvious from the code: whether a range's ends are included, why code exists, rules such as calling one method before another, and above all abstractions. A user should grasp a module from its declarations and their comments alone.\n\nStart with conventions, following a documentation tool's where one exists, so comments are consistent and actually written. Interface comments and data structure member comments matter most: every class, class variable and method should have one. Implementation comments are often unneeded; cross-module comments are rare but important.\n\nThe commonest failure is a comment that repeats the code, often by restating the name's words. Useful comments sit at a different level of detail. Lower-level ones add precision, especially for variables: units, inclusive or exclusive bounds, what null means, who frees a resource, invariants. Describe what a variable represents, not how it's manipulated. Higher-level ones add intuition: a short statement of intent that explains the details and lets readers judge correctness. They're harder because they demand abstraction.\n\nInterface comments define abstractions and must stay separate from implementation comments; if an interface comment has to explain the implementation, the module is shallow. A class comment describes the abstraction, what an instance is and its limits. A method comment gives behaviour as callers see it, then precise arguments, return value, side effects, exceptions and preconditions. Implementation comments say what blocks and loops do and why tricky code exists, not how. Cross-module decisions need a discoverable home: a central declaration where changes start, or a shared design-notes file referenced from code. Obviousness is the first-time reader's call.",
+  "preReadingQuestions": [
+    "How can you tell, quickly, whether a comment you just wrote is worth keeping?",
+    "Why might a comment be more useful when it is less detailed than the code beneath it?",
+    "What does it tell you about a class if you can't describe how to use it without explaining how it works?",
+    "Where do you document a design decision that is spread across five files, none of which is in charge?",
+    "When a reviewer says your code isn't obvious, who is right?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.13.k1",
+      "text": "Comments should describe things that aren't obvious from the code, such as precise meanings, why code exists and rules the code follows."
+    },
+    {
+      "id": "aposd-2e.13.k2",
+      "text": "Developers should be able to understand a module's abstraction from its visible declarations and their comments, without reading any implementation code."
+    },
+    {
+      "id": "aposd-2e.13.k3",
+      "text": "Commenting conventions make comments consistent and ensure they get written; interface and data structure member comments matter most, so every class, class variable and method should have one."
+    },
+    {
+      "id": "aposd-2e.13.k4",
+      "text": "A comment that repeats the code, such as one per line or one that restates the name's words, adds nothing; it is a red flag."
+    },
+    {
+      "id": "aposd-2e.13.k5",
+      "text": "Good comments work at a different level of detail from the code: lower-level comments add precision and higher-level comments add intuition."
+    },
+    {
+      "id": "aposd-2e.13.k6",
+      "text": "Precision matters most for variable declarations, whose names and types leave out units, boundary rules, null meaning, ownership and invariants; vagueness is the most common failure."
+    },
+    {
+      "id": "aposd-2e.13.k7",
+      "text": "A variable's comment should describe what the variable represents, not how other code manipulates it."
+    },
+    {
+      "id": "aposd-2e.13.k8",
+      "text": "A higher-level comment states the code's intent as a simple framework, which lets readers explain its details and judge whether it is correct, but it takes abstraction to write."
+    },
+    {
+      "id": "aposd-2e.13.k9",
+      "text": "Interface comments must be separate from implementation comments; interface documentation that describes implementation details is a red flag, and needing it suggests a shallow module."
+    },
+    {
+      "id": "aposd-2e.13.k10",
+      "text": "A class interface comment describes the abstraction and its limits, while a method interface comment pairs a high-level behaviour summary with precise arguments, results, side effects, exceptions and preconditions."
+    },
+    {
+      "id": "aposd-2e.13.k11",
+      "text": "Implementation comments should explain what blocks of code do and why tricky code is needed, not how it works; short methods usually need none."
+    },
+    {
+      "id": "aposd-2e.13.k12",
+      "text": "Design decisions that span modules cause many bugs and need documentation in a place developers will naturally find, such as a central declaration or a shared design-notes file referenced from the code."
+    },
+    {
+      "id": "aposd-2e.13.k13",
+      "text": "Whether something is obvious is decided by a first-time reader, not the author, so a reviewer's confusion should be fixed rather than argued with."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Interface comment",
+      "definition": "A comment immediately before the declaration of a class, data structure, function or method that describes what users need to know to use it."
+    },
+    {
+      "term": "Implementation comment",
+      "definition": "A comment inside a method or function that helps readers understand what its code does internally and why."
+    },
+    {
+      "term": "Cross-module comment",
+      "definition": "A comment that documents a dependency or design decision spanning more than one module."
+    },
+    {
+      "term": "Side effect",
+      "definition": "Any consequence of a method that affects the system's future behaviour but isn't part of its result, such as updating internal state or writing a file."
+    },
+    {
+      "term": "Precondition",
+      "definition": "A condition that must hold before a method is called, such as a list being sorted before a binary search."
+    },
+    {
+      "term": "Invariant",
+      "definition": "A property that is always true of a variable or data structure, such as a list never being empty."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.13.c1",
+      "type": "basic",
+      "front": "What is the guiding principle for deciding what a comment should say?",
+      "back": "Describe things that aren't obvious from the code: precise details (is the end of a range included?), why the code exists or was written this way, and rules it follows, such as calling one method before another. Readers could sometimes infer these, but only slowly and with mistakes.",
+      "keyIdeaId": "aposd-2e.13.k1",
+      "tags": ["comments", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.13.c2",
+      "type": "basic",
+      "front": "How much code should someone need to read to understand the abstraction a module provides?",
+      "back": "None beyond its externally visible declarations. Code is too detailed to show the abstraction clearly, so the declarations have to be supplemented with comments; that's the only way to make this possible.",
+      "keyIdeaId": "aposd-2e.13.k2",
+      "tags": ["comments", "abstraction", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c3",
+      "type": "basic",
+      "front": "Why decide on commenting conventions before you start writing comments?",
+      "back": "Conventions make comments consistent and so easier to read, and they make sure comments actually get written: without a clear idea of what to comment and how, it's easy to write none. Follow a doc tool's conventions (Javadoc, Doxygen, godoc) where one exists.",
+      "keyIdeaId": "aposd-2e.13.k3",
+      "tags": ["comments", "consistency"]
+    },
+    {
+      "id": "aposd-2e.13.c4",
+      "type": "basic",
+      "front": "What is an interface comment?",
+      "back": "A comment just before the declaration of a class, data structure, function or method, describing what someone needs to know to use it. For a class that's the overall abstraction; for a method, its behaviour, arguments, result and requirements.",
+      "keyIdeaId": "aposd-2e.13.k3",
+      "tags": ["comments", "interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c5",
+      "type": "basic",
+      "front": "What is an implementation comment?",
+      "back": "A comment inside a method or function that helps readers understand what its code does internally and why. Many methods don't need any.",
+      "keyIdeaId": "aposd-2e.13.k3",
+      "tags": ["comments", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c6",
+      "type": "basic",
+      "front": "What is a cross-module comment?",
+      "back": "A comment documenting a dependency or design decision that crosses module boundaries. They are the rarest kind of comment and awkward to place, but important when needed.",
+      "keyIdeaId": "aposd-2e.13.k3",
+      "tags": ["comments", "modular-design", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c7",
+      "type": "basic",
+      "front": "Which kinds of comments matter most, and how many of them should you write?",
+      "back": "Interface comments and comments on data structure members. Every class, every class variable and every method should have one. A few declarations (some getters and setters) need nothing more, but commenting everything is easier than debating each case.",
+      "keyIdeaId": "aposd-2e.13.k3",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c8",
+      "type": "code",
+      "front": "What's wrong with these comments?\n```python\n# Increment the retry count\nretries += 1\n# If retries is more than the max, raise\nif retries > MAX_RETRIES:\n    raise TooManyRetries()\n```",
+      "back": "Red flag: Comment Repeats Code. Each comment restates its line at the same level of detail. Test: could someone who'd never seen the code write it just from the adjacent line? Here yes, so it adds nothing. Useful would be why there's a limit, or what callers do after the exception.",
+      "keyIdeaId": "aposd-2e.13.k4",
+      "tags": ["comments", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.13.c9",
+      "type": "code",
+      "front": "What's wrong with this comment, and what might a better one cover?\n```java\n/** The timeout for the connection. */\nprivate int connectionTimeout;\n```",
+      "back": "It just rearranges the words of the name, so it adds nothing. A useful comment answers what the name can't: the units, what zero or a negative value means, and which part of connecting the limit covers.",
+      "keyIdeaId": "aposd-2e.13.k4",
+      "tags": ["comments", "red-flags", "naming"]
+    },
+    {
+      "id": "aposd-2e.13.c10",
+      "type": "cloze",
+      "front": "A first step towards a useful comment is to describe the entity using {{c1::different words from those in its name}}, so the comment adds meaning instead of repeating it.",
+      "back": "Explain the term itself (what \"padding\" or \"normalized\" means here) rather than reusing it.",
+      "keyIdeaId": "aposd-2e.13.k4",
+      "tags": ["comments", "naming"]
+    },
+    {
+      "id": "aposd-2e.13.c11",
+      "type": "compare",
+      "front": "Lower-level vs higher-level comments: what does each add to the code?",
+      "back": "Lower-level comments add precision, pinning down exactly what the code means (units, bounds). Higher-level comments add intuition: the reasoning or a simpler way to think about the code. A comment at the same level as the code usually just repeats it.",
+      "keyIdeaId": "aposd-2e.13.k5",
+      "tags": ["comments", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.13.c12",
+      "type": "cloze",
+      "front": "Comments at the {{c1::same level of detail}} as the code, like one comment describing each line, are likely to repeat the code.",
+      "back": "Useful comments are either more precise or more abstract than the code they accompany.",
+      "keyIdeaId": "aposd-2e.13.k5",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c13",
+      "type": "code",
+      "front": "This comment gives a caller nothing. Which two facts about the result does a caller most need?\n```c\n// Returns the next chunk.\nChunk *reader_next(Reader *r);\n```",
+      "back": "Who is responsible for freeing the returned chunk, and what a NULL return means (end of input? an error?). Names and types rarely capture ownership or the meaning of null, so a precise comment has to.",
+      "keyIdeaId": "aposd-2e.13.k6",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c14",
+      "type": "code",
+      "front": "What's missing from this field comment?\n```java\n// Map of user ids and sessions\nprivate Map<Long, List<Session>> sessions;\n```",
+      "back": "It's too vague. It should say which is the key and what the list holds (all sessions, or only active ones, in what order?), whether a list can be empty, and what it means when a user has no entry.",
+      "keyIdeaId": "aposd-2e.13.k6",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c15",
+      "type": "cloze",
+      "front": "A property that always holds for a variable, such as \"this queue always has at least one entry\", is an {{c1::invariant}}, and it belongs in the variable's comment.",
+      "back": "Readers could sometimes deduce it from every use of the variable, but that's slow and error-prone; the declaration comment should save them the trouble.",
+      "keyIdeaId": "aposd-2e.13.k6",
+      "tags": ["comments", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c16",
+      "type": "basic",
+      "front": "\"Comments describe what isn't obvious from the code.\" For a declaration's comment, which code does \"the code\" mean?",
+      "back": "The code right next to the comment, i.e. the declaration itself, not all the code in the application. That a detail can be worked out from every place the variable is used doesn't make it obvious.",
+      "keyIdeaId": "aposd-2e.13.k6",
+      "tags": ["comments", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.13.c17",
+      "type": "code",
+      "front": "How would you rewrite this comment?\n```java\n// Set to true in onWrite(). Cleared by compact() once the\n// writer thread finishes. Checked by the reader thread.\nprivate volatile boolean dirty;\n```",
+      "back": "It describes how code manipulates the variable instead of what it means. Say what it represents: \"True means data has been written since the last compaction finished; shared by the writer and reader threads.\" Readers can then infer where it must be set and cleared.",
+      "keyIdeaId": "aposd-2e.13.k7",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c18",
+      "type": "cloze",
+      "front": "When documenting a variable, think {{c1::nouns, not verbs}}: focus on what it represents rather than how it is changed.",
+      "back": "A comment that mirrors the code structure is longer, less useful and goes stale when the code changes.",
+      "keyIdeaId": "aposd-2e.13.k7",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c19",
+      "type": "code",
+      "front": "How would you improve this comment?\n```python\n# If a batch has the same region, is OPEN and has\n# fewer than MAX items, then use that batch.\nfor b in batches:\n    if (b.region == region and b.state == OPEN\n            and len(b.items) < MAX):\n        target = b\n        break\n```",
+      "back": "It repeats the tests but never says the purpose. Better: \"Reuse an unsent batch bound for the same region if it still has room.\" From that, readers can explain each test, and they can check whether the code does everything that goal needs.",
+      "keyIdeaId": "aposd-2e.13.k8",
+      "tags": ["comments", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.13.c20",
+      "type": "basic",
+      "front": "What questions help you write a good higher-level comment?",
+      "back": "What is this code trying to do? What's the simplest statement that explains everything in it? What's the most important thing about it? This is harder than adding detail because it means stepping back from the details, which is the essence of abstraction.",
+      "keyIdeaId": "aposd-2e.13.k8",
+      "tags": ["comments", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.13.c21",
+      "type": "basic",
+      "front": "Some comments explain how execution got to a piece of code rather than what it does. When is that especially useful?",
+      "back": "When code runs only in unusual situations. Saying why it's executed (for example, after a partial failure) helps readers understand it, and for a method, describing when it's typically called is valuable.",
+      "keyIdeaId": "aposd-2e.13.k8",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c22",
+      "type": "basic",
+      "front": "You find you can't write a method's interface comment without explaining how it works inside. What does that suggest?",
+      "back": "The method (or its class) is probably shallow: its interface isn't hiding much. Interface and implementation comments should be different, so writing comments is itself a clue to design quality.",
+      "keyIdeaId": "aposd-2e.13.k9",
+      "tags": ["comments", "deep-modules", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.13.c23",
+      "type": "code",
+      "front": "What red flag does this interface comment show, and where should the details go?\n```java\n/**\n * Returns the next record. Internally walks the segment\n * list and calls refill() on the prefetch ring when it is\n * half empty, evicting pages via RingCache's LRU policy.\n */\nRecord next();\n```",
+      "back": "Implementation Documentation Contaminates Interface: callers don't need the prefetch and eviction details. Move them into the method body as implementation comments. The interface comment should instead say what callers need, such as what's returned at the end and whether the call can block.",
+      "keyIdeaId": "aposd-2e.13.k9",
+      "tags": ["comments", "interfaces", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.13.c24",
+      "type": "compare",
+      "front": "A client class runs range queries against a distributed store. Which belongs in its interface comment: how keys are compared (as strings or numbers), or the format of the messages it sends to servers?",
+      "back": "How keys are compared, because users need it to know which objects a range will return. The message format is an implementation detail. Likewise, crash recovery that's invisible to callers needn't be mentioned, while concurrency tricks that affect performance may deserve a high-level note.",
+      "keyIdeaId": "aposd-2e.13.k9",
+      "tags": ["comments", "interfaces", "information-hiding"]
+    },
+    {
+      "id": "aposd-2e.13.c25",
+      "type": "basic",
+      "front": "What should a class's interface comment cover?",
+      "back": "The overall abstraction it provides, what each instance represents, and its limitations (for example, that it isn't safe for concurrent use). No implementation details, and not the specifics of each method. A short example of how methods fit together can help for deep classes with non-obvious usage.",
+      "keyIdeaId": "aposd-2e.13.k10",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c26",
+      "type": "basic",
+      "front": "How should a method's interface comment combine higher-level and lower-level information?",
+      "back": "It opens with a sentence or two on the method's behaviour as callers perceive it (the abstraction), then gives precise detail: each argument and the return value, with constraints and dependencies between arguments, plus side effects, exceptions and preconditions.",
+      "keyIdeaId": "aposd-2e.13.k10",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c27",
+      "type": "basic",
+      "front": "What is a side effect, and why must it appear in a method's interface comment?",
+      "back": "Any consequence of calling the method that affects the system's future behaviour but isn't part of its result, such as storing a value for later calls or writing a file. Callers can't see it in the signature, so they'd otherwise be surprised by it.",
+      "keyIdeaId": "aposd-2e.13.k10",
+      "tags": ["comments", "interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c28",
+      "type": "basic",
+      "front": "What is a precondition, and how should you treat them in an interface?",
+      "back": "Something that must be true before a method is called, like a list being sorted before a binary search, or another method having been called first. Keep them to a minimum, and document every one that remains.",
+      "keyIdeaId": "aposd-2e.13.k10",
+      "tags": ["comments", "interfaces", "term"]
+    },
+    {
+      "id": "aposd-2e.13.c29",
+      "type": "code",
+      "front": "What does a caller still need to know about this function?\n```python\ndef read_block(f, n):\n    \"\"\"Reads a block from the file.\"\"\"\n```",
+      "back": "What `n` means (bytes? a maximum or exact?), what comes back at end of file or on a short read, whether the file position advances (a side effect), and what exceptions it can raise. The comment should let callers use it without reading the body.",
+      "keyIdeaId": "aposd-2e.13.k10",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.13.c30",
+      "type": "basic",
+      "front": "What are implementation comments for, and where in a long method do they pay off?",
+      "back": "Saying what the code is doing and why, not how; once readers know what a block is for, the how is usually easy. Put a short comment before each major block and before long or complex loops (describing one iteration). Short methods usually need none.",
+      "keyIdeaId": "aposd-2e.13.k11",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c31",
+      "type": "code",
+      "front": "You add this line to stop crashes caused by a driver that rejects empty writes. What should its comment say?\n```go\nif len(buf) == 0 {\n    buf = append(buf, 0)\n}\n```",
+      "back": "Why the code is needed, since nobody could guess it: it works around a driver that fails on zero-length writes. If there's a good bug report, refer to its issue id instead of repeating every detail.",
+      "keyIdeaId": "aposd-2e.13.k11",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.13.c32",
+      "type": "basic",
+      "front": "Why do design decisions that span several modules need careful documentation, and what is the hardest part?",
+      "back": "They are often complex and subtle and cause many bugs, for example a protocol shared by sender and receiver in different places. The hard part is putting the documentation where developers will naturally find it.",
+      "keyIdeaId": "aposd-2e.13.k12",
+      "tags": ["comments", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.13.c33",
+      "type": "basic",
+      "front": "Adding a new error code to your system requires edits in six other files. Where should that checklist be documented?",
+      "back": "In the declaration everyone has to edit anyway: the error-code enum, next to where new values are added. Developers can't miss it there. (RAMCloud does this in its Status enum.)",
+      "keyIdeaId": "aposd-2e.13.k12",
+      "tags": ["comments", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.13.c34",
+      "type": "compare",
+      "front": "A cross-module mechanism has no natural central place. Duplicate its explanation in each module, or keep one write-up in a shared design-notes file that the code points to?",
+      "back": "The design-notes file, usually: there's one copy, and short \"see X in designNotes\" comments make it findable. Duplicates are awkward and hard to keep in sync. The cost is that the notes sit far from the code, so they can drift as the system changes.",
+      "keyIdeaId": "aposd-2e.13.k12",
+      "tags": ["comments", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.13.c35",
+      "type": "basic",
+      "front": "In code review, someone says a piece of your code isn't obvious. You think it is. What should you do?",
+      "back": "Don't argue: if a reader finds it unclear, it's unclear, because obviousness is judged by someone seeing the code for the first time. Find out what confused them and fix it with a better comment or better code.",
+      "keyIdeaId": "aposd-2e.13.k13",
+      "tags": ["comments", "obviousness", "code-review"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.13.q1",
+      "type": "mcq",
+      "question": "Which comment on `int cacheSize;` adds the most value?",
+      "options": [
+        "// The size of the cache",
+        "// Cache size, set in the constructor",
+        "// Maximum number of entries kept before the oldest is evicted; must be at least 1",
+        "// Size"
+      ],
+      "answer": "// Maximum number of entries kept before the oldest is evicted; must be at least 1",
+      "explanation": "It gives the units (entries, not bytes), what the limit means and an invariant. The others restate the name or describe how the variable is manipulated."
+    },
+    {
+      "id": "aposd-2e.13.q2",
+      "type": "mcq",
+      "question": "You're documenting a client class that runs range queries against a distributed store and recovers automatically from server crashes. Which belongs in its interface comment?",
+      "options": [
+        "The format of the requests it sends to index servers",
+        "How keys are compared when deciding what falls in the range",
+        "The data structure servers use to store indexes",
+        "How it recovers when a server crashes"
+      ],
+      "answer": "How keys are compared when deciding what falls in the range",
+      "explanation": "Users need the comparison rule to predict which objects a query returns. Message formats and server data structures are hidden implementation, and crash recovery that callers never see doesn't belong in the interface."
+    },
+    {
+      "id": "aposd-2e.13.q3",
+      "type": "short",
+      "question": "Why is it a warning sign if a method's interface comment can't be written without describing its implementation?",
+      "answer": "It means the interface isn't hiding the implementation: callers have to understand the internals to use the method, so the module is shallow. A deep module's interface comment describes a simple abstraction that differs from how it's implemented.",
+      "explanation": "Interface and implementation comments should be different. Trouble keeping them apart is an early clue to a design problem, which a later chapter turns into a design technique."
+    },
+    {
+      "id": "aposd-2e.13.q4",
+      "type": "short",
+      "question": "How does a one-line statement of intent above a tricky block of code help a reader more than a comment that explains each condition?",
+      "answer": "It gives a framework that explains why each condition is there, so the reader can work out the details themselves. It also lets them check correctness: does the code do everything that goal requires? A condition-by-condition comment only repeats the code.",
+      "explanation": "Higher-level comments add intuition at a different level of detail from the code; same-level comments add nothing."
+    },
+    {
+      "id": "aposd-2e.13.q5",
+      "type": "mcq",
+      "question": "A method contains an odd-looking line added to work around a bug. Where does the explanation belong?",
+      "options": [
+        "In the method's interface comment",
+        "In an implementation comment next to the line, referring to the bug report",
+        "Only in the commit message",
+        "Nowhere: well-written code explains itself"
+      ],
+      "answer": "In an implementation comment next to the line, referring to the bug report",
+      "explanation": "Why tricky code exists is exactly what implementation comments are for. Callers don't need it, so it doesn't go in the interface, and a commit message is easy to miss when reading the code."
+    },
+    {
+      "id": "aposd-2e.13.q6",
+      "type": "short",
+      "question": "What are the trade-offs of documenting a cross-module mechanism in a central design-notes file rather than in the code?",
+      "answer": "There's a single copy, so nothing is duplicated, and short comments in each related place point to it, so developers can find it. But it isn't next to the code that depends on it, so it's easier to forget to update as the system evolves.",
+      "explanation": "Duplicating the explanation in every module is hard to keep consistent, and putting it in just one of the modules means others won't find it."
+    },
+    {
+      "id": "aposd-2e.13.q7",
+      "type": "mcq",
+      "question": "A field's comment lists the three methods that set, clear and check it. What is the best fix?",
+      "options": [
+        "Add the line numbers where each method touches it",
+        "Describe what the field's value means, so readers can infer how it must be used",
+        "Delete the comment, since the code shows the same thing",
+        "Move the comment into each of the three methods"
+      ],
+      "answer": "Describe what the field's value means, so readers can infer how it must be used",
+      "explanation": "Variable comments should describe what the variable represents, not how it's manipulated. That's shorter, more useful and more stable than mirroring the code."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class you work with often and read only its declarations and comments. Could you use it correctly without opening the implementation? What's missing?",
+    "Find a design decision in your system that spans several modules. Where is it documented today, and would a new developer touching one of those modules find it?",
+    "Take one long method you know well and write a single-sentence comment for each major block. Did writing them reveal anything about how the method is structured?"
+  ]
+}

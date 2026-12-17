@@ -1,0 +1,343 @@
+{
+  "chapterId": "05",
+  "weight": "core",
+  "preview": "If deep modules are the goal, the next question is how to get them. This chapter introduces the main technique, deciding what knowledge each module keeps to itself, along with its opposite, where the same knowledge quietly ends up spread across several places. It works through a realistic example of a small web-server library, showing which choices helped and which ones leaked, and closes with where hiding stops being a virtue.",
+  "summary": "Information hiding means each module keeps a few design decisions, such as a data structure, a protocol or an assumption, inside its implementation and out of its interface. That simplifies the interface, lowering cognitive load, and keeps changes to that decision inside one module. Hiding more lets you simplify the interface further, so the module gets deeper. Declaring fields private is not the same thing: getters and setters can expose them just as much. Partial hiding also helps, such as features only a few callers use, reached through separate methods.\n\nInformation leakage is the opposite: one design decision reflected in several modules, so changing it means changing all of them. Anything in an interface is leaked by definition, but back-door leakage, such as a reader and a writer class that both know a file format, is worse because nothing shows it. The fix is to merge the classes or pull the knowledge into one class with a simple interface. A common cause is temporal decomposition: structuring code by the order operations happen, which spreads knowledge used at several stages across several classes. Organize by knowledge, not by time.\n\nA student HTTP server project illustrates these. Separate classes for reading and parsing a request leaked the request format, since reading needs parsing; one larger class was deeper. Hiding URL encoding and where parameters came from was good; returning the internal parameter map exposed the representation. Making callers supply the response's protocol version was a missing default. Defaults make the common case simple and are partial hiding; classes should do the right thing unasked. Overexposure, forcing users of common features to learn rare ones, is a red flag.\n\nHiding also applies within a class. But only hide what no one outside needs: if callers must tune a parameter, expose it.",
+  "preReadingQuestions": [
+    "If every field in a class is private, is its information hidden?",
+    "Two classes share no methods or types, yet changing one always breaks the other. How can that be?",
+    "Why might organizing code into \"read, then process, then write\" stages be a mistake?",
+    "When does making a class bigger make a design better?",
+    "When is hiding a detail from callers the wrong thing to do?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.05.k1",
+      "text": "Information hiding means each module encapsulates a few design decisions in its implementation so they don't appear in its interface or affect other modules."
+    },
+    {
+      "id": "aposd-2e.05.k2",
+      "text": "Information hiding reduces complexity twice over: it simplifies the module's interface, and it confines changes to a hidden decision to that one module."
+    },
+    {
+      "id": "aposd-2e.05.k3",
+      "text": "Declaring variables private is not information hiding: getters and setters can expose their nature and use just as much as making them public."
+    },
+    {
+      "id": "aposd-2e.05.k4",
+      "text": "Partial information hiding is still valuable: knowledge only a few callers need, kept out of the common path, creates fewer dependencies."
+    },
+    {
+      "id": "aposd-2e.05.k5",
+      "text": "Information leakage, one design decision reflected in several modules, is a key red flag, and back-door leakage that no interface reveals is the worst kind."
+    },
+    {
+      "id": "aposd-2e.05.k6",
+      "text": "To fix leakage, reorganize so the knowledge affects one class: merge closely tied classes, or extract the knowledge into a new class, but only if that class can have a simple interface."
+    },
+    {
+      "id": "aposd-2e.05.k7",
+      "text": "Temporal decomposition, structuring code by the order operations run, causes leakage because the same knowledge is usually needed at several stages; design around knowledge, not order."
+    },
+    {
+      "id": "aposd-2e.05.k8",
+      "text": "Making a class a bit bigger often improves information hiding, either to gather everything for one capability or to raise the level of its interface."
+    },
+    {
+      "id": "aposd-2e.05.k9",
+      "text": "Returning an internal data structure exposes the module's representation, so a later change to it breaks every caller."
+    },
+    {
+      "id": "aposd-2e.05.k10",
+      "text": "Good defaults make the common case simple and are a form of partial information hiding: a class should behave sensibly without being told to."
+    },
+    {
+      "id": "aposd-2e.05.k11",
+      "text": "Overexposure, where using a common feature forces you to learn about rare ones, is a red flag because it adds cognitive load for most users."
+    },
+    {
+      "id": "aposd-2e.05.k12",
+      "text": "Information hiding applies inside a class too: private methods should each encapsulate something, and each instance variable should be used in as few places as possible."
+    },
+    {
+      "id": "aposd-2e.05.k13",
+      "text": "Only hide information that isn't needed outside the module; if callers need something, such as a performance setting they must tune, it must be exposed."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Information hiding",
+      "definition": "Designing a module so that knowledge of certain design decisions lives only in its implementation and not in its interface."
+    },
+    {
+      "term": "Information leakage",
+      "definition": "When a single design decision is reflected in several modules, so changing it requires changing all of them."
+    },
+    {
+      "term": "Back-door leakage",
+      "definition": "Information leakage that doesn't show up in any interface, such as two classes independently depending on the same file format."
+    },
+    {
+      "term": "Temporal decomposition",
+      "definition": "Structuring code to match the time order in which operations happen, so each stage gets its own method or class."
+    },
+    {
+      "term": "Overexposure",
+      "definition": "A red flag where using a common feature means learning about rarely used ones."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.05.c1",
+      "type": "basic",
+      "front": "What is information hiding?",
+      "back": "Each module encapsulates a few pieces of knowledge, representing design decisions, in its implementation, so they don't appear in its interface and other modules can't depend on them. (The idea comes from a classic paper by David Parnas.)",
+      "keyIdeaId": "aposd-2e.05.k1",
+      "tags": ["information-hiding", "term"]
+    },
+    {
+      "id": "aposd-2e.05.c2",
+      "type": "cloze",
+      "front": "Hidden information isn't only data structures and algorithms; it can be a low-level detail like a page size, or a higher-level {{c1::assumption}}, such as that most files are small.",
+      "back": "Anything a module decides on that others shouldn't need to know is a candidate for hiding.",
+      "keyIdeaId": "aposd-2e.05.k1",
+      "tags": ["information-hiding"]
+    },
+    {
+      "id": "aposd-2e.05.c3",
+      "type": "basic",
+      "front": "A new congestion-control scheme is added to a TCP implementation. If information hiding is working, what has to change in the applications that use TCP?",
+      "back": "Nothing. The protocol details are hidden in the TCP module, so no outside code depends on them and the change stays in one place. That is one of the two ways hiding reduces complexity; the other is a simpler interface.",
+      "keyIdeaId": "aposd-2e.05.k2",
+      "tags": ["information-hiding", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.05.c4",
+      "type": "basic",
+      "front": "When designing a new module, why should you actively ask what information it can hide?",
+      "back": "The more it hides, the simpler its interface can be, which makes the module deeper and lowers the cognitive load on its users.",
+      "keyIdeaId": "aposd-2e.05.k2",
+      "tags": ["information-hiding", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.05.c5",
+      "type": "code",
+      "front": "Every field here is private. Is the information hidden?\n```java\nclass Order {\n    private List<Item> items;\n    public List<Item> getItems() { return items; }\n    public void setItems(List<Item> it) { items = it; }\n}\n```",
+      "back": "No. The getter and setter expose the field's type and how it's used just as much as a public field would. Private declarations help hiding, but hiding is about whether callers depend on the design decision, not about access modifiers.",
+      "keyIdeaId": "aposd-2e.05.k3",
+      "tags": ["information-hiding", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.05.c6",
+      "type": "basic",
+      "front": "A feature only a few callers need is reached through separate methods that ordinary callers never see. Is that worth anything if the information isn't fully hidden?",
+      "back": "Yes: it is mostly hidden. It creates dependencies only for the few callers who use it, far fewer than information visible to everyone.",
+      "keyIdeaId": "aposd-2e.05.k4",
+      "tags": ["information-hiding", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.05.c7",
+      "type": "basic",
+      "front": "What is information leakage?",
+      "back": "When one design decision is reflected in several modules. That creates a dependency: changing the decision means changing every module involved. Anything in an interface is leaked by definition.",
+      "keyIdeaId": "aposd-2e.05.k5",
+      "tags": ["information-hiding", "term"]
+    },
+    {
+      "id": "aposd-2e.05.c8",
+      "type": "basic",
+      "front": "A `ConfigReader` and a `ConfigWriter` share no types or methods, but both know the exact config file layout. Which red flag is this, and why is it especially bad?",
+      "back": "Information leakage, of the back-door kind. Changing the format means changing both classes, and because nothing in either interface reveals the shared knowledge, nobody can see the dependency. That makes it worse than leakage through an interface.",
+      "keyIdeaId": "aposd-2e.05.k5",
+      "tags": ["information-hiding", "red-flags", "term"]
+    },
+    {
+      "id": "aposd-2e.05.c9",
+      "type": "basic",
+      "front": "You find two classes leaking the same piece of knowledge. What question should you ask, and what are the two usual fixes?",
+      "back": "How can I reorganize so this knowledge affects only one class? Merge them if they're small and closely tied to it, or pull the knowledge out into a new class that encapsulates just that.",
+      "keyIdeaId": "aposd-2e.05.k6",
+      "tags": ["information-hiding", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.05.c10",
+      "type": "basic",
+      "front": "You extract leaked knowledge into a new class, but its interface ends up exposing most of that knowledge. Have you fixed the leak?",
+      "back": "Not really. You've just swapped back-door leakage for leakage through an interface. Extracting a class only helps if it can offer a simple interface that abstracts away the details.",
+      "keyIdeaId": "aposd-2e.05.k6",
+      "tags": ["information-hiding", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.05.c11",
+      "type": "basic",
+      "front": "What is temporal decomposition?",
+      "back": "Structuring a system to follow the order in which operations happen, so each stage (read, then modify, then write) gets its own method or class.",
+      "keyIdeaId": "aposd-2e.05.k7",
+      "tags": ["information-hiding", "term"]
+    },
+    {
+      "id": "aposd-2e.05.c12",
+      "type": "code",
+      "front": "An app is split into these classes. Which red flag is it, and how would you restructure it?\n```python\nclass CsvLoader:    # parses the file format\n    def load(self, path): ...\nclass Transformer:\n    def apply(self, rows): ...\nclass CsvSaver:     # also encodes the file format\n    def save(self, rows, path): ...\n```",
+      "back": "Temporal decomposition, which leaks the file format into both the loader and the saver. Put reading and writing the format in one class used during both phases, so the format is known in one place.",
+      "keyIdeaId": "aposd-2e.05.k7",
+      "tags": ["information-hiding", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.05.c13",
+      "type": "cloze",
+      "front": "Draw module boundaries around {{c1::the knowledge each task needs}} rather than around when each task runs.",
+      "back": "Order still matters and will show up somewhere, but it should only shape the module structure if the stages genuinely use different information.",
+      "keyIdeaId": "aposd-2e.05.k7",
+      "tags": ["information-hiding", "modular-design", "design-principles"]
+    },
+    {
+      "id": "aposd-2e.05.c14",
+      "type": "basic",
+      "front": "One class reads an HTTP request off the socket into a string, and another parses that string. Why does this split leak information?",
+      "back": "You can't read a request without parsing much of it, since the headers say how long the body is. So both classes need to understand the request format and parsing code gets duplicated; callers also have to call two methods in the right order. One class that reads and parses is deeper. (From students' HTTP server projects in the author's course.)",
+      "keyIdeaId": "aposd-2e.05.k7",
+      "tags": ["information-hiding", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.05.c15",
+      "type": "basic",
+      "front": "What are two reasons making a class slightly larger can improve information hiding?",
+      "back": "It can gather all the code for one capability into one place, and it can raise the level of the interface, such as one method for a whole computation instead of one per step. Both make the class deeper, though one class for the whole app is taking it too far.",
+      "keyIdeaId": "aposd-2e.05.k8",
+      "tags": ["information-hiding", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.05.c16",
+      "type": "code",
+      "front": "What's wrong with this accessor on a parsed-request class?\n```java\npublic Map<String, String> getAllParams() {\n    return this.params;\n}\n```",
+      "back": "It's shallow and exposes the internal representation, so changing how parameters are stored breaks every caller. Callers also need a second lookup step and must know not to modify the map, since that changes the request's internal state.",
+      "keyIdeaId": "aposd-2e.05.k9",
+      "tags": ["information-hiding", "api-design", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.05.c17",
+      "type": "compare",
+      "front": "`getAllParams()` returning the internal map vs `getParam(name)` and `getIntParam(name)`: which hides more, and why?",
+      "back": "The per-name methods. They hide how parameters are stored, so the representation can change freely, and the typed version also hides string-to-number conversion from callers.",
+      "keyIdeaId": "aposd-2e.05.k9",
+      "tags": ["information-hiding", "api-design"]
+    },
+    {
+      "id": "aposd-2e.05.c18",
+      "type": "basic",
+      "front": "An HTTP library decodes URL-encoded values and merges parameters from the URL and the body before handing them over. Why is that good design?",
+      "back": "Server code doesn't care where a parameter came from or how it was encoded, so hiding both gives it a simpler API and keeps that knowledge in the HTTP module.",
+      "keyIdeaId": "aposd-2e.05.k2",
+      "tags": ["information-hiding", "api-design"]
+    },
+    {
+      "id": "aposd-2e.05.c19",
+      "type": "basic",
+      "front": "An HTTP response API makes callers pass the protocol version explicitly, even though they already pass the request it answers. What should it do instead, and why?",
+      "back": "Default the version from the request. Callers are unlikely to know the right value, and making them supply it leaks protocol knowledge into their code. A send time header is another value that should be defaulted.",
+      "keyIdeaId": "aposd-2e.05.k10",
+      "tags": ["information-hiding", "api-design"]
+    },
+    {
+      "id": "aposd-2e.05.c20",
+      "type": "cloze",
+      "front": "Defaults are a form of {{c1::partial information hiding}}: in the normal case callers don't even know the defaulted item exists.",
+      "back": "Only the rare caller who needs to override it has to learn about it, through a separate method.",
+      "keyIdeaId": "aposd-2e.05.k10",
+      "tags": ["information-hiding", "api-design"]
+    },
+    {
+      "id": "aposd-2e.05.c21",
+      "type": "basic",
+      "front": "What does it mean for a class to \"do the right thing\" without being asked?",
+      "back": "Behaviour almost everyone wants happens automatically, with no call or flag needed, like buffering in file I/O. Ideally users benefit from such features without ever having to learn about them.",
+      "keyIdeaId": "aposd-2e.05.k10",
+      "tags": ["api-design"]
+    },
+    {
+      "id": "aposd-2e.05.c22",
+      "type": "basic",
+      "front": "To send a simple email with a library, you must first understand its retry policy, connection pool and message-signing options. Which red flag is this?",
+      "back": "Overexposure: the API for a common feature forces you to learn about rarely used ones, adding cognitive load for everyone who doesn't need them.",
+      "keyIdeaId": "aposd-2e.05.k11",
+      "tags": ["api-design", "red-flags", "term"]
+    },
+    {
+      "id": "aposd-2e.05.c23",
+      "type": "basic",
+      "front": "How does information hiding apply inside a single class?",
+      "back": "Design private methods so each one encapsulates some information or capability from the rest of the class, and use each instance variable in as few places as possible to cut internal dependencies.",
+      "keyIdeaId": "aposd-2e.05.k12",
+      "tags": ["information-hiding"]
+    },
+    {
+      "id": "aposd-2e.05.c24",
+      "type": "basic",
+      "front": "A module's performance depends on settings that differ from one use to another. Should you hide them to keep the interface simple?",
+      "back": "No: callers need them to tune the module, so they must be exposed. Only hide what isn't needed outside. Better still, if the module can adjust the settings automatically, nothing needs to be exposed.",
+      "keyIdeaId": "aposd-2e.05.k13",
+      "tags": ["information-hiding", "taking-it-too-far", "performance"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.05.q1",
+      "type": "mcq",
+      "question": "Which situation is back-door information leakage?",
+      "options": [
+        "A method's parameter list includes a buffer size",
+        "An importer and an exporter class each hard-code the same binary record layout",
+        "A class returns its internal list from a getter",
+        "A library requires callers to pass a protocol version"
+      ],
+      "answer": "An importer and an exporter class each hard-code the same binary record layout",
+      "explanation": "The shared knowledge appears in neither interface, so the dependency is invisible. The other options leak through the interface, which is bad but at least visible."
+    },
+    {
+      "id": "aposd-2e.05.q2",
+      "type": "short",
+      "question": "Why does temporal decomposition so often lead to information leakage?",
+      "answer": "Most design decisions are used at several points over a program's run, for example a file format is needed both when reading and when writing. Giving each stage its own class spreads that knowledge across several classes.",
+      "explanation": "Order is easy to think about while coding, so it's a tempting structure, but modules should be organized around knowledge instead."
+    },
+    {
+      "id": "aposd-2e.05.q3",
+      "type": "mcq",
+      "question": "A class has only private fields, each with a public getter and setter. What does this book say about its information hiding?",
+      "options": [
+        "It is fully hidden because the fields are private",
+        "It is about as exposed as if the fields were public",
+        "It is partially hidden, which is the ideal",
+        "It is overexposure"
+      ],
+      "answer": "It is about as exposed as if the fields were public",
+      "explanation": "Getters and setters reveal the fields' nature and how they're used, so callers depend on them just as much. Access modifiers aren't the same as information hiding."
+    },
+    {
+      "id": "aposd-2e.05.q4",
+      "type": "short",
+      "question": "A teammate objects that merging the HTTP request reader and parser into one class makes the class bigger, which must be worse. Explain why the merge was an improvement.",
+      "answer": "Size isn't the goal; depth is. Merging the request reader and parser gathered everything about the request format into one class and replaced two order-dependent calls with one, so the combined class was deeper and hid more.",
+      "explanation": "Making a class a bit bigger often improves information hiding, though there is a limit (one class for the whole app is too far)."
+    },
+    {
+      "id": "aposd-2e.05.q5",
+      "type": "mcq",
+      "question": "When is it wrong to hide a piece of information inside a module?",
+      "options": [
+        "When it's a data structure detail",
+        "When it would make the interface simpler",
+        "When code outside the module needs it to work correctly or well",
+        "When the module is small"
+      ],
+      "answer": "When code outside the module needs it to work correctly or well",
+      "explanation": "Hiding only makes sense for information not needed outside. Minimize what's needed outside, for instance by self-tuning, but expose what genuinely is needed."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a file format, wire protocol or schema in your system. How many modules know its details? Could that knowledge live in one place?",
+    "Look for a pipeline in your code structured as stage-by-stage classes. Does the same knowledge show up in more than one stage?",
+    "Find an API you maintain where callers always pass the same value. What would it take to make that the default?"
+  ]
+}

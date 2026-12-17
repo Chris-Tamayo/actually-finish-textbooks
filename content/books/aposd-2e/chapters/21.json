@@ -1,0 +1,265 @@
+{
+  "chapterId": "21",
+  "weight": "supporting",
+  "preview": "Many of the book's earlier ideas share a single root: telling what is important apart from what isn't, then letting that drive the design. This short chapter makes the idea explicit. It asks how to work out what matters, how to keep the list short, how a design can signal importance, and what goes wrong when you misjudge it either way.",
+  "summary": "Good design separates what matters from what doesn't. Structure the system around the important things and make them prominent; keep everything else hidden and out of the way. Earlier ideas are instances of this: an interface shows what matters to users and hides the rest, a good name packs the most important facts about a variable into a few words, and a performance-critical module is organized around its critical path.\n\nImportance is sometimes imposed from outside, but usually the designer has to decide. Look for leverage: a solution that solves many problems at once, or a fact, such as an invariant, that explains behaviour in many situations. Considering several options makes the important ones easier to spot. When you can't tell, commit to a hypothesis, build on it, and afterwards ask why it turned out right or wrong; that's how judgment improves.\n\nAim to make as little matter as possible: fewer required parameters, sensible defaults, configuration computed rather than chosen, and for what does matter, as few places where it matters as possible.\n\nEmphasize what matters through prominence (names, interface docs, parameters of common methods), repetition, and centrality, letting it shape the structure around it. The reverse holds too: whatever is prominent, repeated or structural is effectively important, so de-emphasize the rest.\n\nThere are two mistakes: treating too much as important, which clutters interfaces and produces shallow classes, and missing something important, which hides needed information or forces developers to rebuild missing functionality. The same focus helps in technical writing and in life. The ability to tell important from unimportant is what we call good taste.",
+  "preReadingQuestions": [
+    "What do good interfaces, good names and fast critical paths have in common?",
+    "How can you tell which parts of a problem matter most when you have little experience?",
+    "What goes wrong when a design treats too many things as important?",
+    "Can a design make something important just by where it puts it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.21.k1",
+      "text": "Good design separates what matters from what doesn't: structure the system around the important things and hide the rest."
+    },
+    {
+      "id": "aposd-2e.21.k2",
+      "text": "To decide what matters, look for leverage: a solution that solves many problems, or a piece of knowledge, such as an invariant, that explains many behaviours."
+    },
+    {
+      "id": "aposd-2e.21.k3",
+      "text": "Considering several options makes it easier to see which ones matter most."
+    },
+    {
+      "id": "aposd-2e.21.k4",
+      "text": "When it isn't clear what matters, commit to a hypothesis, build on it, and afterwards study why it was right or wrong to improve your judgment."
+    },
+    {
+      "id": "aposd-2e.21.k5",
+      "text": "Make as little matter as possible, and for things that do matter, keep them mattering in as few places as possible."
+    },
+    {
+      "id": "aposd-2e.21.k6",
+      "text": "Emphasize what matters through prominence, repetition and centrality, and de-emphasize everything else."
+    },
+    {
+      "id": "aposd-2e.21.k7",
+      "text": "Treating too many things as important clutters designs and produces shallow classes, while missing something important hides needed information and creates unknown unknowns."
+    },
+    {
+      "id": "aposd-2e.21.k8",
+      "text": "Good taste is telling the important from the unimportant, and it is central to being a good designer."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Leverage",
+      "definition": "A property of a solution or piece of knowledge that lets it solve or explain many other problems at once."
+    },
+    {
+      "term": "Good taste",
+      "definition": "The ability to tell what is important from what isn't."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.21.c1",
+      "type": "basic",
+      "front": "How do module interfaces apply the principle of separating what matters from what doesn't?",
+      "back": "The interface exposes what matters to the module's users, and everything else stays hidden in the implementation, where it is less visible.",
+      "keyIdeaId": "aposd-2e.21.k1",
+      "tags": [
+        "abstraction",
+        "interfaces",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c2",
+      "type": "basic",
+      "front": "How does choosing a variable name reflect the idea of deciding what matters?",
+      "back": "You pick the few words that carry the most information about the variable, which are the aspects of it that matter most, and leave the rest out.",
+      "keyIdeaId": "aposd-2e.21.k1",
+      "tags": [
+        "naming",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c3",
+      "type": "basic",
+      "front": "When deciding what matters in a design, what should you look for?",
+      "back": "Leverage: a solution to one problem that also solves many others, or one piece of knowledge that makes many other things easy to understand.",
+      "keyIdeaId": "aposd-2e.21.k2",
+      "tags": [
+        "design-principles",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c4",
+      "type": "compare",
+      "front": "A text class could offer a general delete-range method or a specific backspace method. Which has more leverage, and why?",
+      "back": "The delete-range method. It solves many problems, of which backspace is just one; to the text class, all that matters is that text needs removing, not which key the user pressed.",
+      "keyIdeaId": "aposd-2e.21.k2",
+      "tags": [
+        "general-purpose",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c5",
+      "type": "cloze",
+      "front": "An {{c1::invariant}} is a leverage point: once you know it, you can predict how a variable or structure behaves in many different situations.",
+      "back": "It's an example of knowledge with leverage: one fact explains a lot of behaviour.",
+      "keyIdeaId": "aposd-2e.21.k2",
+      "tags": [
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c6",
+      "type": "basic",
+      "front": "Why does listing several candidate words before naming a variable help?",
+      "back": "With options side by side it's easier to see which few convey the most information. It's the design-it-twice principle applied to naming.",
+      "keyIdeaId": "aposd-2e.21.k3",
+      "tags": [
+        "naming",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c7",
+      "type": "basic",
+      "front": "You're early in your career and can't tell which part of a design matters most. What should you do?",
+      "back": "Make a hypothesis about what matters, commit to it, and build on it. Afterwards, whether it was right or wrong, look for why and for clues you could use next time; that's how judgment grows.",
+      "keyIdeaId": "aposd-2e.21.k4",
+      "tags": [
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c8",
+      "type": "basic",
+      "front": "What does \"minimize what matters\" look like in practice?",
+      "back": "Ask callers for as few required parameters as possible and give defaults for the common case. For things that do matter, limit where they matter: hide information in a module, handle an exception at a low level, or compute a configuration value automatically instead of asking an administrator.",
+      "keyIdeaId": "aposd-2e.21.k5",
+      "tags": [
+        "design-principles",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c9",
+      "type": "code",
+      "front": "Which design makes less matter to callers, and why?\n```python\n# A\nconn = connect(host, port, timeout, retries, buffer_size, tls_mode)\n# B\nconn = connect(host, port)  # sensible defaults, overridable\n```",
+      "back": "B. Most callers don't care about timeouts or buffer sizes, so those don't need to matter to them. Required arguments that are irrelevant to most callers clutter the interface.",
+      "keyIdeaId": "aposd-2e.21.k5",
+      "tags": [
+        "api-design",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c10",
+      "type": "cloze",
+      "front": "A configuration parameter that the system {{c1::computes automatically from its own behaviour}} no longer matters to administrators.",
+      "back": "Exposing a knob makes it something people must understand and choose. Computing it removes it from the list of things that matter.",
+      "keyIdeaId": "aposd-2e.21.k5",
+      "tags": [
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c11",
+      "type": "basic",
+      "front": "What are three ways a design can emphasize the things that matter?",
+      "back": "Prominence (put them in names, interface docs and parameters of heavily used methods), repetition (key ideas recur), and centrality (they sit at the heart of the system and shape its structure, like an OS's device-driver interface).",
+      "keyIdeaId": "aposd-2e.21.k6",
+      "tags": [
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c12",
+      "type": "basic",
+      "front": "An idea shows up in many names and shapes the structure of a whole subsystem, but the team considers it a minor detail. What's the problem?",
+      "back": "Prominence, repetition and centrality make an idea matter, whether or not anyone intended that. Either it really is important, or the design should de-emphasize it by hiding it.",
+      "keyIdeaId": "aposd-2e.21.k6",
+      "tags": [
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c13",
+      "type": "basic",
+      "front": "What goes wrong when a design treats too many things as important?",
+      "back": "Unimportant details clutter it, adding complexity and cognitive load: methods take arguments most callers don't care about, and classes tend to come out shallow. (Java's I/O made callers choose buffering explicitly, though they almost always want it.)",
+      "keyIdeaId": "aposd-2e.21.k7",
+      "tags": [
+        "deep-modules",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c14",
+      "type": "basic",
+      "front": "What goes wrong when a design fails to recognize something as important?",
+      "back": "Important information ends up hidden, or needed functionality isn't provided so developers keep rebuilding it. That hurts productivity and creates unknown unknowns.",
+      "keyIdeaId": "aposd-2e.21.k7",
+      "tags": [
+        "complexity",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.21.c15",
+      "type": "basic",
+      "front": "What is good taste, in software design?",
+      "back": "Telling the important from the unimportant. It is a key part of being a good designer, and it applies beyond code: a document is easiest to read when built around a few key concepts.",
+      "keyIdeaId": "aposd-2e.21.k8",
+      "tags": [
+        "design-principles",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.21.q1",
+      "type": "mcq",
+      "question": "Which change best follows \"minimize what matters\"?",
+      "options": [
+        "Documenting every tuning parameter thoroughly",
+        "Computing a cache size automatically from observed load instead of requiring operators to set it",
+        "Adding a parameter so callers can choose a retry strategy",
+        "Splitting a class so each option has its own method"
+      ],
+      "answer": "Computing a cache size automatically from observed load instead of requiring operators to set it",
+      "explanation": "Once the system computes the value, it no longer matters to operators at all. Documentation helps, but the parameter still matters; extra parameters and methods add more things that matter."
+    },
+    {
+      "id": "aposd-2e.21.q2",
+      "type": "short",
+      "question": "Describe the two opposite mistakes you can make in deciding what matters, and the typical symptom of each.",
+      "answer": "Treating too much as important clutters the design, for example with arguments most callers don't need and shallow classes. Missing something important hides information people need or leaves out functionality they must keep rebuilding, creating unknown unknowns.",
+      "explanation": "Good design avoids both: emphasize the few things that matter and hide the rest."
+    },
+    {
+      "id": "aposd-2e.21.q3",
+      "type": "mcq",
+      "question": "You can't tell which of two concerns will matter more in a new system. What does the chapter suggest?",
+      "options": [
+        "Design for both equally until it becomes clear",
+        "Ask users to configure which one matters",
+        "Pick one as a hypothesis, build around it, and later analyse why it was right or wrong",
+        "Defer the decision until the system is finished"
+      ],
+      "answer": "Pick one as a hypothesis, build around it, and later analyse why it was right or wrong",
+      "explanation": "Committing to a hypothesis gets the system built, and reflecting afterwards on the outcome is how designers learn to make better calls."
+    },
+    {
+      "id": "aposd-2e.21.q4",
+      "type": "short",
+      "question": "Why is an invariant a good example of something that matters?",
+      "answer": "It has leverage: knowing one invariant lets you predict how a variable or structure behaves across many situations, so one piece of knowledge explains a lot.",
+      "explanation": "Things with leverage, whether a general solution or a widely explanatory fact, are the ones to structure a design around."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a module you own and list what matters most to its users. Does its interface put those things front and centre, and does it hide the rest?",
+    "In a system you've worked on, find a configuration option or parameter that almost nobody changes. Could it be defaulted or computed so it no longer matters?"
+  ]
+}

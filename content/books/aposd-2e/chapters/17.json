@@ -1,0 +1,221 @@
+{
+  "chapterId": "17",
+  "weight": "supporting",
+  "preview": "When similar things in a codebase are done in similar ways, knowledge learned in one place pays off everywhere else. This short chapter looks at consistency as a way to make a system more obvious and less error-prone. It covers where consistency shows up, why it is hard to keep on a growing team, practical ways to maintain it, and the point at which forcing things to look alike backfires.",
+  "summary": "A consistent system does similar things in similar ways and different things in different ways. That gives developers cognitive leverage: what they learn in one place applies wherever the same approach is used, so they work faster. It also prevents mistakes, because in an inconsistent system two situations can look alike while behaving differently, and a developer who trusts the familiar pattern gets it wrong.\n\nConsistency applies at many levels: names, coding style, interfaces with several implementations, design patterns, and invariants (properties that always hold, which cut down special cases).\n\nIt is hard to maintain as teams and projects grow, because groups don't know each other's conventions and newcomers invent conflicting ones. Several practices help. Write the main conventions down where people will see them, and document local conventions such as invariants in the code. Enforce what you can with automated checks that block commits, which works best for low-level syntactic rules; in one of Ousterhout's projects a pre-commit script rejecting Windows line endings ended a recurring problem and taught newcomers the rule. Use code review to enforce and teach conventions; picky reviewers spread them faster. Above all, when in Rome, do as the Romans do: look at how existing code does things and copy it.\n\nDon't change an established convention just because you have a better idea; consistency is usually worth more than the difference between two approaches. Change one only with significant new information and enough benefit to justify converting every old use, and then leave no trace of the old way.\n\nTaken too far, consistency backfires: forcing different things into the same name or pattern creates confusion, since the benefit depends on things that look alike really being alike.",
+  "preReadingQuestions": [
+    "How can an inconsistency cause a bug even when every piece of code is individually correct?",
+    "What kinds of conventions can a tool enforce better than a document?",
+    "You have a genuinely better idea than the team's existing convention. Should you use it in your new code?",
+    "When does making things look the same make a system harder to understand?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.17.k1",
+      "text": "Consistency gives cognitive leverage: once developers learn how something is done in one place, they can immediately understand every other place that does it the same way."
+    },
+    {
+      "id": "aposd-2e.17.k2",
+      "text": "Consistency reduces mistakes, because in an inconsistent system things that look familiar may behave differently, so assumptions based on past experience become unsafe."
+    },
+    {
+      "id": "aposd-2e.17.k3",
+      "text": "Consistency applies at many levels, including names, coding style, shared interfaces, design patterns and invariants."
+    },
+    {
+      "id": "aposd-2e.17.k4",
+      "text": "Invariants reduce the special cases code must handle and make its behaviour easier to reason about."
+    },
+    {
+      "id": "aposd-2e.17.k5",
+      "text": "Conventions that aren't written down won't be followed, so document project-wide conventions where developers will see them and local ones in the code."
+    },
+    {
+      "id": "aposd-2e.17.k6",
+      "text": "The most reliable way to enforce a convention is an automated checker that blocks commits that violate it, which works especially well for low-level syntactic rules."
+    },
+    {
+      "id": "aposd-2e.17.k7",
+      "text": "Code reviews both enforce conventions and teach them, and the pickier reviewers are, the faster the team learns."
+    },
+    {
+      "id": "aposd-2e.17.k8",
+      "text": "The most important convention is to follow the existing conventions of the code you are working in, and to look for a similar decision elsewhere in the project before making a new one."
+    },
+    {
+      "id": "aposd-2e.17.k9",
+      "text": "Don't change an established convention just because you have a better idea; change it only with significant new information and enough benefit to justify updating every old use."
+    },
+    {
+      "id": "aposd-2e.17.k10",
+      "text": "Consistency taken too far, forcing dissimilar things into the same name or pattern, creates confusion, because its value depends on things that look alike really being alike."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Invariant",
+      "definition": "A property of a variable or data structure that is always true."
+    },
+    {
+      "term": "Design pattern",
+      "definition": "A generally accepted solution to a common design problem, such as model-view-controller for user interfaces."
+    },
+    {
+      "term": "Cognitive leverage",
+      "definition": "The payoff of consistency: knowledge gained in one part of a system can be reused to understand other parts done the same way."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.17.c1",
+      "type": "cloze",
+      "front": "Consistency creates {{c1::cognitive leverage}}: what you learn about one place carries over to every place built the same way.",
+      "back": "Without consistency, developers must learn each situation separately, which takes more time.",
+      "keyIdeaId": "aposd-2e.17.k1",
+      "tags": ["consistency", "term"]
+    },
+    {
+      "id": "aposd-2e.17.c2",
+      "type": "basic",
+      "front": "Every function in a codebase is correct on its own, but three of them handle a similar task in three different ways. How can that cause bugs?",
+      "back": "A developer who sees a familiar-looking pattern assumes it behaves like the version they already know. If the situations only look alike, that assumption is wrong. In a consistent system, such assumptions are safe.",
+      "keyIdeaId": "aposd-2e.17.k2",
+      "tags": ["consistency", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.17.c3",
+      "type": "basic",
+      "front": "How does having several implementations of one interface make a system more consistent?",
+      "back": "Once you understand one implementation, the others are easier to follow, because you already know which features each must provide.",
+      "keyIdeaId": "aposd-2e.17.k3",
+      "tags": ["consistency", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.17.c4",
+      "type": "basic",
+      "front": "What is a design pattern, and why does using one where it fits help?",
+      "back": "A generally accepted solution to a common problem, such as model-view-controller. Using one means faster implementation, a better chance it works, and code readers recognise immediately.",
+      "keyIdeaId": "aposd-2e.17.k3",
+      "tags": ["consistency", "term"]
+    },
+    {
+      "id": "aposd-2e.17.c5",
+      "type": "code",
+      "front": "This text buffer guarantees every stored line ends with a newline. What does that invariant buy the rest of the code?\n```python\nclass TextBuffer:\n    def __init__(self):\n        self.lines = []  # invariant: each ends with \"\\n\"\n\n    def append(self, text):\n        if not text.endswith(\"\\n\"):\n            text += \"\\n\"\n        self.lines.append(text)\n```",
+      "back": "Code that reads lines never has to check whether a line has a terminator, so there's no special case for the last line. An invariant, a property that always holds, removes special cases and makes the code easier to reason about.",
+      "keyIdeaId": "aposd-2e.17.k4",
+      "tags": ["consistency", "term"]
+    },
+    {
+      "id": "aposd-2e.17.c6",
+      "type": "basic",
+      "front": "Where should a team record its conventions so they're actually followed?",
+      "back": "Project-wide ones (such as a style guide) in a document developers will see, which newcomers read and others revisit; local ones, such as an invariant, at a fitting spot in the code. Unwritten conventions are unlikely to be followed.",
+      "keyIdeaId": "aposd-2e.17.k5",
+      "tags": ["consistency", "comments"]
+    },
+    {
+      "id": "aposd-2e.17.c7",
+      "type": "basic",
+      "front": "Developers on different OSes keep committing files with mixed line endings, so diffs show every line changed. A documented convention hasn't fixed it. What will?",
+      "back": "An automated check that runs before each commit and rejects files that break the convention (ideally with a way to repair them). It ends the problem and trains newcomers. (Ousterhout's team did exactly this for carriage returns.)",
+      "keyIdeaId": "aposd-2e.17.k6",
+      "tags": ["consistency"]
+    },
+    {
+      "id": "aposd-2e.17.c8",
+      "type": "cloze",
+      "front": "Automated checkers that block non-conforming commits work best for {{c1::low-level syntactic}} conventions.",
+      "back": "Even with good documentation, developers can't remember every rule, so let a tool enforce what a tool can check.",
+      "keyIdeaId": "aposd-2e.17.k6",
+      "tags": ["consistency"]
+    },
+    {
+      "id": "aposd-2e.17.c9",
+      "type": "basic",
+      "front": "A reviewer flags small convention violations in a newcomer's PR. Is this nit-picking worth it?",
+      "back": "Yes, for consistency. Reviews enforce conventions and teach them; the pickier reviewers are, the sooner everyone learns the conventions and the cleaner the code gets.",
+      "keyIdeaId": "aposd-2e.17.k7",
+      "tags": ["consistency", "code-review"]
+    },
+    {
+      "id": "aposd-2e.17.c10",
+      "type": "code",
+      "front": "You're adding a function to this module. Which naming style should it use, and why?\n```python\ndef loadConfig(path): ...\ndef parseHeader(raw): ...\ndef validateSchema(doc): ...\n# your new function goes here\n```",
+      "back": "camelCase, matching the file, even if your team or language usually prefers snake_case. When in Rome, do as the Romans do: anything that looks like a convention in the code you're working in, follow it.",
+      "keyIdeaId": "aposd-2e.17.k8",
+      "tags": ["consistency", "naming"]
+    },
+    {
+      "id": "aposd-2e.17.c11",
+      "type": "basic",
+      "front": "Before making a design decision in new code, what should you check?",
+      "back": "Whether a similar decision was likely made somewhere else in the project already. If so, find it and use the same approach.",
+      "keyIdeaId": "aposd-2e.17.k8",
+      "tags": ["consistency", "design-process"]
+    },
+    {
+      "id": "aposd-2e.17.c12",
+      "type": "compare",
+      "front": "Using your better error-handling style in your new module vs following the project's existing style: which, and why?",
+      "back": "Follow the existing style. Two styles side by side usually cost the team more than the better style gains, so a better idea alone doesn't justify introducing an inconsistency.",
+      "keyIdeaId": "aposd-2e.17.k9",
+      "tags": ["consistency"]
+    },
+    {
+      "id": "aposd-2e.17.c13",
+      "type": "basic",
+      "front": "What two questions should you answer \"yes\" to before replacing an established convention, and what must you do if you go ahead?",
+      "back": "Do you have significant new information that wasn't available when the convention was set? Is the new way so much better that it's worth updating every old use? If the organization agrees on both, convert everything so no trace of the old convention remains.",
+      "keyIdeaId": "aposd-2e.17.k9",
+      "tags": ["consistency"]
+    },
+    {
+      "id": "aposd-2e.17.c14",
+      "type": "basic",
+      "front": "A team insists every background job use the same retry-queue pattern, including a one-off migration that doesn't fit it. What's the problem?",
+      "back": "Consistency taken too far. Dissimilar things should be done differently; forcing them into the same pattern or name creates confusion, because readers can no longer trust that things that look alike really are alike.",
+      "keyIdeaId": "aposd-2e.17.k10",
+      "tags": ["consistency", "taking-it-too-far"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.17.q1",
+      "type": "mcq",
+      "question": "Which convention is best enforced by an automated pre-commit check rather than by documentation and review?",
+      "options": [
+        "Choose module boundaries that hide design decisions",
+        "Files use only newline line endings",
+        "Follow an existing design pattern when one fits",
+        "Comments describe things not obvious from the code"
+      ],
+      "answer": "Files use only newline line endings",
+      "explanation": "Automated checkers work best for low-level syntactic rules that a tool can verify. The others need human judgement, so they rely on documentation and code review."
+    },
+    {
+      "id": "aposd-2e.17.q2",
+      "type": "short",
+      "question": "Why is consistency usually worth more than adopting a slightly better approach in new code?",
+      "answer": "Consistency lets developers reuse what they already know and make safe assumptions everywhere. Introducing a second approach means everyone must learn both and may wrongly assume one behaves like the other, a cost that usually exceeds the benefit of the better approach.",
+      "explanation": "The book's test for change: significant new information plus enough benefit to justify converting every old use, so there is still only one convention afterwards."
+    },
+    {
+      "id": "aposd-2e.17.q3",
+      "type": "mcq",
+      "question": "A codebase uses the name `handle` for both file descriptors and UI event callbacks to keep naming uniform. What's the issue?",
+      "options": [
+        "None; uniform names always reduce complexity",
+        "Consistency taken too far: different things share a name, so readers make false assumptions",
+        "The name is too long",
+        "It violates the coding style guide"
+      ],
+      "answer": "Consistency taken too far: different things share a name, so readers make false assumptions",
+      "explanation": "Consistency means similar things done similarly and different things done differently. Its benefit depends on readers being able to trust that things that look alike really are alike."
+    }
+  ],
+  "applyPrompts": [
+    "List three conventions your team follows that aren't written down or checked by a tool. Which could be automated, and which should at least be documented?",
+    "Find a place in your codebase where the same problem is solved two different ways. Which one should win, and is it worth converting the other?"
+  ]
+}
