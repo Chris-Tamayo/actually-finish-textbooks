@@ -78,7 +78,6 @@ export function LibraryPage({ shelf }: { shelf: Shelf }) {
           const total = book.chapters.length
           const readIds = new Set(book.chapters.filter((c) => progress[c.id]?.status === 'read').map((c) => c.id))
           const solid = book.chapters.filter((c) => isSolid(progress[c.id], chapters[c.id]?.weight)).length
-          const withContent = Object.keys(chapters).length
           const started = bookShelf !== 'want'
           const checked = new Set(plan?.checked ?? [])
           const status = plan && planStatus(plan.schedule, readIds, today, checked)
@@ -88,7 +87,7 @@ export function LibraryPage({ shelf }: { shelf: Shelf }) {
           return (
             <section key={id} className="card book-card" aria-label={book.title}>
               <div className="book-card-top">
-                <BookCover title={book.title} isbn={book.isbn} />
+                <BookCover title={book.title} isbn={book.isbn} coverId={book.coverId} />
                 <div className="book-card-title">
                   <h2>
                     <a href={href('book', id)}>{book.title}</a>
@@ -98,7 +97,7 @@ export function LibraryPage({ shelf }: { shelf: Shelf }) {
                     {book.edition ? ` · ${book.edition}` : ''}
                   </p>
                   <p className="muted small">
-                    {total} chapters · study material for {withContent}
+                    {total} chapters
                   </p>
                 </div>
               </div>
