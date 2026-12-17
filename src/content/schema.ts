@@ -2,12 +2,28 @@ import { z } from 'zod'
 
 const id = z.string().min(1)
 
+/**
+ * A heading of a chapter, in reading order, with the words up to the next heading of either level.
+ * The list is flat: level 1 headings and their level 2 subheadings. Plans split long chapters here,
+ * preferring level 1 boundaries. Order is stable once published, since plans refer to sections by index.
+ */
+export const SectionRefSchema = z.object({
+  title: z.string().min(1),
+  level: z.union([z.literal(1), z.literal(2)]).optional(),
+  words: z.number().int().positive(),
+  /** Printed start page label (may be roman numerals), when the source has one. Display only. */
+  page: z.string().min(1).optional(),
+})
+
 export const ChapterRefSchema = z.object({
   id,
   number: z.number().int().positive(),
   title: z.string().min(1),
   group: z.string().optional(),
   relativeLength: z.number().positive().optional(),
+  /** Whole-chapter word count, for plan pacing. */
+  words: z.number().int().positive().optional(),
+  sections: z.array(SectionRefSchema).optional(),
 })
 
 export const BookSchema = z.object({
@@ -45,6 +61,18 @@ export const QuizItemSchema = z.object({
   retired: z.boolean().optional(),
 })
 
+/**
+ * A compare table the author writes for a trade-off chapter (B-tree vs LSM-tree): rows are the options,
+ * columns the criteria. Same shape as the user's own table in their notes.
+ */
+export const CompareTableSchema = z.object({
+  id,
+  title: z.string().min(1),
+  columns: z.array(z.string().min(1)).min(1),
+  rows: z.array(z.object({ label: z.string().min(1), cells: z.array(z.string()) })).min(2),
+  retired: z.boolean().optional(),
+})
+
 export const ChapterContentSchema = z.object({
   chapterId: id,
   weight: z.enum(['core', 'supporting', 'light']),
@@ -55,6 +83,7 @@ export const ChapterContentSchema = z.object({
   cards: z.array(DeckCardSchema).default([]),
   quiz: z.array(QuizItemSchema).default([]),
   applyPrompts: z.array(z.string()).default([]),
+  compareTables: z.array(CompareTableSchema).default([]),
 })
 
 export const SynthesisSchema = z.object({
@@ -75,6 +104,7 @@ export const SynthesisSchema = z.object({
 
 export type Book = z.infer<typeof BookSchema>
 export type ChapterRef = z.infer<typeof ChapterRefSchema>
+export type SectionRef = z.infer<typeof SectionRefSchema>
 export type ChapterContent = z.infer<typeof ChapterContentSchema>
 export type DeckCard = z.infer<typeof DeckCardSchema>
 export type QuizItem = z.infer<typeof QuizItemSchema>
@@ -123,6 +153,10 @@ export function validatePack(raw: {
     if (chapterIds.has(c.id)) err('book.json', `duplicate chapter id ${c.id}`)
     chapterIds.add(c.id)
     if (c.group && !groupIds.has(c.group)) err('book.json', `chapter ${c.id} references unknown group ${c.group}`)
+    if (c.sections?.length && c.words) {
+      const sum = c.sections.reduce((s, x) => s + x.words, 0)
+      if (Math.abs(sum - c.words) > 0.1 * c.words) warn('book.json', `chapter ${c.id}: section words add up to ${sum}, but the chapter has ${c.words}`)
+    }
   }
 
   const allIds = new Set<string>()
@@ -156,6 +190,12 @@ export function validatePack(raw: {
       if (c.keyIdeaId && !keyIdeaIds.has(c.keyIdeaId)) err(where, `card ${c.id} references unknown key idea ${c.keyIdeaId}`)
       if (c.type === 'cloze' && !/\{\{c1::.+?\}\}/.test(c.front)) err(where, `cloze card ${c.id} needs {{c1::...}} in front`)
       if (c.type !== 'cloze' && !c.back.trim()) err(where, `card ${c.id} has an empty back`)
+    }
+    for (const t of ch.compareTables) {
+      claim(where, t.id)
+      if (!t.id.startsWith(prefix + 't')) err(where, `compare table id ${t.id} should start with ${prefix}t`)
+      for (const row of t.rows)
+        if (row.cells.length !== t.columns.length) err(where, `compare table ${t.id} row "${row.label}" has ${row.cells.length} cells for ${t.columns.length} columns`)
     }
     for (const q of ch.quiz) {
       claim(where, q.id)

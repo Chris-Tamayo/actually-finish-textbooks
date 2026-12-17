@@ -20,7 +20,7 @@ import {
   SYNCED_TABLES,
 } from './db'
 import { addDays, parseDay, toDay } from './lib/dates'
-import { buildSchedule, readingDates, type PlanChapter } from './lib/plan'
+import { buildSchedule, dayKey, doneSections, planChapters, readingDates, type PlanChapter } from './lib/plan'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
 
@@ -414,14 +414,30 @@ export async function getPlan(bookId: string): Promise<Plan | undefined> {
   return p && !p.deleted ? p : undefined
 }
 
-/** Chapters not yet Read, in book order, weighted by the pack's `relativeLength` hint. */
+/**
+ * Chapters not yet Read, in book order, with their reading load (word counts and sections from
+ * book.json when present, otherwise `relativeLength`). Sections checked off in the current plan are
+ * left out, so re-planning picks up mid-chapter.
+ */
 export async function remainingChapters(bookId: string): Promise<PlanChapter[]> {
   const pack = getPack(bookId)
   if (!pack) throw new Error(`unknown book ${bookId}`)
   const progress = await bookProgress(bookId)
-  return pack.book.chapters
-    .filter((c) => progress[c.id]?.status !== 'read')
-    .map((c) => ({ id: c.id, length: c.relativeLength ?? 1 }))
+  const readIds = new Set(pack.book.chapters.filter((c) => progress[c.id]?.status === 'read').map((c) => c.id))
+  const plan = await getPlan(bookId)
+  const done = plan ? doneSections(plan.schedule, new Set(plan.checked ?? [])) : new Map()
+  return planChapters(pack.book.chapters, readIds, done)
+}
+
+/** Check a plan day off as read, or uncheck it. */
+export async function setDayDone(bookId: string, day: Pick<PlanDay, 'date' | 'chapterId'>, done: boolean) {
+  const plan = await getPlan(bookId)
+  if (!plan) return
+  const key = dayKey(day)
+  const checked = new Set(plan.checked ?? [])
+  if (done) checked.add(key)
+  else checked.delete(key)
+  return save(db.plans, { ...plan, checked: [...checked] })
 }
 
 /** The schedule `makePlan` would save, without saving it. Pure, so the plan editor can preview it live. */

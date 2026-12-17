@@ -58,12 +58,12 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 ### 5.2 Create a reading plan
 1. Pick a target finish date or a pace ("1 chapter a week").
 2. Pick reading days (e.g. Mon, Wed, Sat).
-3. The app spreads the remaining chapters across those days. A long chapter can span several days ("Ch 5, day 2 of 3"). Chapter length comes from the content pack's optional `relativeLength` hint, otherwise chapters count equal.
-4. Today shows the assignment. If you fall behind: "3 days behind", with **Re-plan** or **Push target date**.
+3. The app spreads the remaining reading across those days as roughly equal daily loads, measured in words, not pages (page numbers differ across editions, ebook readers and font sizes). See 6.4 for how days are cut.
+4. Today shows the assignment, for example "Ch 5: Leaders and Followers → Problems with Replication Lag". You tick each day off as you read it (on Today, the chapter page or the plan's schedule); there is no reading timer. If you fall behind: "3 reading days behind", with **Re-plan** or **Push target date**.
 
 ### 5.3 A reading session (the core loop)
 1. **Start reading Ch 5.** Chapter becomes *Reading*.
-2. **Before (1 min, optional):** the chapter's pre-reading questions are shown; add your own.
+2. **Before (2 to 3 min, optional):** skim the chapter's headings, intro and end-of-chapter summary without reading it, look over the pre-reading questions, then optionally add one or two of your own. The notes page says this in plain words.
 3. **During:** question-first notes (see 6.2). Any Q/A pair can become an own card in one tap.
 4. **After (book closed):** the chapter notes page, in order (see 6.2):
    - **Recall dump** (5 min timer): everything you remember, no peeking.
@@ -104,15 +104,15 @@ So notes are **directed, short, and built to feed recall**, but always skippable
 
 | Section | When | Prompt | Why |
 |---|---|---|---|
-| **Questions** | Before | Pre-reading questions shown; add 1 or 2 of your own | Gives reading a purpose (survey/question step of SQ3R) |
-| **Q&A notes** | During | Each note is a *question* + short *answer* in your words. Code blocks allowed. | Cornell cue column; each pair is one tap from a card |
+| **Questions** | Before | Skim headings, intro and summary first; pre-reading questions shown; optionally add 1 or 2 of your own | Gives reading a purpose (survey/question step of SQ3R) |
+| **Q&A notes** | During | Each note is a *question* + short *answer* in your words. Code blocks allowed. **Make card** first shows up to 3 similar cards already in the chapter (word overlap, offline) with **Use existing** or **Create anyway**, to avoid near-duplicates. | Cornell cue column; each pair is one tap from a card |
 | **Recall dump** | After, book closed | "Write everything you remember." 5 min timer | Retrieval practice, the strongest lever |
 | **3 big ideas** | After, book closed | "The 3 ideas from this chapter you'd want in 6 months, one sentence each" | Self-explanation from memory, not summarizing from the page |
 | **Connect** | After | "How does this relate to an earlier chapter, or to a system you've worked on?" | Elaboration; builds cross-chapter links |
 | **Confusing** | After | "What's still unclear?" | Flags what to re-read; shows up on that chapter's next recall check |
 | **Scratch** | Any time | Free-form markdown | The escape hatch, never forced |
 
-Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree.
+Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree. Users can always build their own in their notes, since comparing in your own words is good practice. Authors can also provide tables in the content pack (`compareTables`), shown on the Study tab; the notes page suggests building yours from memory first, then checking.
 
 Rules: every prompt is skippable; Q&A notes are capped visually (short answers), and there's no "paste a quote" feature, since highlights belong in your e-reader. The whole after-reading flow should take about 10 to 15 minutes.
 
@@ -130,7 +130,19 @@ Rules: every prompt is skippable; Q&A notes are capped visually (short answers),
 **Quiz mode.** Per chapter, multiple choice and short answer from the content pack. Short answers are self-graded against the model answer.
 
 ### 6.4 Reading plans
-One active plan per book, chapter granularity, on-track indicator, re-plan, optional review-only days.
+One active plan per book, on-track indicator, re-plan, optional review-only days.
+
+**Reading load.** Each chapter's load is its word count from book.json (`words`, or the sum of its `sections`). A chapter without a count is the average chapter times its `relativeLength`. With no word counts at all, chapters count equal (or by `relativeLength`).
+
+**Cutting days.**
+- Each day aims for an equal share of what's left, so a long day evens out over the rest.
+- Chapters with section data split at section boundaries. A day prefers to stop before a top-level heading over a subheading, and avoids cutting inside a section.
+- A section (or a whole chapter without sections) longer than about 1.25 days is cut into equal parts: "Leaders and Followers (part 1 of 2)".
+- **No tiny remnants:** if less than 25% of a day's load would be left of a chapter, it's folded into the day before, so a day never holds just the last few pages.
+- A day can finish one chapter and start the next; it then lists both, in reading order.
+- Without section data, chapters split into equal parts: "day 2 of 3".
+
+**Checking off days.** A day is done when it's ticked off or its chapter is Read. Status: behind = past reading dates with a day not done (a missed day inside a multi-day chapter counts); ahead = future reading dates already done; otherwise on track. Re-planning keeps going from the sections already ticked off, so it picks up mid-chapter (a split section counts once all its parts are ticked).
 
 ### 6.5 Today
 Reading assignment, cards due, one recall check or synthesis, streak.
@@ -172,7 +184,9 @@ content/books/<book-id>/          e.g. ddia-1e
 - `cards`: `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.
 - `quiz`: `{ id, type: mcq | short, question, options?, answer, explanation }`.
 - `applyPrompts`: "in your own systems" prompts.
+- `compareTables`: `{ id, title, columns[], rows: [{ label, cells[] }] }` for trade-off chapters (optional).
 - optional `relativeLength` (1 = average chapter) for plan pacing.
+- optional `words` (reading words, references left out) and `sections: [{ title, level?: 1 | 2, words, page? }]` on each chapter in book.json: the chapter's headings in reading order, flat (level 1 and 2), each counting the words up to the next heading. `page` is the printed page label, display only. Plans refer to sections by position, so their order is permanent once published.
 
 **Amounts are decided by the material, not by quotas.** The author writes one card per idea worth remembering in six months, and stops there. A thin chapter might get 5 cards and a dense one 60. The content guide gives typical ranges only as a sanity check, and the validator warns (never fails) when a chapter falls far outside them, so a human takes a look.
 

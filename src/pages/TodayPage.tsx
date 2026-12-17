@@ -3,10 +3,10 @@ import { getPack } from '../content'
 import type { BookPack as Pack } from '../content/schema'
 import type { ChapterProgress, Plan, PlanDay } from '../db'
 import { formatDay, toDay } from '../lib/dates'
-import { planStatus, todaysAssignment, type PlanStatus } from '../lib/plan'
+import { dayDone, dayRange, planStatus, todaysAssignment, type PlanStatus } from '../lib/plan'
 import { longDate, reviewMinutes, weekStrip } from '../lib/today'
 import { href } from '../router'
-import { activityDays, afterReadingDue, bookProgress, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
+import { activityDays, afterReadingDue, bookProgress, setDayDone, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
 import { useLive } from '../useLive'
 import './TodayPage.css'
 
@@ -36,8 +36,8 @@ async function load(today: string) {
       plan,
       readIds,
       reading,
-      status: plan && planStatus(plan.schedule, readIds, today),
-      assignment: plan && todaysAssignment(plan.schedule, readIds, today),
+      status: plan && planStatus(plan.schedule, readIds, today, new Set(plan.checked ?? [])),
+      assignment: plan && todaysAssignment(plan.schedule, readIds, today, new Set(plan.checked ?? [])),
     })
   }
   const [queue, recall, done, days, streakDays, nextDue, afterReading] = await Promise.all([
@@ -99,12 +99,17 @@ function dayLine(d: PlanDay, today: string) {
   return d.parts > 1 ? `${when} · day ${d.part} of ${d.parts}` : when
 }
 
+/** The sections a plan day covers, when the book has section data. */
+const rangeOf = (pack: Pack, d: PlanDay) => dayRange(d, chapterOf(pack, d.chapterId)?.sections)
+
 /** The reading session card: the one chapter to read now. */
 function SessionCard({ book, today }: { book: BookToday; today: string }) {
   const chapterId = book.assignment?.chapterId ?? book.reading!
   const ch = chapterOf(book.pack, chapterId)
   if (!ch) return null
   const started = book.progress[chapterId]?.status === 'reading'
+  const day = book.assignment
+  const range = day && rangeOf(book.pack, day)
   return (
     <section className="card session-card" aria-label="Reading">
       <span className="label">{book.assignment ? "Today's reading" : started ? 'Keep reading' : 'Next chapter'}</span>
@@ -112,14 +117,27 @@ function SessionCard({ book, today }: { book: BookToday; today: string }) {
         <h2>
           Ch {ch.number}: {ch.title}
         </h2>
+        {range && <p className="session-range">{range}</p>}
         <p className="muted small">
           {book.pack.book.title}
           {book.assignment ? ` · ${dayLine(book.assignment, today)}` : ''}
         </p>
       </div>
-      <a className="btn primary" href={href('book', book.pack.book.id, 'ch', chapterId)}>
-        {started ? 'Resume' : 'Start reading'}
-      </a>
+      <div className="row">
+        <a className="btn primary" href={href('book', book.pack.book.id, 'ch', chapterId)}>
+          {started ? 'Resume' : 'Start reading'}
+        </a>
+        {day && day.part < day.parts && (
+          <button type="button" className="btn" onClick={() => setDayDone(book.pack.book.id, day, true)}>
+            Done for today
+          </button>
+        )}
+        {day && day.part === day.parts && (
+          <a className="btn" href={href('finish', book.pack.book.id, chapterId)}>
+            Finished the chapter
+          </a>
+        )}
+      </div>
     </section>
   )
 }
@@ -216,7 +234,8 @@ export function TodayPage() {
   // Side column: the session's book (or the first with a plan) drives the week strip and the next chapters.
   const focus = (session?.plan ? session : undefined) ?? books.find((b) => b.plan)
   const planned = new Map<string, string>()
-  for (const d of focus?.plan?.schedule ?? []) if (!focus!.readIds.has(d.chapterId) && !planned.has(d.date)) planned.set(d.date, String(chapterOf(focus!.pack, d.chapterId)?.number ?? ''))
+  const focusChecked = new Set(focus?.plan?.checked ?? [])
+  for (const d of focus?.plan?.schedule ?? []) if (!dayDone(d, focus!.readIds, focusChecked) && !planned.has(d.date)) planned.set(d.date, String(chapterOf(focus!.pack, d.chapterId)?.number ?? ''))
   const week = weekStrip(today, data.days, planned)
   // The next few chapters after the one being read now, each with the day it starts.
   const nextDays: PlanDay[] = []

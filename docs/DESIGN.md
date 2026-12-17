@@ -124,7 +124,6 @@ The book page's chapter list. Each chapter is a list row with a check circle; a 
 - `.bar`: 6px track `--sunken`, radius pill, fill `--accent`.
 - Stacked book bar: `--accent-deep` for Solid, then `--accent-tint` for Read, with a small legend.
 - Segmented chapter bar (`.segbar`): one 8px cell per chapter, 3px gap. Solid `--accent-deep`, read `--accent-tint`, reading `--accent-soft`, not started `--sunken`.
-- Progress ring: 64px, 6px stroke, for a running reading session ("12m of 30").
 - Step bar (`.steps`): 4px segments, one per step of a flow (the five after-reading steps), done in `--accent`.
 
 ### Segmented control (`.seg`)
@@ -169,7 +168,7 @@ One muted sentence and, when there's a next step, one button ("No books yet. Bro
 
 Mock references: row C on the canvas.
 
-- **Today** (`#/`): page title and date line, streak chip top right. A reading-session card (progress ring, chapter, day N of M, **Resume** or **Start reading**). "Up next": a list of task rows with check circles (Review N cards, Recall what you read, Recall check, Synthesis), each with its time estimate. "Books": one stacked bar per enrolled book with an on-track line. Desktop: session card and tasks in the main column; current book's next chapters and the week strip in the side column.
+- **Today** (`#/`): page title and date line, streak chip top right. A reading card (chapter, the day's sections such as "Leaders and Followers → Problems with Replication Lag", day N of M, **Resume** or **Start reading**, and **Done for today**, or **Finished the chapter** on its last day). No reading timer. "Up next": a list of task rows with check circles (Review N cards, Recall what you read, Recall check, Synthesis), each with its time estimate. "Books": one stacked bar per enrolled book with an on-track line. Desktop: session card and tasks in the main column; current book's next chapters and the week strip in the side column.
 - **Library** (`#/library`): title plus **Browse books** (primary). Segmented control: Reading, Want to read, Finished. Book cards: cover tile (book short name on a solid color), title, author, stacked bar, plan status, and a "Next" row. Desktop: card grid.
 - **Book** (`#/book/:id`): title, author line, segmented control Chapters / Reading plan. Plan summary panel (`--surface-2`): "4 of 12 read", on-track text, segmented chapter bar, next sessions. Then the chapter path. Desktop: chapter path in the main column; plan card and progress card in the side column.
 - **Review** (`#/review`): focus screen as described under Review card.

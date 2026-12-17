@@ -56,4 +56,41 @@ describe('validatePack', () => {
     })
     expect(issues.some((i) => /unknown chapter 09/.test(i.message))).toBe(true)
   })
+
+  it('accepts author compare tables and checks their ids and cell counts', () => {
+    const table = {
+      id: 'test-1e.01.t1',
+      title: 'B-tree vs LSM-tree',
+      columns: ['Writes', 'Reads'],
+      rows: [
+        { label: 'B-tree', cells: ['In place', 'Fast'] },
+        { label: 'LSM-tree', cells: ['Sequential', 'Check several segments'] },
+      ],
+    }
+    const ok = validatePack({ book, chapters: { '01.json': { ...chapter, compareTables: [table] } } })
+    expect(ok.issues.filter((i) => i.level === 'error')).toEqual([])
+    expect(ok.pack?.chapters['01']?.compareTables[0].rows[1].label).toBe('LSM-tree')
+    // Defaults to no tables.
+    expect(validatePack({ book, chapters: { '01.json': chapter } }).pack?.chapters['01']?.compareTables).toEqual([])
+
+    const bad = { ...table, id: 'test-1e.01.x1', rows: [table.rows[0], { label: 'LSM-tree', cells: ['Sequential'] }] }
+    const res = validatePack({ book, chapters: { '01.json': { ...chapter, compareTables: [bad] } } })
+    const msgs = res.issues.map((i) => i.message).join('\n')
+    expect(msgs).toMatch(/should start with test-1e\.01\.t/)
+    expect(msgs).toMatch(/has 1 cells for 2 columns/)
+  })
+
+  it('accepts chapter word counts and sections, and warns when they disagree', () => {
+    const withSections = (words: number) => ({
+      ...book,
+      chapters: [{ ...book.chapters[0], words, sections: [{ title: 'Intro', level: 1, words: 400, page: 'xii' }, { title: 'Details', level: 2, words: 600 }] }],
+    })
+    const ok = validatePack({ book: withSections(1000), chapters: {} })
+    expect(ok.issues).toEqual([])
+    expect(ok.pack?.book.chapters[0].sections?.[1]).toMatchObject({ title: 'Details', level: 2, words: 600 })
+    const off = validatePack({ book: withSections(2000), chapters: {} })
+    expect(off.issues.map((i) => i.message).join()).toMatch(/section words add up to 1000, but the chapter has 2000/)
+    const bad = validatePack({ book: { ...book, chapters: [{ ...book.chapters[0], sections: [{ title: 'X', level: 3, words: 10 }] }] }, chapters: {} })
+    expect(bad.pack).toBeUndefined()
+  })
 })
