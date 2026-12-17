@@ -19,7 +19,7 @@ import {
   type RecallAttempt,
   SYNCED_TABLES,
 } from './db'
-import { addDays, toDay } from './lib/dates'
+import { addDays, parseDay, toDay } from './lib/dates'
 import { buildSchedule, readingDates, type PlanChapter } from './lib/plan'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
@@ -418,12 +418,18 @@ export async function deletePlan(bookId: string) {
 
 // ---------- Streak ----------
 
-/** Consecutive days (ending today or yesterday) with a review, a recall, or a chapter finished. */
-export async function streak(today = toDay()): Promise<number> {
+/** Every day (YYYY-MM-DD) with a review, a recall attempt, or a chapter finished. */
+export async function activityDays(): Promise<Set<string>> {
   const days = new Set<string>()
   for (const l of await db.reviewLogs.toArray()) days.add(toDay(l.reviewedAt))
   for (const a of alive(await db.attempts.toArray())) days.add(toDay(a.createdAt))
   for (const p of alive(await db.progress.toArray())) if (p.readAt) days.add(toDay(p.readAt))
+  return days
+}
+
+/** Consecutive days (ending today or yesterday) with a review, a recall, or a chapter finished. */
+export async function streak(today = toDay()): Promise<number> {
+  const days = await activityDays()
   let d = days.has(today) ? today : addDays(today, -1)
   let n = 0
   while (days.has(d)) {
@@ -431,6 +437,15 @@ export async function streak(today = toDay()): Promise<number> {
     d = addDays(d, -1)
   }
   return n
+}
+
+/** What has been done today: cards graded and whether a recall check or synthesis was done (for Today's done rows). */
+export async function doneToday(today = toDay()): Promise<{ reviews: number; recall: boolean }> {
+  const start = parseDay(today).getTime()
+  const end = parseDay(addDays(today, 1)).getTime()
+  const reviews = await db.reviewLogs.where('reviewedAt').between(start, end, true, false).count()
+  const recall = alive(await db.attempts.toArray()).some((a) => a.kind !== 'after-reading' && toDay(a.createdAt) === today)
+  return { reviews, recall }
 }
 
 // ---------- Backup ----------

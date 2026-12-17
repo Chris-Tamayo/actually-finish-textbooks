@@ -1,0 +1,20 @@
+.today-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
+.today-head p { margin: 0; }
+.streak-chip { margin-top: var(--s-2); font-size: 13px; }
+.streak-flame { color: var(--streak); }
+
+.session-card { gap: var(--s-3); }
+.session-main { display: flex; flex-direction: column; gap: var(--s-1); }
+.session-main p { margin: 0; }
+
+.cols section { display: flex; flex-direction: column; gap: var(--s-2); }
+.cols section > .label { margin: 0; }
+
+.today-books { gap: 0; }
+.today-book { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) 0; border-bottom: 1px solid var(--divider); }
+.today-book-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.today-book-title { color: var(--text); font-weight: 500; }
+
+.today-done { flex-direction: row; align-items: flex-start; gap: var(--s-3); }
+.today-done p { margin: var(--s-1) 0 0; }
+.today-empty p { margin: 0; }

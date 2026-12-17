@@ -4,24 +4,26 @@ import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
 import { LibraryPage } from './pages/LibraryPage'
-import { NotFound, Placeholder } from './pages/Placeholder'
+import { NotFound } from './pages/Placeholder'
 import { SettingsPage } from './pages/SettingsPage'
+import { TodayPage } from './pages/TodayPage'
 import { PlanPage } from './pages/PlanPage'
 import { QuizPage } from './pages/QuizPage'
 import { RecallPage } from './pages/RecallPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { href, useRoute } from './router'
+import { reviewQueue } from './store'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
+import { useLive } from './useLive'
 
 /**
  * Routes. Each page is a component in src/pages/ that takes its route params as props.
- * Placeholders name the task in docs/TASKS.md that builds them.
  */
 function page(route: string[]): ReactNode {
   const [a, b, c, d] = route
   switch (a) {
     case undefined:
-      return <Placeholder title="Today" task="T5" />
+      return <TodayPage />
     case 'library':
       return <LibraryPage />
     case 'book':
@@ -84,6 +86,8 @@ export function App() {
   const route = useRoute()
   useEffect(() => startSyncLoop(), [])
   const section = route[0] ?? ''
+  const queue = useLive(reviewQueue, [])
+  const reviewCount = queue ? queue.due.length + queue.fresh.length : 0
   return (
     <div className="app">
       <aside className="sidenav">
@@ -100,6 +104,11 @@ export function App() {
                   {NAV_ICONS[path]}
                 </svg>
                 {label}
+                {path === 'review' && reviewCount > 0 && (
+                  <span className="nav-count num" aria-label={`${reviewCount} to review`}>
+                    {reviewCount}
+                  </span>
+                )}
               </a>
             )
           })}
