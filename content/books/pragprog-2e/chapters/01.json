@@ -1,0 +1,428 @@
+{
+  "chapterId": "01",
+  "weight": "supporting",
+  "preview": "Before any technique, the book sets out an attitude: you own your career, your code and your mistakes, and you look past the task in front of you to the context around it. This chapter covers how projects decay, how change gets started and noticed, how good software has to be, how to keep your skills from going stale, and why ideas only count once you've communicated them. Expect habits of mind rather than tools.",
+  "summary": "Pragmatic programmers are defined by attitude more than skill: they see the bigger context around a problem and take responsibility for what they do. That starts with your career. Developers have unusual freedom, so if your job, skills or location frustrate you, act on it rather than waiting.\n\nResponsibility means agreeing to an outcome, being honest when it slips, and arriving with options instead of excuses. You may refuse a responsibility whose risks are too high, but once you accept it you're accountable, which includes planning for the risks you can't control.\n\nSoftware decays, and the strongest accelerator is neglect. One visible piece of bad code left alone signals that nobody cares and invites more. Fix problems when you find them, or at least contain them, and avoid making collateral damage in a crisis. Change works in two directions: you can start it by building a small, real piece and letting people ask for more, and you can miss it when a project drifts one small step at a time. Watch the big picture, not just your own task.\n\nQuality is a requirement to negotiate with users, not something to maximize. Users often prefer something useful now over something perfect later, and early feedback improves the result. Know when to stop polishing.\n\nKnowledge expires, so manage it like an investment portfolio: invest regularly, diversify, balance safe and speculative bets, and review it. Question what you read, especially hype. Finally, an idea that isn't communicated is wasted: know your audience and your message, pick the moment and style, listen, reply, and keep documentation next to the code, with comments that explain why rather than how.",
+  "preReadingQuestions": [
+    "Your project slipped because a vendor's library had a bug. Why might blaming the vendor still be the wrong move?",
+    "Why would one ugly hack left in a codebase make the next developer more likely to add another?",
+    "How can you get a team to adopt an idea that keeps stalling in approval meetings?",
+    "Who should decide how bug-free a piece of software needs to be before it ships?",
+    "In what sense is what you know about technology like a financial investment?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.01.k1",
+      "text": "Developers have unusual control over their careers, so when work, skills or circumstances frustrate you, the pragmatic response is to change them rather than wait."
+    },
+    {
+      "id": "pragprog-2e.01.k2",
+      "text": "Taking responsibility means owning the outcome, including risks outside your control, and when things go wrong you bring options for recovery rather than excuses."
+    },
+    {
+      "id": "pragprog-2e.01.k3",
+      "text": "Software rot is driven mostly by neglect: a visible unfixed flaw signals that nobody cares and invites more, so fix flaws as you find them or at least contain them."
+    },
+    {
+      "id": "pragprog-2e.01.k4",
+      "text": "A crisis is no excuse for collateral damage; a clean codebase makes people careful even under deadline pressure."
+    },
+    {
+      "id": "pragprog-2e.01.k5",
+      "text": "When a big proposal stalls, build a modest working piece, show it, and let people ask for the rest, because people join an ongoing success more easily than they approve a plan."
+    },
+    {
+      "id": "pragprog-2e.01.k6",
+      "text": "Most project failures accumulate in small steps that nobody notices, so you have to watch the overall direction, not only your own task."
+    },
+    {
+      "id": "pragprog-2e.01.k7",
+      "text": "How good software must be is a requirement to agree with its users; often useful software now beats perfect software later, and over-polishing can make it worse."
+    },
+    {
+      "id": "pragprog-2e.01.k8",
+      "text": "Technical knowledge loses value over time, so treat it as a portfolio: invest in it regularly, diversify, mix safe and speculative bets, and rebalance."
+    },
+    {
+      "id": "pragprog-2e.01.k9",
+      "text": "Think critically about what you read: ask why repeatedly, who benefits, and in what context a claimed best practice actually holds."
+    },
+    {
+      "id": "pragprog-2e.01.k10",
+      "text": "An idea has no effect until it's communicated, so tailor what you say, when and how to your audience, and treat listening and replying as part of communicating."
+    },
+    {
+      "id": "pragprog-2e.01.k11",
+      "text": "Documentation belongs next to the code, and comments should explain why something is done, since the code already shows how."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Pragmatic programmer",
+      "definition": "A developer who takes responsibility for their work and makes decisions with the wider context of a problem in view, not just the immediate task."
+    },
+    {
+      "term": "Software rot",
+      "definition": "The gradual decay of a codebase's structure and quality over its lifetime; technical debt is a more hopeful name for the same thing."
+    },
+    {
+      "term": "Broken window",
+      "definition": "A bad design, wrong decision or poor piece of code left unrepaired, which signals neglect and encourages further decay."
+    },
+    {
+      "term": "Stone soup",
+      "definition": "Starting change by building a small, real piece and letting others contribute to and ask for the rest, acting as a catalyst."
+    },
+    {
+      "term": "Boiled frog",
+      "definition": "Failing to notice harmful change because it happens in increments too small to register."
+    },
+    {
+      "term": "Good-enough software",
+      "definition": "Software whose quality level was agreed with its users as part of the requirements; not sloppy, but not polished past what they need."
+    },
+    {
+      "term": "Knowledge portfolio",
+      "definition": "Everything a programmer knows about computing, their domains and their experience, managed like an investment portfolio."
+    },
+    {
+      "term": "Expiring asset",
+      "definition": "Something whose value falls over time, as specific technical knowledge does when technologies change."
+    },
+    {
+      "term": "Five whys",
+      "definition": "Asking why repeatedly, about five times, to dig past a first answer toward a root cause."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.01.c1",
+      "type": "basic",
+      "front": "A developer complains that their company never trains them and their skills are going stale. What does the pragmatic view say they should do?",
+      "back": "Act on it themselves: study in their own time, and if the job can't be fixed after a fair try, move to one that fits. Developers have unusual freedom to change their situation.",
+      "keyIdeaId": "pragprog-2e.01.k1",
+      "tags": ["career"]
+    },
+    {
+      "id": "pragprog-2e.01.c2",
+      "type": "basic",
+      "front": "What does it mean to be a pragmatic programmer?",
+      "back": "To take responsibility for your work and to place each problem in its wider context, so your compromises and decisions are informed ones.",
+      "keyIdeaId": "pragprog-2e.01.k1",
+      "tags": ["career", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c3",
+      "type": "basic",
+      "front": "Your release is late because a third-party library broke. You're about to tell your manager. What should you bring besides the explanation?",
+      "back": "Options: what can still be done to recover (a workaround, a prototype, more tests, extra help), so the conversation is about solutions rather than blame.",
+      "keyIdeaId": "pragprog-2e.01.k2",
+      "tags": ["responsibility", "communication"]
+    },
+    {
+      "id": "pragprog-2e.01.c4",
+      "type": "basic",
+      "front": "A vendor you depended on failed to deliver. Why can the outcome still be your responsibility?",
+      "back": "Once you accept responsibility for an outcome, you own the risks you can't control too, so you should have had a contingency plan. The same goes for losing code you never backed up.",
+      "keyIdeaId": "pragprog-2e.01.k2",
+      "tags": ["responsibility", "risk"]
+    },
+    {
+      "id": "pragprog-2e.01.c5",
+      "type": "basic",
+      "front": "When is it right to decline a responsibility?",
+      "back": "When the situation is impossible, the risks are unacceptable, or the ethics look wrong. It's a judgment call on your own values, made before you accept, since accepting means being held accountable.",
+      "keyIdeaId": "pragprog-2e.01.k2",
+      "tags": ["responsibility"]
+    },
+    {
+      "id": "pragprog-2e.01.c6",
+      "type": "basic",
+      "front": "Why rehearse a bad-news conversation (even out loud to a rubber duck) before you have it?",
+      "back": "Hearing your excuse lets you anticipate the obvious \"did you try...?\" questions and try those things first, so you arrive with options instead of a weak excuse.",
+      "keyIdeaId": "pragprog-2e.01.k2",
+      "tags": ["responsibility", "communication"]
+    },
+    {
+      "id": "pragprog-2e.01.c7",
+      "type": "basic",
+      "front": "Why does one unfixed hack in a codebase speed up its decay more than its own cost would suggest?",
+      "back": "It signals that nobody cares about the code, and that sense of abandonment spreads: the next developer thinks \"the rest is a mess, so why bother\" and adds another.",
+      "keyIdeaId": "pragprog-2e.01.k3",
+      "tags": ["technical-debt", "code-quality"]
+    },
+    {
+      "id": "pragprog-2e.01.c8",
+      "type": "cloze",
+      "front": "A bad design, wrong decision or poor code left unrepaired is called a {{c1::broken window}}.",
+      "back": "Named after the urban-decay observation that one unrepaired window quickly leads to vandalism of the whole building.",
+      "keyIdeaId": "pragprog-2e.01.k3",
+      "tags": ["technical-debt", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c9",
+      "type": "basic",
+      "front": "You find a badly broken module but have no time to fix it properly. What's the pragmatic minimum?",
+      "back": "Contain it so it can't do more damage and others can see it's known: disable or stub the code, show a \"not implemented\" message, or use placeholder data.",
+      "keyIdeaId": "pragprog-2e.01.k3",
+      "tags": ["technical-debt", "code-quality"]
+    },
+    {
+      "id": "pragprog-2e.01.c10",
+      "type": "basic",
+      "front": "What is software rot, and why is calling it technical debt a bit optimistic?",
+      "back": "The gradual decay of a codebase's quality. \"Debt\" implies it will be paid back, which often never happens, and like rot it can spread uncontrollably.",
+      "keyIdeaId": "pragprog-2e.01.k3",
+      "tags": ["technical-debt", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c11",
+      "type": "basic",
+      "front": "There's a production fire and a deadline. Why should you still avoid hacking a mess into clean code to fix it?",
+      "back": "A crisis doesn't justify collateral damage. Fix the problem carefully, the way firefighters protect the carpet on their way to the fire, because the first mess you make starts the decline.",
+      "keyIdeaId": "pragprog-2e.01.k4",
+      "tags": ["technical-debt", "code-quality"]
+    },
+    {
+      "id": "pragprog-2e.01.c12",
+      "type": "basic",
+      "front": "Your plan for a new internal tool keeps stalling in committees and budget approvals. What's the alternative approach?",
+      "back": "Build a modest piece you can reasonably get, make it good, and show it. Then mention what it could do with more, and let people ask for it. People join a visible success more readily than they approve a plan.",
+      "keyIdeaId": "pragprog-2e.01.k5",
+      "tags": ["change-management"]
+    },
+    {
+      "id": "pragprog-2e.01.c13",
+      "type": "cloze",
+      "front": "Acting as a catalyst by building a small working piece and letting others add to it is the {{c1::stone soup}} strategy.",
+      "back": "From the folk tale where soldiers start a soup with stones and the villagers each contribute an ingredient.",
+      "keyIdeaId": "pragprog-2e.01.k5",
+      "tags": ["change-management", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c14",
+      "type": "basic",
+      "front": "How do most project overruns and specification drift happen?",
+      "back": "Gradually: a day, a feature or a patch at a time, each change too small to notice, until the project is far off course.",
+      "keyIdeaId": "pragprog-2e.01.k6",
+      "tags": ["project-management", "change-management"]
+    },
+    {
+      "id": "pragprog-2e.01.c15",
+      "type": "compare",
+      "front": "Broken windows vs boiled frog: both lead to decline. What's the difference in cause?",
+      "back": "With broken windows, people see the damage but stop fighting it because nobody else seems to care. With the boiled frog, nobody notices the change at all because it's gradual.",
+      "keyIdeaId": "pragprog-2e.01.k6",
+      "tags": ["technical-debt", "change-management", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c16",
+      "type": "compare",
+      "front": "Stone soup vs frog soup: you're nudging a team toward change in small steps. How do you tell which one you're making?",
+      "back": "Ask who the change benefits. Stone soup's gradual nudging ends with everyone better off; frog soup's gradual change harms the one who doesn't notice it. It's partly a judgment call.",
+      "keyIdeaId": "pragprog-2e.01.k6",
+      "tags": ["change-management"]
+    },
+    {
+      "id": "pragprog-2e.01.c17",
+      "type": "basic",
+      "front": "Who should decide how good a piece of software needs to be, and when?",
+      "back": "Its users, together with you, as part of the requirements. Quality and scope are trade-offs to discuss, not something the developer maximizes alone.",
+      "keyIdeaId": "pragprog-2e.01.k7",
+      "tags": ["quality", "requirements"]
+    },
+    {
+      "id": "pragprog-2e.01.c18",
+      "type": "basic",
+      "front": "Does \"good-enough software\" mean it's fine to cut corners?",
+      "back": "No. It must still meet users' requirements and basic standards for performance, privacy and security. It means the level of polish beyond that is agreed with users rather than pursued indefinitely.",
+      "keyIdeaId": "pragprog-2e.01.k7",
+      "tags": ["quality", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c19",
+      "type": "compare",
+      "front": "Ship a rough but useful version now vs a polished version in a year: which do many users prefer, and why?",
+      "back": "Often the rough version now. They get value sooner, their needs may change within the year anyway, and their early feedback improves the final product.",
+      "keyIdeaId": "pragprog-2e.01.k7",
+      "tags": ["quality", "feedback"]
+    },
+    {
+      "id": "pragprog-2e.01.c20",
+      "type": "basic",
+      "front": "When is \"good enough\" not available as a trade-off?",
+      "back": "When failures are severe or widely spread, such as a pacemaker, an autopilot or a widely used low-level library. Requirements are stricter and your options narrower.",
+      "keyIdeaId": "pragprog-2e.01.k7",
+      "tags": ["quality", "requirements"]
+    },
+    {
+      "id": "pragprog-2e.01.c21",
+      "type": "basic",
+      "front": "How can more polishing make a program worse?",
+      "back": "Layering on refinements and embellishments adds complexity and risk without serving users, like a painting ruined by too many layers. Knowing when to stop is part of the craft.",
+      "keyIdeaId": "pragprog-2e.01.k7",
+      "tags": ["quality"]
+    },
+    {
+      "id": "pragprog-2e.01.c22",
+      "type": "basic",
+      "front": "Why does what you know about technology count as an expiring asset?",
+      "back": "New languages, techniques and environments keep arriving and markets shift, so specific knowledge loses value over time, and your value to employers falls with it unless you keep learning.",
+      "keyIdeaId": "pragprog-2e.01.k8",
+      "tags": ["learning", "career", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c23",
+      "type": "cloze",
+      "front": "Managing what you know like an investment, with regular deposits, diversification and rebalancing, is keeping a {{c1::knowledge portfolio}}.",
+      "back": "The most important rule is the simplest: invest regularly, as a habit, even in small amounts.",
+      "keyIdeaId": "pragprog-2e.01.k8",
+      "tags": ["learning", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c24",
+      "type": "basic",
+      "front": "Why learn a programming language you'll probably never use at work?",
+      "back": "Each language approaches common problems its own way, so learning one broadens how you think and changes how you write in your main language, even if you never ship it.",
+      "keyIdeaId": "pragprog-2e.01.k8",
+      "tags": ["learning"]
+    },
+    {
+      "id": "pragprog-2e.01.c25",
+      "type": "compare",
+      "front": "Spend your learning time on an established standard or an emerging technology?",
+      "back": "Some of each. Standards are low-risk, low-reward; emerging tech is risky but pays off big if it takes off early. A portfolio balances the two rather than betting everything on either.",
+      "keyIdeaId": "pragprog-2e.01.k8",
+      "tags": ["learning", "risk"]
+    },
+    {
+      "id": "pragprog-2e.01.c26",
+      "type": "basic",
+      "front": "An article declares a practice the \"best practice\". What questions should you ask before adopting it?",
+      "back": "Best for whom, under what conditions and prerequisites, with what short- and long-term consequences, and who benefits from promoting it. Context decides whether it applies to you.",
+      "keyIdeaId": "pragprog-2e.01.k9",
+      "tags": ["critical-thinking"]
+    },
+    {
+      "id": "pragprog-2e.01.c27",
+      "type": "basic",
+      "front": "What is the five whys technique, and what is it for?",
+      "back": "Asking \"why?\" about each answer in turn, roughly five times, to get past the first surface explanation toward a root cause.",
+      "keyIdeaId": "pragprog-2e.01.k9",
+      "tags": ["critical-thinking", "term"]
+    },
+    {
+      "id": "pragprog-2e.01.c28",
+      "type": "basic",
+      "front": "You're proposing a switch to a third-party message broker. Why pitch it differently to users, managers and developers?",
+      "back": "Each group cares about different benefits (users: interoperability; managers: less maintenance; developers: new tools). You're only communicating if the message lands for that audience.",
+      "keyIdeaId": "pragprog-2e.01.k10",
+      "tags": ["communication"]
+    },
+    {
+      "id": "pragprog-2e.01.c29",
+      "type": "basic",
+      "front": "Why does listening make people more likely to accept your proposal?",
+      "back": "People who aren't heard stop listening. Asking questions and turning a presentation into a dialog makes your point land better, and you may learn something.",
+      "keyIdeaId": "pragprog-2e.01.k10",
+      "tags": ["communication"]
+    },
+    {
+      "id": "pragprog-2e.01.c30",
+      "type": "basic",
+      "front": "You can't answer a colleague's email properly this week. What should you do?",
+      "back": "Reply anyway, even just to say you'll get back to them. Keeping people informed makes them forgive occasional slips and shows you haven't forgotten them.",
+      "keyIdeaId": "pragprog-2e.01.k10",
+      "tags": ["communication"]
+    },
+    {
+      "id": "pragprog-2e.01.c31",
+      "type": "code",
+      "front": "Which of these comments is worth keeping, and why?\n```python\n# loop over the orders and add up the totals\ntotal = sum(o.amount for o in orders)\n\n# refunds are booked as new orders, so they are\n# already negative here; don't subtract them again\ntotal = sum(o.amount for o in orders)\n```",
+      "back": "The second. It explains why the code is written this way, which the code can't show. The first repeats how, so it duplicates the code and must be updated whenever the code changes.",
+      "keyIdeaId": "pragprog-2e.01.k11",
+      "tags": ["documentation", "comments"]
+    },
+    {
+      "id": "pragprog-2e.01.c32",
+      "type": "basic",
+      "front": "Why not require a comment on every function, type and field?",
+      "back": "Mechanical comments repeat the code, so every change now needs two updates and they drift apart. Comment public APIs, and elsewhere only the purpose, trade-offs and rejected alternatives.",
+      "keyIdeaId": "pragprog-2e.01.k11",
+      "tags": ["documentation", "comments"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.01.q1",
+      "type": "mcq",
+      "question": "Your database migration failed and lost a day of data because a backup script you wrote wasn't tested. What's the pragmatic way to report it?",
+      "options": [
+        "Explain that the backup tool's documentation was misleading",
+        "Admit the mistake and present options to recover and prevent a repeat",
+        "Wait until you've fixed it so nobody needs to know",
+        "Point out that the ops team should have reviewed the script"
+      ],
+      "answer": "Admit the mistake and present options to recover and prevent a repeat",
+      "explanation": "Responsibility means owning the outcome honestly and coming with solutions. Blaming tools or other teams, or hiding the problem, damages trust."
+    },
+    {
+      "id": "pragprog-2e.01.q2",
+      "type": "short",
+      "question": "You join a team whose codebase is full of known hacks. Why is it especially dangerous to add one more \"just this once\", and what should you do instead?",
+      "answer": "Visible neglect makes everyone feel the code isn't worth caring for, which speeds the decay. Fix what you touch, or at least contain it and flag it, and raise the worst problems with the team.",
+      "explanation": "Neglect accelerates rot faster than any other factor, and each new hack reinforces the sense that nobody cares."
+    },
+    {
+      "id": "pragprog-2e.01.q3",
+      "type": "mcq",
+      "question": "A team ships a rough but working version early, gathers feedback, and keeps improving it. Which statement fits the chapter?",
+      "options": [
+        "This is sloppy; quality should never be traded off",
+        "This is fine only if the code is thrown away later",
+        "This can be the right call if users helped decide how good is good enough",
+        "Quality is the developer's decision, so users needn't be asked"
+      ],
+      "answer": "This can be the right call if users helped decide how good is good enough",
+      "explanation": "Quality is a requirements issue to agree with users. Early, useful software with feedback often beats a perfect version later, as long as basic standards are met."
+    },
+    {
+      "id": "pragprog-2e.01.q4",
+      "type": "mcq",
+      "question": "What best distinguishes the boiled-frog problem from the broken-windows problem?",
+      "options": [
+        "The frog problem is about code; broken windows are about people",
+        "With the frog, nobody notices the gradual change; with broken windows, people notice but give up",
+        "Broken windows only apply to legacy code",
+        "They describe the same effect"
+      ],
+      "answer": "With the frog, nobody notices the gradual change; with broken windows, people notice but give up",
+      "explanation": "One is a failure of awareness, the other a failure of will caused by visible neglect."
+    },
+    {
+      "id": "pragprog-2e.01.q5",
+      "type": "short",
+      "question": "Give two ways managing a knowledge portfolio mirrors managing money, and say which habit matters most.",
+      "answer": "Any two of: invest regularly, diversify, balance low-risk and high-risk bets, buy low (learn emerging tech early), review and rebalance. Investing regularly matters most.",
+      "explanation": "The habit of steady investment is what keeps knowledge from expiring; the other rules shape where it goes."
+    },
+    {
+      "id": "pragprog-2e.01.q6",
+      "type": "mcq",
+      "question": "Which comment best fits the advice on documentation?",
+      "options": [
+        "// increment i by one",
+        "// returns the user",
+        "// retry once: the payment API drops the first call after a cold start",
+        "// this function was written by the platform team"
+      ],
+      "answer": "// retry once: the payment API drops the first call after a cold start",
+      "explanation": "It records why the code does something, a reason the code itself can't show. The others restate the code or add nothing useful."
+    }
+  ],
+  "applyPrompts": [
+    "In a codebase you work on, pick two or three broken windows. What would it take to fix or contain each, and why hasn't anyone done it yet?",
+    "Think of a change you wanted at work that stalled. What small, working piece could you build to show it instead of asking for approval?",
+    "Write down how you invested in your knowledge portfolio over the last three months. Where is it too narrow or too safe, and what's one regular habit you could add?"
+  ]
+}

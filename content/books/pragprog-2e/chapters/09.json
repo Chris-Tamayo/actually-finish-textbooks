@@ -1,0 +1,571 @@
+{
+  "chapterId": "09",
+  "weight": "supporting",
+  "preview": "The book closes by zooming out from the individual programmer to the project and the team around it. It asks what makes a group of strong-willed developers work as a team, why copying another company's process so often fails, what minimal infrastructure every project needs to deliver reliably, and what success really means to the people paying for the software. It ends on a question of professional pride.",
+  "summary": "Pragmatic habits multiply when a whole team shares them. A team should be small and stable, with members who know and trust each other. The team owns quality together, so it fixes broken windows rather than delegating quality to one person, and everyone watches for gradual changes in scope or schedule that each might assume someone else noticed. Improvement work such as maintenance, retrospectives, technology experiments and shared learning only happens if it's scheduled like features. Inside the team, communication should be instant and low-ceremony so work isn't duplicated; outside, the team should present one consistent, recognizable face. Build teams with every skill needed to deliver a feature end to end, rather than passing work through specialist handoffs, and automate everything the team repeats.\n\nCopying a method's visible rituals, or another company's process, without the context that made it work is cargo-cult behavior. Adapt methods instead of obeying them, pilot ideas and keep what works. The real goal is being able to deliver working software whenever users need it, so keep shortening the delivery cycle.\n\nEvery project rests on three supports. Version control drives builds, tests and releases. Testing is early, constant and automatic, at several levels; the tests themselves are tested by planting bugs, coverage is measured in states rather than lines, and every bug a human finds gets an automated test so it's only found once. And nothing is done by hand, because people aren't repeatable and scripts are.\n\nDelighting users means learning how they'll judge success, which is usually business value rather than software, and steering toward it. Finally, take pride in your work and put your name on it, while treating others' code with the same respect.",
+  "preReadingQuestions": [
+    "Why might adding people to a team make it worse at noticing that a project is drifting?",
+    "A team holds daily stand-ups and uses an agile tracking tool. Why might it still not be getting the benefits of agile?",
+    "Your tests all pass and cover every line. What could still be untested?",
+    "Why should a bug found by a human tester never be found by a human again?",
+    "If users never read your code, what are they actually judging when they decide a project succeeded?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.09.k1",
+      "text": "A team works best when it is small and stable enough that everyone knows, trusts and relies on everyone else, with only as much structure as delivery requires."
+    },
+    {
+      "id": "pragprog-2e.09.k2",
+      "text": "Quality belongs to the whole team: it can't be delegated to a quality officer, and a team that tolerates small unfixed flaws wears down even its most careful members."
+    },
+    {
+      "id": "pragprog-2e.09.k3",
+      "text": "Teams miss gradual changes even more easily than individuals, because each member assumes someone else is tracking them, so everyone should actively watch scope and schedule."
+    },
+    {
+      "id": "pragprog-2e.09.k4",
+      "text": "Maintenance, process reflection, technology experiments and team learning only happen if they are scheduled in the same backlog as feature work."
+    },
+    {
+      "id": "pragprog-2e.09.k5",
+      "text": "Inside a team, asking questions and sharing status must be instant and low-ceremony to avoid duplicated work; to the rest of the organization, the team should present one consistent identity."
+    },
+    {
+      "id": "pragprog-2e.09.k6",
+      "text": "Teams should hold every skill needed to deliver a feature end to end, because handoffs between specialist roles create waiting, waste and developers cut off from users' context."
+    },
+    {
+      "id": "pragprog-2e.09.k7",
+      "text": "Copying the visible rituals of a method, or another company's process, without its context brings none of the results; pilot ideas, keep what works and adapt rather than obey any one method."
+    },
+    {
+      "id": "pragprog-2e.09.k8",
+      "text": "The real aim of any method is to be able to deliver working software whenever users need it, so keep shortening the delivery cycle until release is on demand."
+    },
+    {
+      "id": "pragprog-2e.09.k9",
+      "text": "At project level, version control should drive builds, tests and releases, so that a commit or tag triggers them on throwaway build machines."
+    },
+    {
+      "id": "pragprog-2e.09.k10",
+      "text": "Testing should start as soon as there is code, run automatically on every build in a production-like environment, and gate whether code counts as done."
+    },
+    {
+      "id": "pragprog-2e.09.k11",
+      "text": "Tests need testing too: deliberately planted bugs show whether they fire, and executing every line says little about how many of a program's states have been exercised."
+    },
+    {
+      "id": "pragprog-2e.09.k12",
+      "text": "Every bug that escapes the existing tests should get a new automated test, so no human ever has to find it again."
+    },
+    {
+      "id": "pragprog-2e.09.k13",
+      "text": "Manual procedures aren't repeatable, so everything from environment setup to deployment should be scripted and kept under version control."
+    },
+    {
+      "id": "pragprog-2e.09.k14",
+      "text": "Users are delighted by progress on the business outcome they care about, not by code, so find out how they will judge success and steer every decision toward it."
+    },
+    {
+      "id": "pragprog-2e.09.k15",
+      "text": "Putting your name to your work encourages quality, but ownership must not become territorial, and it can be shared by the team as long as anonymity doesn't breed sloppiness."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Cargo cult",
+      "definition": "Imitating the visible form of a successful practice, such as its meetings and tools, in the hope of getting its results without the substance behind them."
+    },
+    {
+      "term": "Fully functional team",
+      "definition": "A team that contains all the skills, from interface to database to testing, needed to build and ship a feature end to end without handoffs."
+    },
+    {
+      "term": "Continuous delivery",
+      "definition": "Being able to release working software to users at any moment, rather than at the end of a long fixed cycle."
+    },
+    {
+      "term": "Feature switch",
+      "definition": "A runtime setting that turns a feature on or off, letting code ship in the main line while the feature is shown only to selected users."
+    },
+    {
+      "term": "Unit test",
+      "definition": "Code that exercises a single module in isolation; the foundation for every other level of testing."
+    },
+    {
+      "term": "Integration test",
+      "definition": "A test that checks whether major subsystems work together and honor their contracts with each other."
+    },
+    {
+      "term": "Validation and verification",
+      "definition": "Testing whether the system actually meets users' needs and functional requirements, not just whether it is free of bugs."
+    },
+    {
+      "term": "Performance testing",
+      "definition": "Testing whether software meets its performance requirements under realistic load, such as the expected number of users or transactions."
+    },
+    {
+      "term": "Saboteur",
+      "definition": "A deliberately introduced bug used to check that the test suite detects it."
+    },
+    {
+      "term": "State coverage",
+      "definition": "How many of a program's possible states the tests exercise, as opposed to how many lines of code they execute."
+    },
+    {
+      "term": "Property-based testing",
+      "definition": "Testing by having the computer generate many inputs from the code's contracts and invariants and checking those properties hold for each."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.09.c1",
+      "type": "basic",
+      "front": "Why do the authors insist that a team be small and stable rather than simply staffed with good people?",
+      "back": "Communication paths multiply as a team grows and break down on large teams, and people constantly reassigned never build trust. A real team knows, trusts and depends on each other.",
+      "keyIdeaId": "pragprog-2e.09.k1",
+      "tags": ["team"]
+    },
+    {
+      "id": "pragprog-2e.09.c2",
+      "type": "basic",
+      "front": "How much process should a team of good developers be given?",
+      "back": "Only as much structure as it takes to back them up and keep the project delivering value. Beyond that, like a painter adding coats, more process makes things worse; let individuals shine their own way.",
+      "keyIdeaId": "pragprog-2e.09.k1",
+      "tags": ["team", "process"]
+    },
+    {
+      "id": "pragprog-2e.09.c3",
+      "type": "compare",
+      "front": "A dedicated quality officer vs quality owned by every team member: which do the authors favor, and why?",
+      "back": "Every member. Quality comes from each person's contributions as the work is done; an inspector at the end can't add it.",
+      "keyIdeaId": "pragprog-2e.09.k2",
+      "tags": ["team", "quality"]
+    },
+    {
+      "id": "pragprog-2e.09.c4",
+      "type": "basic",
+      "front": "Why does a careful developer on a team that ignores small flaws tend to stop fixing them?",
+      "back": "It's hard to stay motivated to fix niggling problems when nobody else cares, and worse if the team actively discourages spending time on it. The team as a whole has to refuse to tolerate broken windows.",
+      "keyIdeaId": "pragprog-2e.09.k2",
+      "tags": ["team", "technical-debt", "quality"]
+    },
+    {
+      "id": "pragprog-2e.09.c5",
+      "type": "basic",
+      "front": "Why are teams even more prone than individuals to missing a slow change in a project?",
+      "back": "Each person assumes someone else is handling it, or that the lead already approved the extra feature a user asked for. Nobody owns noticing.",
+      "keyIdeaId": "pragprog-2e.09.k3",
+      "tags": ["team", "change-management", "scope"]
+    },
+    {
+      "id": "pragprog-2e.09.c6",
+      "type": "basic",
+      "front": "What should a team do about changes in scope, timeline or environment that weren't in the original plan?",
+      "back": "Not necessarily reject them, but make sure everyone notices: watch for them actively and track new requirements, for example on a chart that shows the goalposts moving.",
+      "keyIdeaId": "pragprog-2e.09.k3",
+      "tags": ["team", "scope", "project-management"]
+    },
+    {
+      "id": "pragprog-2e.09.c7",
+      "type": "basic",
+      "front": "Your team agrees to improve its process \"whenever there's some slack\". Why won't it happen, and what's the fix?",
+      "back": "Free moments never arrive while there's feature work. Put the improvement on the schedule as real tasks in the same backlog, and do them.",
+      "keyIdeaId": "pragprog-2e.09.k4",
+      "tags": ["team", "process", "planning"]
+    },
+    {
+      "id": "pragprog-2e.09.c8",
+      "type": "basic",
+      "front": "Besides features, what kinds of work should appear on a team's schedule?",
+      "back": "Maintenance of old systems, reflection on and refinement of the process, deliberate experiments with new technology, and spreading skills across the team.",
+      "keyIdeaId": "pragprog-2e.09.k4",
+      "tags": ["team", "planning", "learning"]
+    },
+    {
+      "id": "pragprog-2e.09.c9",
+      "type": "basic",
+      "front": "Someone suggests adopting a framework because it was the talk of a conference. What should the team do instead?",
+      "back": "Vet it deliberately: schedule a task to prototype with it and analyze the results before adopting it.",
+      "keyIdeaId": "pragprog-2e.09.k4",
+      "tags": ["team", "learning", "prototyping"]
+    },
+    {
+      "id": "pragprog-2e.09.c10",
+      "type": "basic",
+      "front": "Why does duplicated work between team members usually signal a communication problem?",
+      "back": "People only avoid building the same thing twice if they know what others are doing. That takes communication that is instant and frictionless, not a weekly meeting to ask a question.",
+      "keyIdeaId": "pragprog-2e.09.k5",
+      "tags": ["team", "communication", "duplication"]
+    },
+    {
+      "id": "pragprog-2e.09.c11",
+      "type": "basic",
+      "front": "How can a team present a clear presence to the rest of the organization?",
+      "back": "Present a single, consistent voice: well-run meetings and consistent, accurate documents. Giving the project a memorable name and logo, and using it, gives the team an identity others can recognize. Internally, debate can stay lively.",
+      "keyIdeaId": "pragprog-2e.09.k5",
+      "tags": ["team", "communication"]
+    },
+    {
+      "id": "pragprog-2e.09.c12",
+      "type": "compare",
+      "front": "Separate specialist teams handing work along (design, then backend, then QA) vs one team with all those skills: which, and why?",
+      "back": "One team. Handoffs add gates where work waits for approval, and developers far from users lose the context to decide well. A team with every skill can ship thin end-to-end slices and tune itself quickly.",
+      "keyIdeaId": "pragprog-2e.09.k6",
+      "tags": ["team", "tracer-bullets", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c13",
+      "type": "cloze",
+      "front": "A team that has every skill needed to build and ship a feature end to end, with no handoffs, is a {{c1::fully functional}} team.",
+      "back": "It lets the team build tracer-bullet features through the whole system and get fast feedback on how well it delivers.",
+      "keyIdeaId": "pragprog-2e.09.k6",
+      "tags": ["team", "tracer-bullets", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c14",
+      "type": "basic",
+      "front": "Why should a team automate formatting, testing and deployment instead of relying on agreed standards?",
+      "back": "Automation gives consistency and accuracy every time with no effort or argument, so the team needs people who can build and maintain those tools.",
+      "keyIdeaId": "pragprog-2e.09.k13",
+      "tags": ["team", "automation"]
+    },
+    {
+      "id": "pragprog-2e.09.c15",
+      "type": "basic",
+      "front": "A team holds its daily stand-up once a week and its sprints keep stretching, but uses a popular agile tool. Why aren't they getting results?",
+      "back": "They've copied the visible artifacts, sometimes only in name, without the substance those practices exist to support. That's a cargo cult: the form is there, the effect isn't.",
+      "keyIdeaId": "pragprog-2e.09.k7",
+      "tags": ["process", "agile", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c16",
+      "type": "cloze",
+      "front": "Imitating a successful practice's visible form in the hope of getting its results is called a {{c1::cargo cult}}.",
+      "back": "Named after islanders who built imitation airstrips from local materials, hoping the supply planes would return.",
+      "keyIdeaId": "pragprog-2e.09.k7",
+      "tags": ["process", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c17",
+      "type": "compare",
+      "front": "Adopt a famous company's engineering process wholesale vs pilot pieces of it with one team: which, and why?",
+      "back": "Pilot. Their process fits their market, scale, skills and culture, which probably aren't yours, and they didn't work that way while growing either. Try it small, keep what works and discard the rest.",
+      "keyIdeaId": "pragprog-2e.09.k7",
+      "tags": ["process", "critical-thinking"]
+    },
+    {
+      "id": "pragprog-2e.09.c18",
+      "type": "basic",
+      "front": "Why do the authors distrust certifications that teach a methodology's rules?",
+      "back": "They reward memorizing and following rules, when what you need is to see past them and exploit what fits your situation. Take the best parts of several methods and adapt them.",
+      "keyIdeaId": "pragprog-2e.09.k7",
+      "tags": ["process", "learning"]
+    },
+    {
+      "id": "pragprog-2e.09.c19",
+      "type": "basic",
+      "front": "What's the risk of investing too heavily in one methodology?",
+      "back": "You get so used to it that you stop seeing alternatives and lose the ability to adapt quickly, which defeats the point of having a method at all.",
+      "keyIdeaId": "pragprog-2e.09.k7",
+      "tags": ["process"]
+    },
+    {
+      "id": "pragprog-2e.09.c20",
+      "type": "basic",
+      "front": "If the goal isn't to \"do Scrum\" or \"do Lean\", what is it?",
+      "back": "To be able to deliver working software that gives users a new capability whenever they need it. Methods are only useful insofar as they move you toward that.",
+      "keyIdeaId": "pragprog-2e.09.k8",
+      "tags": ["process", "continuous-delivery"]
+    },
+    {
+      "id": "pragprog-2e.09.c21",
+      "type": "basic",
+      "front": "Your team releases every quarter. How do you move toward continuous delivery?",
+      "back": "Shorten the cycle step by step: quarters to months, months to weeks, weeks to days, and finally on demand. Aiming in the right direction matters more than leaping there.",
+      "keyIdeaId": "pragprog-2e.09.k8",
+      "tags": ["continuous-delivery", "iteration"]
+    },
+    {
+      "id": "pragprog-2e.09.c22",
+      "type": "compare",
+      "front": "Being able to deliver on demand vs actually releasing constantly: are they the same?",
+      "back": "No. On demand means you can release whenever it's needed; you still choose to release when users need it and it makes business sense.",
+      "keyIdeaId": "pragprog-2e.09.k8",
+      "tags": ["continuous-delivery"]
+    },
+    {
+      "id": "pragprog-2e.09.c23",
+      "type": "basic",
+      "front": "How can a team ship unfinished features continuously without exposing them to everyone?",
+      "back": "Develop on the main trunk rather than long-lived branches and wrap new features in feature switches, turning them on for selected users first.",
+      "keyIdeaId": "pragprog-2e.09.k8",
+      "tags": ["continuous-delivery", "version-control", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c24",
+      "type": "code",
+      "front": "What does this pipeline config make version control responsible for, and why is that a good thing?\n```yaml\non:\n  push:\n    branches: [main]   # build and test\n    tags: [\"v*\"]       # also release\njobs:\n  build: { run: ./ci/build_and_test.sh }\n  release:\n    if: tag\n    run: ./ci/deploy.sh production\n```",
+      "back": "Commits trigger builds and tests, and tags trigger releases. Releases become routine and repeatable, and they don't depend on any particular build machine or developer's laptop.",
+      "keyIdeaId": "pragprog-2e.09.k9",
+      "tags": ["version-control", "automation", "continuous-delivery"]
+    },
+    {
+      "id": "pragprog-2e.09.c25",
+      "type": "basic",
+      "front": "Why can a project whose whole build lives in version control use disposable build machines?",
+      "back": "Everything needed to build and deploy is in the repository, so any fresh machine or cloud container can do it. No precious, fragile build box in the corner that nobody dares touch.",
+      "keyIdeaId": "pragprog-2e.09.k9",
+      "tags": ["version-control", "automation"]
+    },
+    {
+      "id": "pragprog-2e.09.c26",
+      "type": "basic",
+      "front": "Why start writing tests as soon as there is code, rather than near the end?",
+      "back": "Small bugs grow into big ones fast, and big ones are much harder to catch. Lots of early unit tests cost time up front but are far cheaper over the project's life.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing"]
+    },
+    {
+      "id": "pragprog-2e.09.c27",
+      "type": "cloze",
+      "front": "A piece of code isn't {{c1::done}} until every test in the automated build passes.",
+      "back": "Passing the suite is what gives you confidence the work is finished, not the moment you stop typing.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing", "automation"]
+    },
+    {
+      "id": "pragprog-2e.09.c28",
+      "type": "basic",
+      "front": "Why should the test environment match production as closely as possible?",
+      "back": "Any difference between them is a place where bugs can live undetected until real users hit them.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing", "environments"]
+    },
+    {
+      "id": "pragprog-2e.09.c29",
+      "type": "compare",
+      "front": "Unit tests vs integration tests: what is each best at catching?",
+      "back": "Unit tests catch small defects inside a single module, and modules must pass them first. Integration tests catch failures where subsystems meet, often the biggest source of bugs; good contracts make those easier to find.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c30",
+      "type": "basic",
+      "front": "A system passes every unit and integration test. Which testing question is still open?",
+      "back": "Validation and verification: does it meet what users actually need, under their real usage patterns rather than developer test data? A bug-free system that solves the wrong problem isn't useful.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing", "requirements", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c31",
+      "type": "basic",
+      "front": "What does performance testing check that functional tests don't?",
+      "back": "Whether the software meets its performance requirements under realistic conditions, such as the expected number of users, connections or transactions, and whether it scales. It may need special tools to simulate load.",
+      "keyIdeaId": "pragprog-2e.09.k10",
+      "tags": ["testing", "performance", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c32",
+      "type": "code",
+      "front": "A saboteur changes `-` to `+` in `apply_discount`. Does this test notice?\n```python\ndef apply_discount(price, pct):\n    return price * (1 - pct / 100)\n\ndef test_apply_discount():\n    assert apply_discount(80, 0) == 80\n```",
+      "back": "No: with a zero discount both versions return 80. Planting bugs on purpose exposes tests that can't fail; this one needs a non-zero discount case.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing"]
+    },
+    {
+      "id": "pragprog-2e.09.c33",
+      "type": "code",
+      "front": "`test_average` covers every line of this function. Which state is still untested?\n```python\ndef average(values):\n    return sum(values) / len(values)\n\ndef test_average():\n    assert average([2, 4]) == 3\n```",
+      "back": "The empty list, which divides by zero. Line coverage says each line ran, not which of the program's states were exercised.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing", "coverage"]
+    },
+    {
+      "id": "pragprog-2e.09.c34",
+      "type": "compare",
+      "front": "Line coverage vs state coverage: which tells you more about how thoroughly code is tested?",
+      "back": "State coverage, since bugs hide in particular combinations of inputs and conditions, not in lines. Coverage tools give a rough feel; counting all states is generally infeasible.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing", "coverage", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c35",
+      "type": "cloze",
+      "front": "Having the computer generate many inputs from the code's contracts and invariants, to explore states you didn't think of, is {{c1::property-based testing}}.",
+      "back": "It's one practical way to push toward state coverage without listing every state by hand.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c36",
+      "type": "code",
+      "front": "QA reports that a search for a name with an apostrophe crashes. The developer says it's fixed and will never recur. What should land alongside the fix?\n```python\ndef test_search_name_with_apostrophe():\n    add_customer(\"Dara O'Neill\")\n    assert [c.name for c in search(\"O'Neill\")] == [\"Dara O'Neill\"]\n```",
+      "back": "A test like this one, added to the automated suite. Once a human finds a bug, the tests should check for it every time afterward, however trivial it seems, because it will come back.",
+      "keyIdeaId": "pragprog-2e.09.k12",
+      "tags": ["testing", "regression"]
+    },
+    {
+      "id": "pragprog-2e.09.c37",
+      "type": "compare",
+      "front": "A wiki page of setup steps for every developer vs a setup script in the repository: which, and why?",
+      "back": "The script. People follow steps slightly differently, so machines drift and bugs appear on one and not another. A script runs the same way every time, and its history is versioned.",
+      "keyIdeaId": "pragprog-2e.09.k13",
+      "tags": ["automation", "environments"]
+    },
+    {
+      "id": "pragprog-2e.09.c38",
+      "type": "basic",
+      "front": "Everything in your deploy is scripted except one manual step \"just for now\". Why is that a big deal?",
+      "back": "One manual step means the deploy can't be fully automatic or run on an anonymous machine, and it's a broken window that invites more manual steps.",
+      "keyIdeaId": "pragprog-2e.09.k13",
+      "tags": ["automation", "technical-debt"]
+    },
+    {
+      "id": "pragprog-2e.09.c39",
+      "type": "basic",
+      "front": "At the start of a project, what question helps you find out what will actually delight its sponsors?",
+      "back": "Ask how everyone will know the project succeeded some time after it's done. The answer is usually a business outcome, such as retention, data quality or cost, rather than anything about the software.",
+      "keyIdeaId": "pragprog-2e.09.k14",
+      "tags": ["users", "requirements"]
+    },
+    {
+      "id": "pragprog-2e.09.c40",
+      "type": "basic",
+      "front": "You learn that the project's real goal is fewer support calls, and a stated requirement doesn't help with that. What should you do?",
+      "back": "Suggest changing the requirement, showing how your alternative moves closer to the goal. Stated requirements are sometimes just a guess at an implementation, dressed up as a need.",
+      "keyIdeaId": "pragprog-2e.09.k14",
+      "tags": ["users", "requirements"]
+    },
+    {
+      "id": "pragprog-2e.09.c41",
+      "type": "basic",
+      "front": "Why do the authors say a developer's real job title should be problem solver?",
+      "back": "Users care about solving their business problem, not about code. Developers who see many parts of an organization can often spot ways to solve it that individual departments miss.",
+      "keyIdeaId": "pragprog-2e.09.k14",
+      "tags": ["users", "career"]
+    },
+    {
+      "id": "pragprog-2e.09.c42",
+      "type": "basic",
+      "front": "How can pride of code ownership go wrong on a team?",
+      "back": "People get territorial, avoid shared foundation code, and favor their own code over colleagues'. Signing your work has to come with respect for other people's code.",
+      "keyIdeaId": "pragprog-2e.09.k15",
+      "tags": ["team", "responsibility"]
+    },
+    {
+      "id": "pragprog-2e.09.c43",
+      "type": "compare",
+      "front": "Individual code ownership vs communal ownership: what must communal ownership guard against, and how?",
+      "back": "Anonymity, which breeds sloppiness and excuses. Communal ownership works when backed by practices such as pair programming that keep people accountable for the code.",
+      "keyIdeaId": "pragprog-2e.09.k15",
+      "tags": ["team", "responsibility", "pair-programming"]
+    },
+    {
+      "id": "pragprog-2e.09.c44",
+      "type": "cloze",
+      "front": "Being able to release working software to users at any moment, rather than at the end of a long fixed cycle, is {{c1::continuous delivery}}.",
+      "back": "It needs solid infrastructure first: version control driving the build, automated tests and fully scripted deployment.",
+      "keyIdeaId": "pragprog-2e.09.k8",
+      "tags": ["continuous-delivery", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c45",
+      "type": "cloze",
+      "front": "A bug introduced on purpose to check that the test suite detects it is a {{c1::saboteur}}.",
+      "back": "Like testing a burglar alarm by trying to break in. At system level, deliberately killing services tests resilience the same way.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "pragprog-2e.09.c46",
+      "type": "cloze",
+      "front": "Tests should aim at {{c1::state coverage}}, exercising the program's possible states, rather than just executing every line.",
+      "back": "Two lines can hide thousands of input combinations, only one of which fails.",
+      "keyIdeaId": "pragprog-2e.09.k11",
+      "tags": ["testing", "coverage", "term"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.09.q1",
+      "type": "mcq",
+      "question": "A department of forty developers is reshuffled across projects every few weeks. Which change best fits the chapter's idea of a team?",
+      "options": [
+        "Add a quality officer to each project",
+        "Form small groups that stay together and get to know each other",
+        "Hold a weekly all-hands to share status",
+        "Write a common process document for everyone to follow"
+      ],
+      "answer": "Form small groups that stay together and get to know each other",
+      "explanation": "A team is small and stable, with members who trust and rely on each other. Large, shifting groups communicate poorly, and quality can't be delegated to one role."
+    },
+    {
+      "id": "pragprog-2e.09.q2",
+      "type": "short",
+      "question": "Leadership wants to copy the engineering process of a famous tech company. What would you advise, and why?",
+      "answer": "Don't adopt it wholesale. Check whether your context (market, scale, skills, culture) is similar, pilot the pieces that seem useful with one team, keep what works and drop the rest.",
+      "explanation": "Copying visible practices without the context behind them is cargo-cult behavior; that company's success comes from adapting, which is what you should copy."
+    },
+    {
+      "id": "pragprog-2e.09.q3",
+      "type": "mcq",
+      "question": "A team's build, tests and deploys all run from a script triggered by commits and tags, but production releases still need someone to edit a config file on the server. What's the biggest problem?",
+      "options": [
+        "The config file format is probably outdated",
+        "The release can't be fully automatic or repeatable, and that manual step invites more",
+        "Tags shouldn't be used for releases",
+        "The tests are probably too slow"
+      ],
+      "answer": "The release can't be fully automatic or repeatable, and that manual step invites more",
+      "explanation": "Manual steps break repeatability and block automated delivery. Configuration should be under version control and applied by the same automation."
+    },
+    {
+      "id": "pragprog-2e.09.q4",
+      "type": "mcq",
+      "question": "Your test suite reports full line coverage. Which statement is most accurate?",
+      "options": [
+        "The code is thoroughly tested",
+        "Every bug that can occur would be caught",
+        "Every line ran, but many input combinations and states may never have been tried",
+        "Coverage tools are useless and should be ignored"
+      ],
+      "answer": "Every line ran, but many input combinations and states may never have been tried",
+      "explanation": "Bugs depend on states, not lines. Coverage gives a rough feel; planted bugs and generated inputs tell you more about how good the tests are."
+    },
+    {
+      "id": "pragprog-2e.09.q5",
+      "type": "short",
+      "question": "A tester finds a bug in date parsing. The fix is one character and the developer says a test isn't worth it. What's the counterargument?",
+      "answer": "Any bug that escaped the tests should get an automated test so a human never has to find it again. Bugs do recur, and chasing ones the suite could catch wastes everyone's time.",
+      "explanation": "Tightening the net after each escape is the most important habit in testing, however trivial the bug."
+    },
+    {
+      "id": "pragprog-2e.09.q6",
+      "type": "mcq",
+      "question": "A project to merge two customer databases ships on time and bug-free, yet the sponsor is unhappy. What was most likely missed?",
+      "options": [
+        "More detailed requirements documents",
+        "The business outcome the sponsor would judge success by, such as data quality or cost",
+        "A longer testing phase",
+        "A more popular database technology"
+      ],
+      "answer": "The business outcome the sponsor would judge success by, such as data quality or cost",
+      "explanation": "Delivering working code isn't enough; users judge by the value they expected. Asking early how success will be measured lets the team steer toward it."
+    },
+    {
+      "id": "pragprog-2e.09.q7",
+      "type": "short",
+      "question": "Why do handoffs between separate design, development and QA teams slow delivery and lower quality?",
+      "answer": "Each handoff is a gate where work waits for acceptance, and developers distant from users lack the context for good decisions. A team with all the skills can ship small end-to-end slices and learn quickly.",
+      "explanation": "The roles are views of one problem; separating them adds waste and cuts feedback."
+    }
+  ],
+  "applyPrompts": [
+    "List the work your team did last month that wasn't a feature. Which of it was scheduled, and what improvement keeps being postponed for \"when there's time\"?",
+    "Trace how a change gets from a commit to production on a project you work on. Where is a person doing something by hand, and what would it take to script it?",
+    "Ask the sponsor of something you're building how they'll know in a few months that it worked. How does their answer change what you'd prioritize?"
+  ]
+}

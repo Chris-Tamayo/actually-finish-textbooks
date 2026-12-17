@@ -1,0 +1,705 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "preview": "No one writes perfect software, including you, so the useful question is how to keep your own mistakes from doing harm. This chapter turns that admission into habits: agreeing on what each routine expects and promises, stopping a program the moment it finds itself in an impossible state, checking your assumptions in the running code, making sure every resource you take gets handed back, and never committing to more of the future than you can actually see.",
+  "summary": "Perfect software doesn't exist, so drive defensively, and include yourself among the drivers you don't trust.\n\nDesign by Contract makes each routine's deal explicit. Preconditions are what the caller must ensure before calling; postconditions are what the routine guarantees on return; invariants are what always holds between calls. Breaking a contract is a bug, which is why preconditions are not a tool for validating user input. Accept little and promise little. Even without language support, writing the contract down before coding forces clear thinking, and it complements tests: it covers every case, needs no setup, and lives in the code for good. Assertions can enforce part of it. Some requirements are semantic invariants, laws central to what the system means, such as never applying a payment twice; state them plainly so they guide design.\n\nWhen code discovers that something impossible has happened, stop. A crashed program does less damage than one carrying on with corrupt state. Let exceptions propagate rather than catching, logging and rethrowing each one, and where it fits, let a supervisor restart what failed.\n\nAssert anything you believe can't happen, but don't use assertions for ordinary error handling, and keep side effects out of them. Leave them on in production, which is where the conditions your tests never produced actually occur.\n\nFor resources, the code that acquires one should release it, ideally by tying it to a scope so every exit path, exceptions included, cleans up. Release nested resources in reverse order and acquire them in a consistent order. Where release can't be local, set an explicit ownership rule and check the balance.\n\nFinally, keep each step small enough for feedback to check. Plans that need predictions far ahead are guesses; design code to be replaceable instead.",
+  "preReadingQuestions": [
+    "If a function's caller passes it bad data, whose bug is it?",
+    "Why might crashing be the most responsible thing a program can do?",
+    "Assertions only fire on bugs, so why not switch them off once the code ships?",
+    "A service runs fine in testing but dies after a few hours in production with too many open connections. Where would you look first?",
+    "How far ahead should you design for requirements nobody has asked for yet?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.04.k1",
+      "text": "Since nobody writes perfect software, defensive coding has to guard against your own mistakes, not only against other people's code and bad input."
+    },
+    {
+      "id": "pragprog-2e.04.k2",
+      "text": "A contract says that if the caller meets a routine's preconditions, the routine guarantees its postconditions and invariants; a violation is a bug, so preconditions are not a place to validate user input."
+    },
+    {
+      "id": "pragprog-2e.04.k3",
+      "text": "Good contracts are narrow in what they accept and modest in what they guarantee, and writing them down before coding pays off even when the language can't enforce them."
+    },
+    {
+      "id": "pragprog-2e.04.k4",
+      "text": "Contracts complement tests rather than replace them: they define success for every input, need no setup, check internal state, and stay active in production."
+    },
+    {
+      "id": "pragprog-2e.04.k5",
+      "text": "Assertions can only partly emulate contracts, since they don't carry down inheritance hierarchies, can't easily refer to values on entry, don't cover library calls, and can be switched off."
+    },
+    {
+      "id": "pragprog-2e.04.k6",
+      "text": "A semantic invariant is a requirement so central to a system's meaning that it never changes, unlike a policy, and stating it clearly gives a rule for settling hard design and recovery questions."
+    },
+    {
+      "id": "pragprog-2e.04.k7",
+      "text": "Once code detects that the impossible has happened, everything it does next is suspect, so stop as early as possible and let errors propagate rather than limping on."
+    },
+    {
+      "id": "pragprog-2e.04.k8",
+      "text": "Assert whatever you believe can never happen, but keep assertions for bugs rather than expected errors, and never give their conditions side effects."
+    },
+    {
+      "id": "pragprog-2e.04.k9",
+      "text": "Leave assertions on in production, because testing misses most paths and production brings failures testing never sees; disable only the specific checks that measurably cost too much."
+    },
+    {
+      "id": "pragprog-2e.04.k10",
+      "text": "The code that acquires a resource should release it, and tying the resource to a scope guarantees release on every exit path, exceptions included."
+    },
+    {
+      "id": "pragprog-2e.04.k11",
+      "text": "When resources nest or outlive the routine that made them, release them in reverse order, acquire them in a consistent order, give shared structures an explicit ownership rule, and check that everything really is freed."
+    },
+    {
+      "id": "pragprog-2e.04.k12",
+      "text": "Work in small steps whose size is limited by how fast you get feedback; anything that needs predicting far ahead is guesswork, so design code to be replaceable rather than future-proof."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Design by Contract",
+      "definition": "Documenting and agreeing each routine's rights and responsibilities as preconditions, postconditions and invariants, so a correct program does exactly what it claims."
+    },
+    {
+      "term": "Precondition",
+      "definition": "A condition that must hold before a routine is called; ensuring it is the caller's job."
+    },
+    {
+      "term": "Postcondition",
+      "definition": "What a routine promises will be true once it has finished; stating one implies the routine does finish."
+    },
+    {
+      "term": "Class invariant",
+      "definition": "A condition on an object's (or any state's) data that holds whenever control is outside its routines, though it may be broken briefly inside them."
+    },
+    {
+      "term": "Semantic invariant",
+      "definition": "An unchanging requirement central to what a system means, as opposed to a business policy that may change."
+    },
+    {
+      "term": "Supervisor",
+      "definition": "A component that runs other code and decides what to do when it fails, such as cleaning up or restarting it; supervisors can themselves be supervised, forming a tree."
+    },
+    {
+      "term": "Assertion",
+      "definition": "A runtime check that a condition you believe is always true actually holds, failing loudly if it doesn't."
+    },
+    {
+      "term": "Heisenbug",
+      "definition": "A bug whose behavior changes because of the act of observing or debugging it, such as a check that alters program state."
+    },
+    {
+      "term": "Black swan",
+      "definition": "A rare, hard-to-predict event with an outsized effect, the kind that ruins long-range predictions."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.04.c1",
+      "type": "basic",
+      "front": "Defensive coding usually means distrusting inputs and other people's code. What does the pragmatic version add?",
+      "back": "Distrust of yourself. Since you'll make mistakes too, build checks into your own code that catch your errors before they cause damage.",
+      "keyIdeaId": "pragprog-2e.04.k1",
+      "tags": [
+        "defensive-programming"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c2",
+      "type": "basic",
+      "front": "What does Design by Contract mean, and what counts as a correct program under it?",
+      "back": "Stating each routine's rights and responsibilities explicitly. A correct program does exactly what it says it does, nothing extra and nothing missing, and the contract is that statement.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c3",
+      "type": "cloze",
+      "front": "A condition that must be true before a routine may be called, and that the caller is responsible for, is a {{c1::precondition}}.",
+      "back": "The routine can then be written assuming its input is in range.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c4",
+      "type": "basic",
+      "front": "What is a postcondition, and what does having one imply about the routine?",
+      "back": "A guarantee about the state of things when the routine returns. It implies the routine does return, so it can't loop forever.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c5",
+      "type": "basic",
+      "front": "What is a class invariant, and when is it allowed to be false?",
+      "back": "A condition on an object's state that callers can always rely on. It may be broken briefly while a method runs, but must hold again before control returns to the caller.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c6",
+      "type": "basic",
+      "front": "Why can't a class with an invariant expose public setters for the fields the invariant depends on?",
+      "back": "Anyone could then write a value that breaks the invariant, and the class could no longer guarantee it. Changes must go through methods that restore it.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c7",
+      "type": "basic",
+      "front": "A user types a negative number into a form that feeds a square-root function whose precondition forbids negatives. Whose job is it to handle that?",
+      "back": "The caller's. It might reject the input, ask again, or handle the complex case, but the square-root routine should never see a negative argument.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "validation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c8",
+      "type": "compare",
+      "front": "Checking user input vs a precondition check: why shouldn't you use a precondition to reject bad form data?",
+      "back": "Bad user input is expected and needs handling. A precondition failure means a bug, something that should never happen, so it typically raises or stops the program.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "validation",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c9",
+      "type": "code",
+      "front": "Which parts of this function's contract are the caller's responsibility, and which are the function's?\n```python\ndef withdraw(account, amount):\n    assert amount > 0\n    assert account.balance >= amount\n    before = account.balance\n    account.balance -= amount\n    assert account.balance == before - amount\n    return account.balance\n```",
+      "back": "The first two asserts are preconditions: the caller must pass a positive amount that the balance covers. The last is a postcondition the function guarantees. Saving `before` is the manual workaround for referring to the value on entry.",
+      "keyIdeaId": "pragprog-2e.04.k2",
+      "tags": [
+        "design-by-contract",
+        "assertions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c10",
+      "type": "cloze",
+      "front": "A routine that demands a lot of its inputs and commits to very little in its output is written in the {{c1::lazy}} style the authors recommend for contracts.",
+      "back": "A contract that takes any input and guarantees everything means a great deal of code to write, test and maintain.",
+      "keyIdeaId": "pragprog-2e.04.k3",
+      "tags": [
+        "design-by-contract",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c11",
+      "type": "basic",
+      "front": "Your language has no contract support. Is Design by Contract still worth doing?",
+      "back": "Yes. Listing the valid inputs, edge cases and what the routine does and doesn't promise before coding is most of the benefit. Record it in comments or unit tests.",
+      "keyIdeaId": "pragprog-2e.04.k3",
+      "tags": [
+        "design-by-contract",
+        "documentation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c12",
+      "type": "compare",
+      "front": "Contracts vs unit tests: you already have good tests. What does a contract add?",
+      "back": "A test checks one case at a time and only at build time. A contract defines success for every call, needs no mocks, checks internal invariants, and keeps checking in production.",
+      "keyIdeaId": "pragprog-2e.04.k4",
+      "tags": [
+        "design-by-contract",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c13",
+      "type": "compare",
+      "front": "Contracts vs defensive checks in every function: why are contracts the more economical choice?",
+      "back": "Defensive programming has every routine re-validate its data in case nobody else did. A contract says once who must ensure what, so each check happens in one place.",
+      "keyIdeaId": "pragprog-2e.04.k4",
+      "tags": [
+        "design-by-contract",
+        "defensive-programming",
+        "dry"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c14",
+      "type": "basic",
+      "front": "Why do assertions only partly replace built-in contract support?",
+      "back": "An overriding method doesn't inherit its parent's assertions, there's no built-in way to refer to a value as it was on entry, library calls aren't checked, and assertions may be switched off.",
+      "keyIdeaId": "pragprog-2e.04.k5",
+      "tags": [
+        "design-by-contract",
+        "assertions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c15",
+      "type": "basic",
+      "front": "Why is it a big loss that standard libraries don't check contracts?",
+      "back": "Calls from your code into libraries are where many problems first surface, so unchecked calls there let bugs slip through silently.",
+      "keyIdeaId": "pragprog-2e.04.k5",
+      "tags": [
+        "design-by-contract",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c16",
+      "type": "cloze",
+      "front": "A requirement so central to a system's meaning that it never changes with management or policy is a {{c1::semantic invariant}}.",
+      "back": "Business rules that might change belong elsewhere, in more dynamic, configurable logic.",
+      "keyIdeaId": "pragprog-2e.04.k6",
+      "tags": [
+        "design-by-contract",
+        "requirements",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c17",
+      "type": "basic",
+      "front": "You're designing failure recovery for a payment system and the edge cases are piling up. How can one plainly stated rule help?",
+      "back": "A semantic invariant such as \"never charge twice; if in doubt, don't process\" settles each case the same way. The authors used a rule like this on a debit-card switch, and it guided much of the design.",
+      "keyIdeaId": "pragprog-2e.04.k6",
+      "tags": [
+        "requirements",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c18",
+      "type": "basic",
+      "front": "Once you've identified a semantic invariant, what should you do with it?",
+      "back": "State it clearly and unambiguously and make it widely known, whether in the requirements document or on a whiteboard everyone sees. It's a guarantee to every user of the system.",
+      "keyIdeaId": "pragprog-2e.04.k6",
+      "tags": [
+        "requirements",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c19",
+      "type": "basic",
+      "front": "Your code reaches a state you were sure was impossible. Why stop the program instead of carrying on as best it can?",
+      "back": "From that point its state can't be trusted, so anything it does next may be wrong, like writing corrupt data to the database. Stopping usually does far less harm than limping on in a broken state.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "error-handling",
+        "crash-early"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c20",
+      "type": "code",
+      "front": "A bug makes `variance` negative here. Why is this worse than a crash?\n```js\nconst spread = Math.sqrt(variance)\nconst score = spread * weight + bonus\nawait db.saveScore(userId, score)\n```",
+      "back": "`Math.sqrt` of a negative returns NaN instead of failing, so a NaN score is silently saved and shows up later, far from its cause. Failing at the sqrt call would point straight at the problem.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "crash-early",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c21",
+      "type": "basic",
+      "front": "Why give a switch statement a default branch even when you've covered every case you expect?",
+      "back": "So you find out when the \"impossible\" happens, for example a value corrupted by a bug far upstream. The default can raise instead of silently doing nothing.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "crash-early",
+        "defensive-programming"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c22",
+      "type": "code",
+      "front": "What are the two problems with this error handling?\n```python\ntry:\n    charge_card(order)\nexcept CardDeclined:\n    log.error(\"declined\")\n    raise\nexcept GatewayTimeout:\n    log.error(\"gateway timeout\")\n    raise\n```",
+      "back": "The real work is buried under handling that adds little, and it couples the caller to charge_card's list of exceptions, which goes stale when a new one is added. Just call charge_card and let errors propagate.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "error-handling",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c23",
+      "type": "cloze",
+      "front": "In \"let it crash\" systems, a {{c1::supervisor}} runs other code and decides whether to clean up or restart it when it fails.",
+      "back": "Supervisors are supervised too, forming a tree. Erlang and Elixir are built around this, which helps explain their use in fault-tolerant systems.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "crash-early",
+        "fault-tolerance",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c24",
+      "type": "basic",
+      "front": "Crashing immediately isn't always possible. What might you need to do first, and what principle still holds?",
+      "back": "It may need to free resources it holds, record what happened, roll back half-done transactions or tell other processes. But it should still stop as soon as it can, because it's no longer trustworthy.",
+      "keyIdeaId": "pragprog-2e.04.k7",
+      "tags": [
+        "crash-early",
+        "resources"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c25",
+      "type": "basic",
+      "front": "What's an assertion, and when should you reach for one?",
+      "back": "A runtime check that something you believe is always true really is. Add one whenever you catch yourself thinking \"that can never happen\", including checks that an algorithm's result is right.",
+      "keyIdeaId": "pragprog-2e.04.k8",
+      "tags": [
+        "assertions",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c26",
+      "type": "code",
+      "front": "What's wrong with using an assertion here?\n```python\nreply = input(\"Delete all files? [y/n] \")\nassert reply in (\"y\", \"n\"), \"bad reply\"\n```",
+      "back": "A user typing something else is expected, not a bug, so it needs real error handling such as asking again. Assertions are for conditions that should never happen.",
+      "keyIdeaId": "pragprog-2e.04.k8",
+      "tags": [
+        "assertions",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c27",
+      "type": "code",
+      "front": "What does this function actually return?\n```python\ndef next_job(jobs):\n    assert jobs.popleft() is not None\n    return jobs.popleft()\n```",
+      "back": "The second job, not the first: the assertion's own popleft removes one. Checks must not change state; fetch the value first, then assert on it.",
+      "keyIdeaId": "pragprog-2e.04.k8",
+      "tags": [
+        "assertions",
+        "side-effects"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c28",
+      "type": "cloze",
+      "front": "A bug whose behavior changes because the code that observes or checks it alters the system is a {{c1::Heisenbug}}.",
+      "back": "An assertion with a side effect is a classic way to create one.",
+      "keyIdeaId": "pragprog-2e.04.k8",
+      "tags": [
+        "debugging",
+        "assertions",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c29",
+      "type": "basic",
+      "front": "Your assertion handler needs to free resources before the program exits. What's the one thing it must not do?",
+      "back": "Rely on the data that made the assertion fail. That information is exactly what can't be trusted any more.",
+      "keyIdeaId": "pragprog-2e.04.k8",
+      "tags": [
+        "assertions",
+        "crash-early"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c30",
+      "type": "basic",
+      "front": "\"Assertions only catch bugs, so switch them off once the code is tested.\" What two assumptions does this get wrong?",
+      "back": "That testing finds all the bugs, when it covers only a tiny share of possible paths; and that production behaves like the test lab, when real systems hit full disks, exhausted memory and cut cables.",
+      "keyIdeaId": "pragprog-2e.04.k9",
+      "tags": [
+        "assertions",
+        "production",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c31",
+      "type": "compare",
+      "front": "One assertion re-checks that a large array is sorted after every sort and shows up in profiles. Turn off all assertions, or just that one?",
+      "back": "Just that one, and make it optional. Assertions are a safety net for production; only disable a check whose cost you've measured as unacceptable.",
+      "keyIdeaId": "pragprog-2e.04.k9",
+      "tags": [
+        "assertions",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c32",
+      "type": "basic",
+      "front": "How can assertions left on in production make a product more stable over time?",
+      "back": "Well-written failures that report the relevant state give you data from real users under real conditions, so you can fix rare, hard-to-reproduce bugs.",
+      "keyIdeaId": "pragprog-2e.04.k9",
+      "tags": [
+        "assertions",
+        "production",
+        "feedback"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c33",
+      "type": "code",
+      "front": "Under load this service eventually stops responding. Why?\n```python\ndef transfer(src, dst, amount):\n    locks.acquire(src.id)\n    if src.balance < amount:\n        return False\n    src.balance -= amount\n    dst.balance += amount\n    locks.release(src.id)\n    return True\n```",
+      "back": "The early return skips the release, so every rejected transfer leaves its account locked. The acquire and release should be balanced in one place, ideally with a scoped construct like `with locks.held(src.id):`.",
+      "keyIdeaId": "pragprog-2e.04.k10",
+      "tags": [
+        "resources",
+        "concurrency"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c34",
+      "type": "basic",
+      "front": "One method opens a file and stores it in a field; a different method closes it. Why is that fragile?",
+      "back": "The two methods are coupled through hidden shared state. Any change to the flow that skips the closing method leaks the file, and the caller can't see that pairing at all.",
+      "keyIdeaId": "pragprog-2e.04.k10",
+      "tags": [
+        "resources",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c35",
+      "type": "cloze",
+      "front": "Binding a resource's lifetime to a {{c1::scope}}, such as a with block or a variable whose destructor runs on exit, guarantees it is released on every path out.",
+      "back": "Returns, breaks and exceptions all release it without you having to remember. When in doubt, reduce scope.",
+      "keyIdeaId": "pragprog-2e.04.k10",
+      "tags": [
+        "resources",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c36",
+      "type": "code",
+      "front": "What goes wrong here if `pool.acquire()` raises?\n```python\ntry:\n    conn = pool.acquire()\n    run_report(conn)\nfinally:\n    pool.release(conn)\n```",
+      "back": "The finally block tries to release a connection that was never acquired (here `conn` isn't even defined), hiding the original error. Acquire before the try, so cleanup only covers what you actually got.",
+      "keyIdeaId": "pragprog-2e.04.k10",
+      "tags": [
+        "resources",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c37",
+      "type": "cloze",
+      "front": "When a routine holds several resources, it should release them in {{c1::reverse order}} of acquisition.",
+      "back": "If one resource refers to another, freeing the outer one first could leave the inner one orphaned.",
+      "keyIdeaId": "pragprog-2e.04.k11",
+      "tags": [
+        "resources"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c38",
+      "type": "code",
+      "front": "Thread 1 calls `move(a, b)` while thread 2 calls `move(b, a)`. What can happen, and what's the fix?\n```python\ndef move(x, y):\n    with x.lock:\n        with y.lock:\n            y.items.append(x.items.pop())\n```",
+      "back": "Deadlock: each thread holds one lock and waits forever for the other. Acquire locks in the same order everywhere, for example sorted by id.",
+      "keyIdeaId": "pragprog-2e.04.k11",
+      "tags": [
+        "resources",
+        "concurrency",
+        "deadlock"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c39",
+      "type": "basic",
+      "front": "When you free the top level of a linked data structure, what are the options for the pieces it points to?",
+      "back": "Free them recursively, leave them for whoever else references them, or refuse to free the top level while it still holds anything. Choose one per structure, explicitly, and apply it consistently.",
+      "keyIdeaId": "pragprog-2e.04.k11",
+      "tags": [
+        "resources",
+        "memory"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c40",
+      "type": "basic",
+      "front": "How can a long-running request server check that it isn't leaking resources?",
+      "back": "Wrap each resource type to count acquisitions and releases, then check at a point where usage should be steady, such as the top of the main loop before waiting for the next request.",
+      "keyIdeaId": "pragprog-2e.04.k11",
+      "tags": [
+        "resources",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c41",
+      "type": "basic",
+      "front": "Besides memory and file handles, what resources does a program consume over months that also need balancing?",
+      "back": "Things that grow on disk or in databases: logs, debug files, audit rows. Each needs a plan, such as rotation or expiry, so it doesn't fill up storage.",
+      "keyIdeaId": "pragprog-2e.04.k11",
+      "tags": [
+        "resources",
+        "operations"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c42",
+      "type": "cloze",
+      "front": "How far you can safely go before checking is set by how quickly you get {{c1::feedback}} on each step.",
+      "back": "Feedback is anything that independently confirms or refutes a step: a REPL result, a passing test, a user demo. Never take a step bigger than your feedback can check.",
+      "keyIdeaId": "pragprog-2e.04.k12",
+      "tags": [
+        "feedback",
+        "iteration"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c43",
+      "type": "compare",
+      "front": "Designing a module to handle every extension you might need in two years vs designing it to be easy to throw away and replace: which, and why?",
+      "back": "Replaceable. You can only see a short way ahead, so predicted needs are often wrong. Replaceable code also tends to be less coupled and more cohesive.",
+      "keyIdeaId": "pragprog-2e.04.k12",
+      "tags": [
+        "design",
+        "iteration"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c44",
+      "type": "cloze",
+      "front": "A task that requires predicting far beyond what you can see, such as committing to dates months out or guessing users' future needs, has slipped into {{c1::fortune-telling}}.",
+      "back": "Other signs: designing for future extension, or betting on which technologies will be around.",
+      "keyIdeaId": "pragprog-2e.04.k12",
+      "tags": [
+        "estimation",
+        "planning"
+      ]
+    },
+    {
+      "id": "pragprog-2e.04.c45",
+      "type": "basic",
+      "front": "What is a black swan, and why does it argue against long-range technical bets?",
+      "back": "A rare, hard-to-predict event with an outsized impact. Debates about which of two technologies will win can be made moot by something nobody saw coming, as the web did to rival Unix desktop standards.",
+      "keyIdeaId": "pragprog-2e.04.k12",
+      "tags": [
+        "planning",
+        "risk",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.04.q1",
+      "type": "mcq",
+      "question": "A function `parse_date(s)` has the precondition that `s` is in ISO format. A web form passes whatever the user typed straight into it. Where is the bug?",
+      "options": [
+        "In parse_date, which should accept any format",
+        "In the form handler, which must check or convert the input before calling",
+        "Nowhere, if parse_date raises a clear exception",
+        "In the precondition, which should be removed"
+      ],
+      "answer": "In the form handler, which must check or convert the input before calling",
+      "explanation": "Meeting a precondition is the caller's responsibility, and user input is expected to be wrong sometimes, so it needs ordinary validation before the call. A precondition failure means a bug."
+    },
+    {
+      "id": "pragprog-2e.04.q2",
+      "type": "short",
+      "question": "Your team has thorough unit tests. A colleague says contracts would be redundant. Give two things contracts provide that the tests don't.",
+      "answer": "Any two of: they define correct behavior for all inputs, not just the cases tested; they need no setup or mocks; they check internal invariants rather than only the public interface; they keep running in production rather than only at build time; they avoid duplicating checks in every routine.",
+      "explanation": "Contracts and tests both address correctness but in different ways; tests also tend to focus on the happy path."
+    },
+    {
+      "id": "pragprog-2e.04.q3",
+      "type": "mcq",
+      "question": "Which is the best candidate for a semantic invariant?",
+      "options": [
+        "Orders over a certain amount need a manager's approval",
+        "A booking system must never assign the same seat to two passengers",
+        "Free shipping applies to members this quarter",
+        "Passwords must be changed every few months"
+      ],
+      "answer": "A booking system must never assign the same seat to two passengers",
+      "explanation": "It's central to what the system means and won't change with policy. The others are business rules that can change, which belong in more flexible logic."
+    },
+    {
+      "id": "pragprog-2e.04.q4",
+      "type": "short",
+      "question": "An importer finds a record whose internal checksum doesn't match, which your code assumed could never happen. The batch is half written to the database. Why is stopping better than skipping the record and continuing?",
+      "answer": "Something you believed impossible happened, so the program's state and data can't be trusted. Continuing risks writing more corrupt data. Stop as early as possible, tidying up (such as rolling back the transaction) first if needed.",
+      "explanation": "A crashed program usually does much less damage than one that keeps running in a broken state."
+    },
+    {
+      "id": "pragprog-2e.04.q5",
+      "type": "mcq",
+      "question": "Which use of an assertion is appropriate?",
+      "options": [
+        "assert os.path.exists(user_supplied_path)",
+        "assert response.status == 200 after calling a remote API",
+        "assert len(merged) == len(left) + len(right) after merging two lists",
+        "assert stack.pop() is not None before using the top element"
+      ],
+      "answer": "assert len(merged) == len(left) + len(right) after merging two lists",
+      "explanation": "It checks your own algorithm, which should never fail. Missing files and failed API calls are expected errors needing real handling, and the last one has a side effect."
+    },
+    {
+      "id": "pragprog-2e.04.q6",
+      "type": "short",
+      "question": "Why is leaving assertions enabled in production a better default than turning them off for speed?",
+      "answer": "Testing covers only a tiny share of real inputs and paths, and production brings conditions testing never sees. Assertions catch what slips through. Disable only specific checks whose cost you've measured as too high.",
+      "explanation": "Turning them off assumes testing found every bug and production behaves like testing; both are false."
+    },
+    {
+      "id": "pragprog-2e.04.q7",
+      "type": "mcq",
+      "question": "A service leaks database connections only on some error paths. Which change addresses the cause rather than a symptom?",
+      "options": [
+        "Add a close call in each error branch",
+        "Increase the connection pool size",
+        "Restart the service nightly",
+        "Have the function that opens the connection hold it in a scoped block that always releases it"
+      ],
+      "answer": "Have the function that opens the connection hold it in a scoped block that always releases it",
+      "explanation": "Balancing acquire and release in one place, tied to a scope, covers every exit path. Patching each branch adds more coupled code that the next change can break."
+    },
+    {
+      "id": "pragprog-2e.04.q8",
+      "type": "short",
+      "question": "Two background jobs each update a pair of account records, locking both. One locks A then B, the other B then A. What can happen, and what rule prevents it?",
+      "answer": "Deadlock: each job can hold one lock while waiting forever for the other. Always acquire the same set of resources in the same order everywhere.",
+      "explanation": "Consistent acquisition order removes the circular wait; release in the reverse order to avoid orphaning resources."
+    },
+    {
+      "id": "pragprog-2e.04.q9",
+      "type": "mcq",
+      "question": "A product manager asks you to design the new reporting module so it can support any data source the company might adopt over the next few years. What's the pragmatic response?",
+      "options": [
+        "Build a general plugin framework now to avoid a rewrite later",
+        "Support today's source, keep the module easy to replace, and extend it when real needs appear",
+        "Refuse until all future data sources are specified",
+        "Pick the technology most likely to win and design around it"
+      ],
+      "answer": "Support today's source, keep the module easy to replace, and extend it when real needs appear",
+      "explanation": "You can only see a short way ahead; predicting further is guesswork. Small steps with feedback and replaceable code handle an uncertain future better than speculative design."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a function you wrote recently. Write down its preconditions, postconditions and any invariant it maintains. Which of them does the code actually check, and which callers might be violating them today?",
+    "Search a codebase you work on for places that catch an exception and carry on, or log and rethrow. Which of those would be safer as a crash, and which genuinely need handling?",
+    "Find a resource in your system (connections, locks, temp files, log tables) whose release depends on more than one function or on a cleanup job. How would you restructure it so the code that acquires it is the code that releases it?"
+  ]
+}

@@ -51,9 +51,11 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 ## 5. Main user flows
 
 ### 5.1 First run
-1. Sign in (Cognito: email + password, Google, Apple). Land on **Library**, showing every book that has content.
-2. Tap **Start DDIA**. Everything in the book is browsable right away (summaries, key ideas, cards, quizzes). Only chapters you've marked Read feed into your daily reviews and recall checks.
+1. Sign in (Cognito: email + password, Google, Apple). Land on **Library**. With no books yet it points to **Browse books** (`#/library/browse`), which lists every book on the site with **Start this book** and **Want to read**.
+2. Tap **Start this book**. Everything in the book is browsable right away (summaries, key ideas, cards, quizzes). Only chapters you've marked Read feed into your daily reviews and recall checks.
 3. Offered: **Make a reading plan?**
+
+**Library tabs.** Your books sit on three tabs: **Reading** (started), **Want to read** (saved, not started; Today ignores them) and **Finished** (every chapter checked off; unchecking one moves it back to Reading). Starting a saved book, or checking off any of its chapters, moves it to Reading. A saved book can be removed; a started one stays, since its progress lives on. The shelf is the enrollment's optional `shelf: 'want'`, synced like the rest.
 
 ### 5.2 Create a reading plan
 1. Pick a target finish date or a pace ("1 chapter a week").
