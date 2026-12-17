@@ -264,6 +264,39 @@ describe('store', () => {
     expect((await store.reviewQueue()).fresh).toHaveLength(2)
   })
 
+  it('Want to read saves a book without starting it; starting moves it to Reading', async () => {
+    await store.wantToRead(BOOK)
+    expect(await store.enrolledBookIds()).toEqual([])
+    expect((await store.libraryEntries()).map((e) => [e.bookId, e.shelf])).toEqual([[BOOK, 'want']])
+    // Saving again, or saving a started book, changes nothing.
+    await store.wantToRead(BOOK)
+    expect(await store.libraryEntries()).toHaveLength(1)
+    await store.enroll(BOOK)
+    expect(await store.enrolledBookIds()).toEqual([BOOK])
+    expect((await store.libraryEntries())[0].shelf).toBeUndefined()
+    await store.wantToRead(BOOK)
+    expect((await store.libraryEntries())[0].shelf).toBeUndefined()
+  })
+
+  it('checking a chapter of a saved book starts it', async () => {
+    await store.wantToRead(BOOK)
+    await store.markRead(BOOK, '01')
+    expect(await store.enrolledBookIds()).toEqual([BOOK])
+  })
+
+  it('removeWant takes a saved book off the list but never removes a started one', async () => {
+    await store.wantToRead(BOOK)
+    await store.removeWant(BOOK)
+    expect(await store.libraryEntries()).toEqual([])
+    expect((await db.enrollments.get(BOOK))?.dirty).toBe(1)
+    // It can be saved or started again afterwards.
+    await store.wantToRead(BOOK)
+    expect(await store.libraryEntries()).toHaveLength(1)
+    await store.enroll(BOOK)
+    await store.removeWant(BOOK)
+    expect(await store.enrolledBookIds()).toEqual([BOOK])
+  })
+
   it('plan days can be checked off, and a re-plan keeps going from them', async () => {
     const plan = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6])
     const first = plan.schedule[0]

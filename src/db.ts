@@ -12,7 +12,10 @@ export type ChapterStatus = 'not-started' | 'reading' | 'read'
 
 export interface Enrollment extends Synced {
   bookId: string
+  /** When the book was started, or saved for later while `shelf` is 'want'. */
   startedAt: number
+  /** 'want': saved to Want to read, not started. Absent: started (Reading, or Finished once every chapter is read). */
+  shelf?: 'want'
 }
 
 export interface ChapterProgress extends Synced {

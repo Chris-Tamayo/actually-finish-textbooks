@@ -7,3 +7,10 @@
 .book-card-status { display: flex; justify-content: space-between; gap: var(--s-3); }
 .book-card-next { border-bottom: 0; border-top: 1px solid var(--divider); padding-bottom: 0; }
 .book-card-next:hover .list-row-title { color: var(--accent-strong); }
+
+.library-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.library-head h1 { margin: 0; }
+.library-tabs { margin: var(--s-4) 0; }
+.seg-count { color: var(--muted); font-weight: 400; }
+.browse-search input { width: 100%; max-width: 420px; margin: var(--s-3) 0 var(--s-4); }
+.browse-owned { justify-content: space-between; }
