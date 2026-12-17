@@ -48,6 +48,15 @@ describe('validatePack', () => {
     expect(pack).toBeDefined()
     expect(issues.some((i) => i.level === 'warning' && /typical/.test(i.message))).toBe(true)
   })
+  it('accepts an optional preview and warns when it grows into a summary', () => {
+    const ok = validatePack({ book, chapters: { '01.json': { ...chapter, preview: 'Three short sentences. Framing only. No detail.' } } })
+    expect(ok.pack?.chapters['01']?.preview).toBe('Three short sentences. Framing only. No detail.')
+    expect(ok.issues.some((i) => /preview/.test(i.message))).toBe(false)
+    const long = validatePack({ book, chapters: { '01.json': { ...chapter, preview: Array(95).fill('word').join(' ') } } })
+    expect(long.pack).toBeDefined()
+    expect(long.issues.some((i) => i.level === 'warning' && /preview: 95 words/.test(i.message))).toBe(true)
+    expect(validatePack({ book, chapters: { '01.json': { ...chapter, preview: '' } } }).pack).toBeUndefined()
+  })
   it('checks synthesis references', () => {
     const { issues } = validatePack({
       book,

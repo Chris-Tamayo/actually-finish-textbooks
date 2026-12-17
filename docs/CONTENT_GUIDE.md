@@ -25,6 +25,7 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
 
 | Field | Typical (core chapter) | Rules |
 |---|---|---|
+| `preview` | 3 to 4 sentences, at most about 90 words | Optional. What the chapter is about and why it matters, framed abstractly: the problem and the shape of the answer, no detailed claims or lists. Shown before reading; the full summary stays hidden until the reader's recall dump. If missing, the summary's first paragraph is used, so write that paragraph to stand alone. |
 | `summary` | 100 to 300 words, by substance | The chapter's argument in one pass: problem, main ideas, trade-offs. No "In this chapter..." |
 | `preReadingQuestions` | 3 to 5 | Questions the chapter answers. Make the reader curious. |
 | `keyIdeas` | 3 to 12 | One sentence each, a claim not a topic. Good: "Synchronous replication guarantees an up-to-date follower but blocks writes if that follower stalls." Bad: "Synchronous replication." |
@@ -44,6 +45,7 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
   - `code`: front shows a short snippet (our own, under 15 lines, fenced with a language) and asks what it does, what breaks, or its complexity.
   - `compare`: "X vs Y: which and why for <situation>?" Back gives the deciding factor.
 - Aim for roughly 50% basic, 20% cloze, 30% code + compare (code/compare where the chapter supports it).
+- Tag every card that tests a term's definition with `term` (Review has a "Terms only" filter for them).
 - Tags: lowercase kebab-case topics (`replication`, `consistency-models`). Reuse existing tags across books where they fit.
 
 ## Copyright checklist (every chapter)

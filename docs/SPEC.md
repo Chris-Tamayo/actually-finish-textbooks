@@ -76,7 +76,7 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 2. Front, try to answer in your head (typing is optional), tap to flip, then grade with two choices, like Quizlet: **Know** or **Still learning**. On a phone, swipe right for Know and left for Still learning; on a keyboard, 2 / → and 1 / ←. They map to FSRS **Good** and **Again**. FSRS fully supports pass/fail grading; Hard and Easy only fine-tune intervals, so we drop them to keep review fast on a phone.
 3. Cards with 4+ lapses get flagged: "Rewrite this card or re-read the chapter."
 4. Any deck card can be suspended, or copied into an own card and edited.
-5. Any card can be **starred** (Quizlet-style). Review has a **Starred** tab that studies every starred card, due or not. Starring doesn't change scheduling; grades in a starred session go to FSRS as usual (an early review just grows the interval less).
+5. Any card can be **starred** (Quizlet-style). Review has a **Starred** tab that studies every starred card, due or not, and a **Terms only** tab: the usual due and new cards, narrowed to deck cards tagged `term`. Starring doesn't change scheduling; grades in a starred session go to FSRS as usual (an early review just grows the interval less).
 
 ### 5.5 Recall checks
 - On Today, at most one a day, oldest first. Same blank-page plus self-check flow as 5.3, against the same key ideas.
@@ -113,6 +113,8 @@ So notes are **directed, short, and built to feed recall**, but always skippable
 | **Scratch** | Any time | Free-form markdown | The escape hatch, never forced |
 
 Optional **compare table** block: a quick matrix (rows = options, columns = criteria) for trade-off chapters, like B-tree vs LSM-tree. Users can always build their own in their notes, since comparing in your own words is good practice. Authors can also provide tables in the content pack (`compareTables`), shown on the Study tab; the notes page suggests building yours from memory first, then checking.
+
+**Study tab** (authored material). Before the chapter has any recall attempt, it shows a short **preview** (the pack's `preview`, else the summary's first paragraph) with the pre-reading questions ("try to answer before you read"), and the full summary sits behind **Show full summary**; key ideas stay collapsed. Once the recall dump (or any later recall check) is done, the full summary and key ideas open by default, as feedback on what you missed. See the advance-organizer and pretesting rows in the research notes.
 
 Rules: every prompt is skippable; Q&A notes are capped visually (short answers), and there's no "paste a quote" feature, since highlights belong in your e-reader. The whole after-reading flow should take about 10 to 15 minutes.
 
@@ -179,6 +181,7 @@ content/books/<book-id>/          e.g. ddia-1e
 
 `chapters/NN.json` holds:
 - `weight`: `core | supporting | light`. The author's judgment of how much the chapter matters. Light chapters get one recall check instead of three.
+- `preview` (optional): 3 to 4 sentences of abstract framing shown before reading; not a mini summary. Missing: the summary's first paragraph is used.
 - `summary`: own words, length proportional to substance.
 - `preReadingQuestions`, `keyIdeas` (`{ id, text }`), `terms` (`{ term, definition }`).
 - `cards`: `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.

@@ -3,7 +3,7 @@ import { formatDay, toDay } from '../lib/dates'
 import { dayRange, todaysAssignment } from '../lib/plan'
 import { stageLabel } from '../lib/recall'
 import { href } from '../router'
-import { bookProgress, chapterCards, getNotes, getPlan, getProgress, setDayDone, setReviewEnabled, startReading } from '../store'
+import { bookProgress, chapterCards, getNotes, getPlan, getProgress, hasRecalled, setDayDone, setReviewEnabled, startReading } from '../store'
 import { useLive } from '../useLive'
 import { CardsTab } from './chapter/CardsTab'
 import { NotesTab } from './chapter/NotesTab'
@@ -30,6 +30,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       cards: await chapterCards(bookId, chapterId),
       plan: await getPlan(bookId),
       progressAll: await bookProgress(bookId),
+      recalled: await hasRecalled(bookId, chapterId),
     }),
     [bookId, chapterId],
   )
@@ -115,7 +116,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       </nav>
 
       {active === 'notes' && <NotesTab bookId={bookId} chapterId={chapterId} notes={notes} content={content} cards={cards} />}
-      {active === 'study' && <StudyTab bookId={bookId} chapterId={chapterId} content={content} isRead={isRead} />}
+      {active === 'study' && <StudyTab bookId={bookId} chapterId={chapterId} content={content} recalled={data.recalled} />}
       {active === 'cards' && <CardsTab bookId={bookId} chapterId={chapterId} cards={cards} content={content} reviewEnabled={p.reviewEnabled} />}
 
       <nav className="chapter-nav row small">

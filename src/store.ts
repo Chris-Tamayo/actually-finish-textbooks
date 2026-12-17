@@ -258,9 +258,17 @@ export interface Queue {
 }
 
 /** Due cards first (oldest due first), then new cards up to today's cap. Interleaved across chapters and books. */
-export async function reviewQueue(now = new Date()): Promise<Queue> {
+/** Tag on deck cards that test a term's definition; drives the Review "Terms only" filter. */
+export const TERM_TAG = 'term'
+
+/**
+ * Due and new cards in scope. With `tag`, only cards carrying it, and the new-card
+ * allowance is filled from those cards, so a filter never comes back empty just
+ * because other new cards were first in line.
+ */
+export async function reviewQueue(now = new Date(), opts: { tag?: string } = {}): Promise<Queue> {
   const settings = await getSettings()
-  const cards = (await cardsInScope()).filter((c) => !c.state?.suspended)
+  const cards = (await cardsInScope()).filter((c) => !c.state?.suspended && (!opts.tag || (c.tags ?? []).includes(opts.tag)))
   const due = cards
     .filter((c) => c.state && c.state.fsrs.reps > 0 && new Date(c.state.fsrs.due) <= now)
     .sort((a, b) => a.state!.fsrs.due.localeCompare(b.state!.fsrs.due))
@@ -368,6 +376,11 @@ export async function recallDueList(today = toDay()): Promise<RecallDue[]> {
  * finish flow), oldest first. A chapter checked off on the book page lands here until its finish
  * flow is done.
  */
+/** Whether the chapter has any recall attempt (the after-reading dump or a later check). */
+export async function hasRecalled(bookId: string, chapterId: string): Promise<boolean> {
+  return alive(await db.attempts.toArray()).some((a) => a.bookId === bookId && a.chapterId === chapterId)
+}
+
 export async function afterReadingDue(): Promise<{ bookId: string; chapterId: string; title: string }[]> {
   const done = new Set(alive(await db.attempts.toArray()).filter((a) => a.kind === 'after-reading' && a.chapterId).map((a) => `${a.bookId}/${a.chapterId}`))
   return alive(await db.progress.toArray())

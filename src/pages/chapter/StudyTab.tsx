@@ -1,10 +1,16 @@
 import { Markdown } from '../../components/Markdown'
 import { Card, Empty } from '../../components/ui'
 import type { ChapterContent } from '../../content/schema'
+import { studyView } from '../../lib/study'
 import { href } from '../../router'
 
-/** Authored study material from the content pack. */
-export function StudyTab({ bookId, chapterId, content, isRead }: { bookId: string; chapterId: string; content?: ChapterContent; isRead: boolean }) {
+/**
+ * Authored study material from the content pack (spec 6.3). Before the chapter's recall dump
+ * it leads with a short preview and the pre-reading questions and keeps the full summary one
+ * tap away, so the summary doesn't stand in for the chapter at recall time. Afterwards the
+ * summary and key ideas open by default, as feedback on what was missed.
+ */
+export function StudyTab({ bookId, chapterId, content, recalled }: { bookId: string; chapterId: string; content?: ChapterContent; recalled: boolean }) {
   if (!content)
     return (
       <Card>
@@ -12,20 +18,49 @@ export function StudyTab({ bookId, chapterId, content, isRead }: { bookId: strin
       </Card>
     )
   const keyIdeas = content.keyIdeas.filter((k) => !k.retired)
+  const view = studyView(content, recalled)
+  const questions = content.preReadingQuestions
   return (
     <div className="study">
-      {!isRead && (
-        <p className="muted small">
-          Tip: after reading, try the <a href={href('finish', bookId, chapterId)}>recall dump</a> before looking here. Recalling first, then checking, sticks much better than re-reading.
-        </p>
+      {!view.open && (
+        <>
+          <Card title="Preview">
+            <Markdown text={view.preview} />
+            {questions.length > 0 && (
+              <>
+                <h3 className="study-sub">Try to answer before you read</h3>
+                <p className="muted small">A guess is fine. Trying first, even wrongly, helps the chapter stick.</p>
+                <ul className="pre-questions">
+                  {questions.map((q, i) => (
+                    <li key={i}>
+                      <Markdown text={q} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Card>
+          <p className="muted small">
+            After reading, do the <a href={href('finish', bookId, chapterId)}>recall dump</a> before the full summary. Recalling first, then checking, sticks much better than re-reading. The summary opens here once you have.
+          </p>
+        </>
       )}
-      <Card title="Summary">
-        <Markdown text={content.summary} />
-      </Card>
+      {(view.open || view.hasMore) && (
+        <Card title="Summary">
+          {view.open ? (
+            <Markdown text={content.summary} />
+          ) : (
+            <details>
+              <summary>Show full summary</summary>
+              <Markdown text={content.summary} />
+            </details>
+          )}
+        </Card>
+      )}
       {keyIdeas.length > 0 && (
         <Card title="Key ideas">
-          <details open={isRead}>
-            <summary>{isRead ? 'Key ideas' : `Show ${keyIdeas.length} key ideas`}</summary>
+          <details open={view.open}>
+            <summary>{view.open ? 'Key ideas' : `Show ${keyIdeas.length} key ideas`}</summary>
             <ol className="key-ideas">
               {keyIdeas.map((k) => (
                 <li key={k.id}>
