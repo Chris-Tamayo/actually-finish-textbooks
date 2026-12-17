@@ -28,6 +28,8 @@ foundation ─┬─ T1 Review + quiz
             └─ T8 Book extraction script ── T9 DDIA content (needs Chris + the ebook)
 ```
 
+T10 (testing pass for a public release) comes later, once most features are built.
+
 All of T1 to T8 depend only on the foundation and can start at once. Screens link to each other's routes, which already exist as placeholders, so no task waits on another. T9 needs T8 and Chris's review checkpoints.
 
 ---
@@ -174,3 +176,20 @@ All of T1 to T8 depend only on the foundation and can start at once. Screens lin
 **Scope:** run the `add-textbook` skill for `ddia-1e`, following `docs/CONTENT_GUIDE.md`, producing `content/books/ddia-1e/chapters/01.json` to `12.json` and `synthesis.json`.
 
 **Acceptance:** `npm run validate-content` has zero errors; warnings reviewed; Chris approves the two sample chapters before the rest are written.
+
+---
+
+## T10. Testing pass for a public release (later)
+
+**When:** after most features are built, before opening the site to other users. Not started yet; until then every change keeps adding unit tests (see `CLAUDE.md`).
+
+**Scope**
+- **Integration tests:** the app against a real sync backend (a deployed dev stack or a local DynamoDB): sign-in, push and pull, conflict resolution between two clients, import and export round trips.
+- **End-to-end tests:** Playwright against a deployed stack, covering the main journeys at phone and desktop width: start a book, make a plan, read and finish a chapter, review cards, a recall check, backup and restore, offline use of the PWA.
+- **Component tests** for the screens with the most logic (review, finish flow, plan editor, Today).
+- **Coverage targets** for `src/store.ts`, `src/lib/`, `src/sync.ts` and the Lambda, reported in CI.
+- **CI gates:** the suites above required on every PR, plus accessibility checks (axe) and a bundle size budget.
+
+**Acceptance**
+- A PR that breaks a main journey fails CI.
+- Coverage targets agreed with Chris and enforced.

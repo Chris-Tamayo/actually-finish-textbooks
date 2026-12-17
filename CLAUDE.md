@@ -23,3 +23,4 @@ A study companion for software engineering textbooks: reading plans, directed no
 ## Rules
 - Content pack ids are permanent: never change or reuse one; retire instead.
 - Book content is written in our own words; see the copyright rules in the content guide.
+- The goal is a production-ready public release. New logic needs unit tests in the same PR (store functions in `src/store.test.ts`, pure helpers next to them as `*.test.ts`). Keep page components thin so logic stays testable. Integration and end-to-end tests come later (task T10 in `docs/TASKS.md`).
