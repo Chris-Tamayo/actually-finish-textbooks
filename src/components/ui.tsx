@@ -57,7 +57,14 @@ export function AutoText({
   const [v, setV] = useState(value)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const latest = useRef(v)
-  useEffect(() => setV(value), [value])
+  const focused = useRef(false)
+  // Take outside changes (another tab, sync) only when not mid-edit, so a save
+  // echoing back through liveQuery never drops characters typed since.
+  useEffect(() => {
+    if (focused.current) return
+    setV(value)
+    latest.current = value
+  }, [value])
   const flush = () => {
     clearTimeout(timer.current)
     if (latest.current !== value) onSave(latest.current)
@@ -75,7 +82,11 @@ export function AutoText({
         clearTimeout(timer.current)
         timer.current = setTimeout(() => onSave(latest.current), 600)
       }}
-      onBlur={flush}
+      onFocus={() => (focused.current = true)}
+      onBlur={() => {
+        focused.current = false
+        flush()
+      }}
     />
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
+import { ChapterPage } from './pages/ChapterPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
 import { href, useRoute } from './router'
@@ -19,7 +20,7 @@ function page(route: string[]): ReactNode {
       return <LibraryPage />
     case 'book':
       if (b && !c) return <BookPage bookId={b} />
-      if (b && c === 'ch' && d) return <Placeholder title="Chapter: notes and study material" task="T3" />
+      if (b && c === 'ch' && d) return <ChapterPage bookId={b} chapterId={d} tab={route[4]} />
       if (b && c === 'plan') return <Placeholder title="Reading plan" task="T2" />
       break
     case 'finish':

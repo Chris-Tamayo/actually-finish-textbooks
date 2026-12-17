@@ -5,6 +5,7 @@ import {
   db,
   getMeta,
   save,
+  softDelete,
   uid,
   type CardState,
   type CardType,
@@ -129,6 +130,14 @@ export async function saveNotes(notes: ChapterNotes) {
   await save(db.notes, notes)
 }
 
+/**
+ * Read-modify-write a chapter's notes in one transaction, so autosaves from different
+ * sections (each holding a possibly stale copy) never overwrite each other.
+ */
+export async function updateNotes(bookId: string, chapterId: string, change: (n: ChapterNotes) => ChapterNotes) {
+  return db.transaction('rw', db.notes, async () => save(db.notes, change(await getNotes(bookId, chapterId))))
+}
+
 // ---------- Cards ----------
 
 /** A card as the review screen sees it, whether authored (deck) or the user's own. */
@@ -165,6 +174,10 @@ export async function addOwnCard(input: { bookId: string; chapterId: string; typ
 
 export async function updateOwnCard(card: OwnCard) {
   return save(db.ownCards, card)
+}
+
+export async function deleteOwnCard(id: string) {
+  await softDelete(db.ownCards, id)
 }
 
 export async function setSuspended(card: ReviewCard, suspended: boolean) {
