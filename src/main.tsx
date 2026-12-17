@@ -13,3 +13,10 @@ handleRedirect()
       </StrictMode>,
     )
   })
+
+// Offline app shell (public/sw.js). Production only, so the dev server's hot reload isn't cached.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch((e) => console.error('Service worker failed', e))
+  })
+}

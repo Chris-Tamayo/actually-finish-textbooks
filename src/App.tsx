@@ -3,6 +3,7 @@ import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
+import { SettingsPage } from './pages/SettingsPage'
 import { href, useRoute } from './router'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 
@@ -31,7 +32,7 @@ function page(route: string[]): ReactNode {
     case 'quiz':
       return <Placeholder title="Quiz" task="T1" />
     case 'settings':
-      return <Placeholder title="Settings, backup, account" task="T6" />
+      return <SettingsPage />
   }
   return <NotFound />
 }

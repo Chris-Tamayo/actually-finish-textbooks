@@ -4,7 +4,9 @@ import {
   alive,
   db,
   getMeta,
+  notifyChange,
   save,
+  setMeta,
   uid,
   type CardState,
   type CardType,
@@ -28,7 +30,21 @@ export interface Settings {
   retention: number
 }
 export const DEFAULT_SETTINGS: Settings = { newPerDay: 15, maxReviewsPerDay: 200, retention: 0.9 }
-export const getSettings = () => getMeta<Settings>('settings', DEFAULT_SETTINGS)
+export const getSettings = async (): Promise<Settings> => ({ ...DEFAULT_SETTINGS, ...(await getMeta<Partial<Settings>>('settings', {})) })
+
+const clamp = (v: number, lo: number, hi: number, fallback: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback)
+
+/** Saves review settings, clamped to sane ranges (retention 0.8 to 0.95). Returns what was stored. */
+export async function saveSettings(next: Partial<Settings>): Promise<Settings> {
+  const merged = { ...(await getSettings()), ...next }
+  const out: Settings = {
+    newPerDay: Math.round(clamp(merged.newPerDay, 0, 200, DEFAULT_SETTINGS.newPerDay)),
+    maxReviewsPerDay: Math.round(clamp(merged.maxReviewsPerDay, 0, 2000, DEFAULT_SETTINGS.maxReviewsPerDay)),
+    retention: Math.round(clamp(merged.retention, 0.8, 0.95, DEFAULT_SETTINGS.retention) * 100) / 100,
+  }
+  await setMeta('settings', out)
+  return out
+}
 
 function weightOf(bookId: string, chapterId: string) {
   return chapterContent(bookId, chapterId)?.weight ?? 'core'
@@ -354,11 +370,13 @@ export async function streak(today = toDay()): Promise<number> {
 export async function exportAll() {
   const data: Record<string, unknown[]> = {}
   for (const t of SYNCED_TABLES) data[t] = await db[t].toArray()
-  return { app: 'actually-finish-textbooks', version: 1, exportedAt: new Date().toISOString(), data }
+  // Review settings live in meta (not synced), so the backup carries them separately.
+  return { app: 'actually-finish-textbooks', version: 1, exportedAt: new Date().toISOString(), settings: await getSettings(), data }
 }
 
-export async function importAll(json: { app?: string; data?: Record<string, unknown[]> }) {
+export async function importAll(json: { app?: string; settings?: Partial<Settings>; data?: Record<string, unknown[]> }) {
   if (json.app !== 'actually-finish-textbooks' || !json.data) throw new Error('Not an Actually Finish Textbooks backup')
+  if (json.settings) await saveSettings(json.settings)
   await db.transaction('rw', SYNCED_TABLES.map((t) => db[t]), async () => {
     for (const [t, rows] of Object.entries(json.data!)) {
       if (!(SYNCED_TABLES as readonly string[]).includes(t)) continue
@@ -369,4 +387,21 @@ export async function importAll(json: { app?: string; data?: Record<string, unkn
       }
     }
   })
+  notifyChange()
+}
+
+/** Record a finished export, for the "last exported" line and the weekly reminder. */
+export const markExported = (at = Date.now()) => setMeta('backup.lastExportedAt', at)
+export const lastExportedAt = () => getMeta<number | undefined>('backup.lastExportedAt', undefined)
+
+export const BACKUP_REMINDER_DAYS = 7
+
+/**
+ * Whether to nudge for a backup: there is something worth saving (a book started) and the last
+ * export is missing or older than a week.
+ */
+export async function backupDue(now = Date.now()): Promise<boolean> {
+  if ((await enrolledBookIds()).length === 0) return false
+  const last = await lastExportedAt()
+  return !last || now - last > BACKUP_REMINDER_DAYS * 86_400_000
 }

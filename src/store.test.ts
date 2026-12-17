@@ -62,9 +62,41 @@ describe('store', () => {
 
   it('export then import into an empty db restores data', async () => {
     await store.markRead(BOOK, '01')
+    await store.saveSettings({ newPerDay: 30 })
     const backup = await store.exportAll()
     useDb(new AppDB(`test-${n++}`))
     await store.importAll(JSON.parse(JSON.stringify(backup)))
     expect((await store.getProgress(BOOK, '01')).status).toBe('read')
+    expect((await store.getSettings()).newPerDay).toBe(30)
+  })
+
+  it('settings are merged with defaults and clamped', async () => {
+    expect(await store.getSettings()).toEqual(store.DEFAULT_SETTINGS)
+    await store.saveSettings({ newPerDay: 25, retention: 0.99 })
+    expect(await store.getSettings()).toEqual({ ...store.DEFAULT_SETTINGS, newPerDay: 25, retention: 0.95 })
+    await store.saveSettings({ maxReviewsPerDay: -5, newPerDay: Number.NaN })
+    const s = await store.getSettings()
+    expect(s.maxReviewsPerDay).toBe(0)
+    expect(s.newPerDay).toBe(store.DEFAULT_SETTINGS.newPerDay)
+  })
+
+  it('backup reminder: only with data, and weekly after an export', async () => {
+    const now = Date.now()
+    expect(await store.backupDue(now)).toBe(false)
+    await store.enroll(BOOK)
+    expect(await store.backupDue(now)).toBe(true)
+    await store.markExported(now)
+    expect(await store.lastExportedAt()).toBe(now)
+    expect(await store.backupDue(now + 6 * 86_400_000)).toBe(false)
+    expect(await store.backupDue(now + 8 * 86_400_000)).toBe(true)
+  })
+
+  it('import keeps newer local edits', async () => {
+    await store.markRead(BOOK, '01')
+    const backup = await store.exportAll()
+    const p = await store.getProgress(BOOK, '01')
+    await db.progress.put({ ...p, updatedAt: p.updatedAt + 1000, status: 'reading', dirty: 0 })
+    await store.importAll(JSON.parse(JSON.stringify(backup)))
+    expect((await store.getProgress(BOOK, '01')).status).toBe('reading')
   })
 })

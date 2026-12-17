@@ -1,5 +1,5 @@
 import type { Table } from 'dexie'
-import { API_URL, getIdToken } from './auth'
+import { API_URL, currentUser, getIdToken } from './auth'
 import { db, getMeta, onChange, setMeta, type Synced } from './db'
 import { PUSH_BATCH_SIZE, SYNCED_TABLES, type PullResponse, type SyncedTable, type SyncItem } from './shared/sync-contract'
 
@@ -49,7 +49,18 @@ export async function push() {
   return items.length
 }
 
+/** The pull cursor belongs to one account: start from scratch when a different user signs in here. */
+async function checkAccount() {
+  const sub = currentUser()?.sub
+  if (!sub) return
+  if ((await getMeta<string | undefined>('sync.user', undefined)) !== sub) {
+    await db.meta.put({ key: 'sync.cursor', value: 0 })
+    await db.meta.put({ key: 'sync.user', value: sub })
+  }
+}
+
 export async function pull() {
+  await checkAccount()
   let cursor = await getMeta<number>('sync.cursor', 0)
   let changed = 0
   for (;;) {
