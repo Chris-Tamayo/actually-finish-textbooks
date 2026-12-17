@@ -235,6 +235,27 @@ export async function gradeCard(card: ReviewCard, rating: Grade, now = new Date(
   return state
 }
 
+export async function getOwnCard(id: string): Promise<OwnCard | undefined> {
+  const c = await db.ownCards.get(id)
+  return c && !c.deleted ? c : undefined
+}
+
+/**
+ * Replace a deck card with an own card the user can edit (spec 5.4): copies the text into a new own card
+ * in the same chapter and suspends the deck card. Returns the new own card.
+ */
+export async function copyToOwnCard(card: ReviewCard, edits?: { front: string; back: string }) {
+  const own = await addOwnCard({ bookId: card.bookId, chapterId: card.chapterId, type: card.type, front: edits?.front ?? card.front, back: edits?.back ?? card.back, tags: card.tags })
+  if (card.source === 'deck') await setSuspended(card, true)
+  return own
+}
+
+/** When the next already-seen card in review scope comes due (ISO time), or undefined if none. */
+export async function nextReviewDue(): Promise<string | undefined> {
+  const dues = (await cardsInScope()).filter((c) => c.state && !c.state.suspended && c.state.fsrs.reps > 0).map((c) => c.state!.fsrs.due)
+  return dues.sort()[0]
+}
+
 /** Pull a chapter's cards for specific key ideas forward (missed in a recall): make them due now. */
 export async function pullForward(bookId: string, chapterId: string, keyIdeaIds: string[]) {
   const ids = deckCards(bookId, chapterId)

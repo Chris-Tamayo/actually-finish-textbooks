@@ -131,3 +131,8 @@ textarea:focus, input:focus { outline: 2px solid var(--accent-soft); border-colo
   .main { padding-top: 1rem; }
 }
 .page > p { margin: 0; }
+
+/* Keyboard shortcut hints (shared by review and quiz). Hidden on small screens, where there's no keyboard. */
+kbd { font-family: var(--mono); font-size: 0.7rem; padding: 0 0.3rem; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+.btn.primary kbd { color: inherit; border-color: currentColor; opacity: 0.75; }
+@media (max-width: 600px) { kbd { display: none; } }

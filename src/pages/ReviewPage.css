@@ -1,0 +1,14 @@
+/* Review session. Kept minimal on purpose: a design system will restyle this. */
+.rv-count { margin: 0; }
+.rv-card { gap: 0.9rem; }
+.rv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.card-face { display: flex; flex-direction: column; gap: 0.75rem; font-size: 1.05rem; }
+.card-face-rule { border: 0; border-top: 1px solid var(--border); margin: 0; width: 100%; }
+.rv-typed { font-family: inherit; }
+.rv-show { align-self: stretch; justify-content: center; }
+.rv-yours pre { margin: 0.25rem 0 0; white-space: pre-wrap; font-family: inherit; padding: 0.5rem 0.7rem; border-radius: 8px; background: var(--bg); }
+.rv-grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.rv-grade { flex-direction: column; align-self: stretch; gap: 0.1rem; padding-inline: 0.2rem; }
+.rv-leech { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: var(--warn-soft); }
+.rv-rewrite { display: flex; flex-direction: column; gap: 0.5rem; }
+.rv-rewrite label { display: flex; flex-direction: column; gap: 0.2rem; }

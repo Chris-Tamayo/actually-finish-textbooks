@@ -1,0 +1,18 @@
+/* Quiz. Kept minimal on purpose: a design system will restyle this. */
+.qz-card { gap: 0.9rem; }
+.qz-question { font-size: 1.05rem; }
+.qz-options { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.qz-option {
+  font: inherit; width: 100%; text-align: left; display: flex; align-items: baseline; gap: 0.6rem; cursor: pointer;
+  padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.qz-option:hover:not(:disabled):not(.wrong):not(.right) { border-color: var(--accent); }
+.qz-option .md { flex: 1; }
+.qz-option.right { border-color: var(--good); background: var(--good-soft); }
+.qz-option.wrong { border-color: var(--bad); }
+.qz-option:disabled { opacity: 0.6; cursor: default; }
+.qz-mark { font-size: 0.75rem; color: var(--muted); }
+.qz-model, .qz-feedback { padding: 0.6rem 0.75rem; border-radius: 8px; background: var(--bg); }
+.qz-feedback.right { background: var(--good-soft); }
+.qz-feedback.wrong { background: var(--warn-soft); }
+.qz-missed { margin: 0; padding-left: 1.2rem; }

@@ -3,6 +3,8 @@ import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
+import { QuizPage } from './pages/QuizPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { href, useRoute } from './router'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 
@@ -27,9 +29,10 @@ function page(route: string[]): ReactNode {
     case 'recall':
       return <Placeholder title="Recall check" task="T4" />
     case 'review':
-      return <Placeholder title="Review" task="T1" />
+      return <ReviewPage />
     case 'quiz':
-      return <Placeholder title="Quiz" task="T1" />
+      if (b && c) return <QuizPage bookId={b} chapterId={c} />
+      break
     case 'settings':
       return <Placeholder title="Settings, backup, account" task="T6" />
   }
