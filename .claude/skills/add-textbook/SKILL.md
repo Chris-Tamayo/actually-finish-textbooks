@@ -1,0 +1,37 @@
+---
+name: add-textbook
+description: Turn a textbook (EPUB or PDF) that Chris provides into a content pack for this site, or update an existing pack. Use when asked to add a book, author chapter content, or regenerate cards for a book.
+---
+
+# Add a textbook content pack
+
+You are authoring shared study content for one textbook. Every book on the site must look and feel the same, so follow this file and `docs/CONTENT_GUIDE.md` exactly. Read both fully before starting. Look at one existing pack in `content/books/` as the reference for tone and depth.
+
+## Inputs
+- The book file, placed in `sources/` (gitignored). Never move, copy or commit it anywhere else.
+- A book id: `<short-slug>-<edition>`, e.g. `ddia-1e`, `sicp-2e`. Confirm it with Chris.
+
+## Steps (stop at each CHECKPOINT and wait for Chris)
+
+1. **Extract text by chapter** into `sources/<book-id>/NN.txt` with `npm run extract -- <file> <book-id>`.
+   EPUB: use the TOC (nav/ncx). PDF: use the outline (bookmarks); if missing, ask Chris for chapter start pages.
+2. **Draft `content/books/<book-id>/book.json`**: title, authors, edition, year, groups (only if the book has parts), chapters with number and exact title, optional `relativeLength` from word counts.
+   Skip front matter, appendices, index and glossary unless Chris wants them.
+   **CHECKPOINT 1:** show Chris the chapter list.
+3. **Author two sample chapters** (chapter 1 and one mid-book chapter) as `chapters/NN.json`, following the content guide.
+   **CHECKPOINT 2:** Chris reviews. Apply feedback to the guide itself if it's a general rule, so later books get it too.
+4. **Author the remaining chapters**, one per turn or one per subagent, reading only that chapter's text. Re-read the content guide before each.
+5. **Write `synthesis.json`**: one prompt at the end of each group, or every 3 to 4 chapters if no groups, plus one whole-book prompt.
+6. **Self-review each chapter file** against the checklist at the end of the content guide, especially the copyright rules.
+7. **Validate:** `npm run validate-content`. Fix every error.
+8. **Open a PR** titled "Add <book title> content" with chapter count, card count, and anything Chris should look at.
+
+## Updating an existing pack
+- Never change or reuse an existing `id`. Users' review history is keyed on it.
+- To fix a card, edit it in place, same id. To remove one, set `"retired": true`.
+- New items get new ids following the id scheme in the content guide.
+
+## Never
+- Commit anything under `sources/`, or any EPUB/PDF.
+- Copy sentences, figures, tables or code listings from the book.
+- Invent facts the chapter doesn't support. If unsure, leave it out.

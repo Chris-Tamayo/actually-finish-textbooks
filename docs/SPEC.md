@@ -1,7 +1,7 @@
-# Actually Finish Textbooks: Product Spec (v0.2, draft)
+# Actually Finish Textbooks: Product Spec (v0.3, draft)
 
 Status: **Draft, waiting for Chris's review.** Nothing gets built until this is signed off.
-Open questions are marked **Q1, Q2, ...** and collected at the end.
+Decisions are in section 11, open questions in section 12.
 
 ## 1. Problem
 
@@ -11,185 +11,196 @@ Software engineering textbooks (DDIA, SICP, CLRS, Clean Architecture...) are lon
 2. **Forgetting.** You finish a chapter, and two weeks later you can't explain it.
 3. **Bad notes.** Notes become copy-pasted highlights you never look at again.
 
-The site should make the next step obvious ("read 2.3 today, review 12 cards") and make remembering the default, not an extra chore.
+The site should make the next step obvious ("read ch 5 today, 12 cards due, recall check for ch 3") and make remembering the default, not an extra chore.
 
 ## 2. Principles
 
-- **Software-engineering specific.** Code snippets, diagrams-as-text, "how would I build this" prompts. Not a generic flashcard app. (Q1)
-- **Local-first, synced.** The app works offline from a local IndexedDB copy and syncs to a small backend so phone and laptop stay in step. (Q6)
-- **Small daily loop.** One "Today" screen. Opening the app should take under 10 seconds to know what to do.
-- **Retrieval over re-reading.** Every feature should push you to produce answers from memory, not to look at the book again.
-- **Easy to extend and share later.** Clean data model, books as importable JSON "packs" so others could use the same book outlines.
+- **Software-engineering specific.** Code cards, "how would I build this" prompts, trade-off comparisons. The data model still works for any textbook.
+- **Chapter is the only required unit.** Every textbook has chapters. Parts, sections and page numbers vary by book and format, so nothing depends on them.
+- **Curated content, shipped with the site.** Study material for each book (cards, key ideas, quizzes) is authored once by Chris with Claude, reviewed, and committed to the repo. Every user gets it; no one re-uploads a book or runs AI at runtime.
+- **Your own work stays yours.** Progress, notes, your own cards and review history are per-user and synced.
+- **Retrieval over re-reading.** Every feature pushes you to produce answers from memory.
+- **Consistent across books.** A written content guide plus a Claude skill make book #5 look and feel like book #1.
 
-## 3. Core concepts
+## 3. Two kinds of data
 
-| Concept | What it is |
-|---|---|
-| **Book** | A textbook: title, author, edition, Parts and chapters. |
-| **Chapter** | A chapter, grouped into Parts. Has a status and a recall stage. Chapter-level only: no pages (ebooks reflow). |
-| **Part** | A group of chapters (DDIA has 3). Finishing one triggers a Part review. |
-| **Note** | Markdown with fenced code blocks, attached to a book and optionally a chapter. Has a type (see 5.2). |
-| **Card** | A flashcard (front/back, markdown + code). Scheduled with spaced repetition. Linked to a chapter. |
-| **Plan** | A reading schedule for one book: target finish date and reading days. Unit is the chapter. |
-| **Recall check** | A scheduled blank-page recall for a chapter (see 5.3). |
-| **Source file** | Your own EPUB/PDF, uploaded privately, split by chapter for AI features (v1.1). |
-| **Session** | A logged reading or review sitting (date, duration, what you covered). Powers streaks and stats. |
-
-## 4. Main user flows
-
-### 4.1 First run
-1. Land on an empty "Library". One button: **Add DDIA** (seeded), plus **Add a book** (manual).
-2. Adding DDIA creates the book with all chapters pre-filled.
-3. Immediately offered: **"Make a reading plan?"** → flow 4.2.
-
-### 4.2 Create a reading plan
-1. Pick a target finish date (or a pace: "1 chapter a week").
-2. Pick reading days (e.g. Mon/Wed/Sat).
-3. The app splits the remaining chapters across those days and shows a calendar preview. A long chapter can span several reading days ("Ch 5, day 2 of 3"); you just tick the chapter done when it's done.
-4. Save. From now on, **Today** shows "Read: Ch 5 Replication".
-5. If you fall behind, the plan shows "3 days behind" and offers **Re-plan** (spread the rest over remaining days) or **Push target date**. No guilt screens.
-
-### 4.3 A reading session (the core loop)
-1. From Today, tap **Start reading Ch 5**. Chapter becomes *Reading*.
-2. **Before reading (optional, 1 min):** "Skim the headings. Write 2 or 3 questions you expect this chapter to answer." Saved as a *Questions* note.
-3. **While reading:** quick-capture notes for the chapter, with a code block button. Can write a card right from a note (select text → "Make card").
-4. **After reading (the important part):**
-   - **Blank-page recall** (2 to 5 min): write everything you remember *without looking*. Then open the book/notes and mark what you missed. Saved as a *Recall* note.
-   - **Explain it simply** (Feynman): a 3 to 5 sentence summary as if to a junior engineer.
-   - **Make 3 to 8 cards** from what you missed or found important.
-5. Mark chapter *Read*. Session is logged (duration). Recall checks get scheduled (5.3).
-
-### 4.4 Daily review
-1. Today shows "**12 cards due**". Tap **Review**.
-2. See front → try to answer (optionally type it) → reveal → grade **Again / Hard / Good / Easy**.
-3. The scheduler sets the next due date. Session ends with a short summary.
-4. Cards you keep failing ("leeches", 4+ lapses) get flagged: "Rewrite this card or re-read the chapter."
-
-### 4.5 Look things up later
-- Search across notes and cards.
-- Per-book view: chapters with status, notes and cards per chapter, % done, plan status.
-
-## 5. Features in detail
-
-### 5.1 Progress tracking
-- Chapter status: **Not started → Reading → Read**.
-- Separate **recall stage** per chapter: **Read → Recalled 1/3 → 2/3 → Solid**, advanced by recall checks (5.3).
-- Book progress bar by chapters, plus a "retained" bar (chapters at Solid).
-- Streak and a simple calendar heatmap of reading + review days.
-
-### 5.2 Notes
-- Markdown editor with live preview, syntax-highlighted fenced code blocks (```` ```sql ````, ```` ```go ````).
-- Note types, each with a short prompt/template so you're never staring at a blank page:
-  - **Notes**: free-form while reading.
-  - **Questions**: pre-reading questions, answered after.
-  - **Recall**: blank-page recall dump and what you missed.
-  - **Summary**: explain-it-simply.
-  - **Apply**: "Where have I seen this at work? How would I build it?" SE-specific, ties ideas to real systems.
-- Tags (e.g. `#replication`, `#consistency`) that cut across books.
-
-### 5.3 Active recall
-Two layers, both scheduled by the app so you never have to remember to review.
-
-**Layer 1: Flashcards (automatic, all chapters forever).**
-- Scheduled with **FSRS** via `ts-fsrs`. FSRS predicts the chance you recall each card and shows it when that drops to a target retention (default 90%). Fewer reviews than SM-2 for the same retention.
-- Old chapters keep coming back, but rarely: by chapter 10, chapter 1 cards appear every few weeks.
-- Daily caps: new cards/day (default 15) and max reviews/day, so a backlog never becomes a wall.
-- Card types:
-  - **Basic** (Q → A)
-  - **Cloze** ("Leader-based replication sends writes to the {{leader}}")
-  - **Code** (show code, ask "what's wrong / what does this do / what's the complexity")
-  - **Compare** ("LSM-tree vs B-tree: write amplification?")
-- **Interleaved review**: due cards from all chapters and books mixed together (better retention than blocked review).
-
-**Layer 2: Chapter recall checks (blank-page recall, fixed expanding schedule).**
-- When a chapter is marked Read, checks are scheduled at **+1 day, +7 days, +30 days**. Each completed check advances the recall stage; after the third the chapter is *Solid* and cards carry it from there.
-- A check: write everything you remember about the chapter without looking (5 min timer), then compare against your notes (and, in v1.1, an AI comparison against the chapter text) and mark what you missed. Missed items become one-tap card drafts.
-- **At most one recall check per day** on Today, oldest due first. Late checks just slide; no penalty.
-- **Part review**: finishing all chapters in a Part schedules one synthesis prompt across them ("How do replication, partitioning and transactions interact?").
-- **Chapter quiz mode**: drill one chapter's cards regardless of due date (before a re-read or an interview).
-
-### 5.4 Reading plans
-- One active plan per book. Target date + reading days → computed schedule, chapter-granular (a chapter can span several days).
-- On track / behind / ahead indicator, and Re-plan.
-- Plan can include **review days** (e.g. Sunday = no new reading, only recall + cards).
-
-### 5.5 Today dashboard
-- Today's reading assignment (from plans).
-- Cards due count + Review button.
-- Recall check due today (at most one), or a Part review.
-- Streak.
-
-### 5.6 AI from your ebook (v1.1)
-- Upload your own EPUB (preferred: has a real TOC) or PDF (uses its bookmarks; fallback is manual chapter boundaries). File goes to private storage; never committed, never shared.
-- Text is split per chapter and matched to the book's chapters.
-- Per chapter the LLM produces **draft** cards (basic, cloze, code, compare) and quiz questions. You accept / edit / reject each; nothing lands in your deck unreviewed (making cards yourself is part of learning).
-- **Recall grading**: after a blank-page recall, the LLM compares your text to the chapter and lists key ideas you missed, each with a "make card" button.
-- **Chapter quiz**: short-answer questions graded by the LLM, for when cards feel too atomic.
-- LLM calls go through a server function holding the API key (Q8), with the chapter text cached so each chapter is processed once.
-
-### 5.7 Data and sync
-- Local copy in **IndexedDB** (Dexie) so the app works offline and feels instant.
-- Syncs to **Supabase** (Postgres + auth + storage, free tier) for phone + laptop. Single user, last-write-wins per record with `updatedAt` is enough for now. (Q6)
-- Installable as a **PWA** on your phone (reviews and recall checks on the go).
-- **Export / import** full JSON backup still available.
-- **Book packs**: a JSON file format for a book's outline (title, chapters, pages). DDIA ships as the first pack. Later people can share packs.
-
-## 6. Seed content: DDIA
-
-**1st edition (2017)**: 12 chapters in 3 parts. We seed chapter titles and part names only (no book content).
-
-- Part I, Foundations of Data Systems: 1 Reliable, Scalable, and Maintainable Applications · 2 Data Models and Query Languages · 3 Storage and Retrieval · 4 Encoding and Evolution
-- Part II, Distributed Data: 5 Replication · 6 Partitioning · 7 Transactions · 8 The Trouble with Distributed Systems · 9 Consistency and Consensus
-- Part III, Derived Data: 10 Batch Processing · 11 Stream Processing · 12 The Future of Data Systems
-
-## 7. Tech stack (proposed)
-
-| Choice | Why | Alternatives |
+| | **Book content** (shared, static) | **User data** (private, synced) |
 |---|---|---|
-| **Vite + React + TypeScript** | Fast, common, easy to extend and for others to contribute | SvelteKit, plain HTML |
-| **IndexedDB (Dexie) + Supabase sync** | Offline + two devices; Supabase also hosts auth, file storage and the AI server function | Firebase, self-hosted Postgres, export/import only |
-| **LLM: Claude via server function** (v1.1) | Key stays server-side; good at long chapter text | OpenAI, Gemini |
-| **EPUB parsing: `epub.js`/JSZip; PDF: `pdf.js`** (v1.1) | Chapter extraction | |
-| **Markdown: `marked` + `DOMPurify`, highlight with `highlight.js` or Shiki** | Code snippets are a first-class need | MDX, a rich-text editor |
-| **FSRS (`ts-fsrs`)** | Best current spaced repetition | SM-2 |
-| **Plain CSS, light/dark** | No framework to learn | Tailwind |
-| **Hosting: GitHub Pages** (static front end) | Free; backend is Supabase | Netlify, Vercel |
-| **Vitest** for scheduler + plan math | The logic that must be right | |
+| What | Book outline, chapter summaries, key ideas, cards, quizzes, synthesis prompts | Progress, plans, notes, your own cards, review history, recall attempts |
+| Where | JSON files in `content/books/<book-id>/`, built into the site | IndexedDB on device, synced to Supabase |
+| Who writes it | Chris + Claude, via the authoring workflow (section 7) | You, in the app |
+| Changes | Through PRs | Live |
 
+## 4. Core concepts
 
-## 8. Scope
+| Concept | Kind | What it is |
+|---|---|---|
+| **Book** | content | Title, authors, edition, ordered chapters, optional groups. |
+| **Chapter** | content | Number, title, optional group, summary, key ideas, cards, quiz. The atomic unit for progress, plans and recall. |
+| **Group** | content, optional | A display-only grouping of chapters ("Part II: Distributed Data"). Books without parts simply have none. |
+| **Key idea** | content | One sentence stating a core idea of a chapter, in our own words. 6 to 12 per chapter. Used to self-check recall. |
+| **Deck card** | content | Authored flashcard tied to a chapter and usually a key idea. Stable id. |
+| **Synthesis** | content | A cross-chapter prompt ("How do replication and partitioning interact?") with expected points. Placed after a given chapter. |
+| **Chapter progress** | user | Status (Not started, Reading, Read) and recall stage. |
+| **Card state** | user | FSRS scheduling state for a deck card or own card, plus suspended flag. |
+| **Own card** | user | A card you wrote. Same shape as a deck card. |
+| **Note** | user | Markdown with code blocks, attached to a chapter. Has a type. |
+| **Plan** | user | Target finish date and reading days for one book. |
+| **Recall attempt** | user | What you wrote in a blank-page recall, and which key ideas you hit or missed. |
 
-**v1 (MVP):** Library, DDIA seed, manual book add, chapter status + recall stages, notes (all 5 types, markdown + code), basic + cloze cards, FSRS review, chapter recall checks + Part reviews, reading plans with on-track indicator, Today screen, Supabase login + sync, PWA, export/import, GitHub Pages deploy.
+## 5. Main user flows
 
-**v1.1:** EPUB/PDF upload and chapter split, AI card/quiz drafts, AI recall grading. (Q7)
+### 5.1 First run
+1. Sign in (Supabase magic link). Land on **Library**, showing every book that has content.
+2. Tap **Start DDIA**. You get the outline and all deck cards, unlocked chapter by chapter as you read (you don't see ch 9 cards before reading ch 9).
+3. Offered: **Make a reading plan?**
 
-**Later:** code/compare card types, tags, search, heatmap, leech handling, book packs import, sharing with others.
+### 5.2 Create a reading plan
+1. Pick a target finish date or a pace ("1 chapter a week").
+2. Pick reading days (e.g. Mon, Wed, Sat).
+3. The app spreads the remaining chapters across those days. A long chapter can span several days ("Ch 5, day 2 of 3"). Chapter length comes from the content pack's optional `relativeLength` hint, otherwise chapters count equal.
+4. Today shows the assignment. If you fall behind: "3 days behind", with **Re-plan** or **Push target date**.
 
-## 9. Screens
+### 5.3 A reading session (the core loop)
+1. **Start reading Ch 5.** Chapter becomes *Reading*.
+2. **Before (1 min, optional):** the chapter's pre-reading questions are shown; add your own.
+3. **During:** quick notes with code blocks. Any note line can become an own card.
+4. **After:**
+   - **Blank-page recall** (5 min timer): write everything you remember, no peeking.
+   - **Self-check:** the chapter's key ideas are revealed; tick the ones you covered. Missed ones are highlighted and their deck cards get pulled forward.
+   - **Explain it simply:** a 3 to 5 sentence summary as if to a junior engineer (saved as a Summary note). Then compare with the authored summary.
+   - **Apply:** one prompt like "Where does your current system use leader-based replication?"
+5. Mark *Read*. That chapter's deck cards unlock into reviews, and recall checks get scheduled.
 
-1. **Today**: assignment, cards due, recall checks, streak.
-2. **Library**: book cards with progress bars.
-3. **Book**: chapter list (status, notes/cards count), plan summary.
-4. **Chapter**: notes tabs by type, cards, recall stage, "Start/Finish reading" with the after-reading prompts.
-4b. **Recall check**: timer, blank editor, then compare view.
-5. **Review**: one card at a time, grade buttons.
-6. **Plan editor**: date, days, preview calendar.
-7. **Settings**: export/import, theme, review limits (new cards/day).
+### 5.4 Daily review
+1. Today: "12 cards due". Review mixes all chapters and books.
+2. Front, try to answer (optionally type), reveal, grade **Again / Hard / Good / Easy**.
+3. Cards with 4+ lapses get flagged: "Rewrite this card or re-read the chapter."
+4. Any deck card can be suspended, or copied into an own card and edited.
 
-## 10. Decisions so far
+### 5.5 Recall checks
+- On Today, at most one a day, oldest first. Same blank-page plus self-check flow as 5.3, against the same key ideas.
+- **Synthesis reviews** show up after the chapter they're placed after.
+
+## 6. Features in detail
+
+### 6.1 Progress
+- Chapter status: **Not started → Reading → Read**.
+- Recall stage per chapter: **Read → Recalled 1/3 → 2/3 → Solid**.
+- Two bars per book: chapters read, chapters Solid. Streak and a calendar heatmap.
+
+### 6.2 Notes
+- Markdown with syntax-highlighted fenced code blocks.
+- Types, each with a short template: **Notes**, **Questions**, **Recall**, **Summary**, **Apply**.
+
+### 6.3 Active recall (generic for any book)
+
+**Layer 1, flashcards.** FSRS via `ts-fsrs`. FSRS estimates the chance you'd recall each card right now and shows it when that falls to a target (default 90%). It needs fewer reviews than SM-2 for the same retention. Cards from all read chapters stay in rotation forever, at growing gaps, so chapter 1 keeps coming back while you're on chapter 10, but rarely. Daily caps on new cards (default 15) and reviews.
+
+**Layer 2, chapter recall checks.** Blank-page recall scheduled **+1 day, +7 days, +30 days** after a chapter is Read. Each completed check advances the recall stage. After the third, the chapter is Solid and cards carry it. Self-check against key ideas, so no AI needed at runtime. Late checks slide with no penalty.
+
+**Layer 3, synthesis reviews.** Cross-chapter prompts, authored per book and placed after a chapter. This works for any book structure:
+- Books with parts: one at the end of each part (DDIA: after ch 4, 9, 12).
+- Books without parts: one roughly every 3 to 4 chapters, wherever the ideas naturally connect.
+- One whole-book synthesis at the end.
+
+**Quiz mode.** Per chapter, multiple choice and short answer from the content pack. Short answers are self-graded against the model answer.
+
+### 6.4 Reading plans
+One active plan per book, chapter granularity, on-track indicator, re-plan, optional review-only days.
+
+### 6.5 Today
+Reading assignment, cards due, one recall check or synthesis, streak.
+
+### 6.6 Data and sync
+- User data in IndexedDB (Dexie) so the app is offline-capable and instant; synced to Supabase Postgres with row-level security (`user_id = auth.uid()`). Last-write-wins per record via `updated_at` is enough for single-user use.
+- Card state is keyed by stable card ids from the content pack, so content updates never wipe your history.
+- PWA, installable on phone. JSON export/import as a backup.
+
+## 7. Content authoring workflow (the AI part)
+
+AI is used **offline, by Chris, in a Claude Code session**, not inside the app.
+
+1. Chris starts a session in this repo and provides the ebook. The file goes in `sources/` (gitignored, never committed).
+2. The session follows the **`add-textbook` skill** (`.claude/skills/add-textbook/SKILL.md`) and **`docs/CONTENT_GUIDE.md`**:
+   1. Extract the table of contents → draft `book.json`. **Chris confirms** the chapter list.
+   2. Split the text by chapter into `sources/<book-id>/` (still gitignored).
+   3. Author **two sample chapters** → **Chris reviews** tone, depth and card count before the rest.
+   4. Author the remaining chapters one at a time, then synthesis prompts.
+   5. Run `npm run validate-content` (schema, unique ids, counts in range, references resolve).
+   6. Open a PR. Chris reviews and merges; the site redeploys with the new book.
+3. Updates to an existing book keep every existing id. Removed cards are marked `retired: true` rather than deleted, so review history survives.
+
+### 7.1 Content pack format
+
+```
+content/books/<book-id>/          e.g. ddia-1e
+  book.json                       outline: id, title, authors, edition, year, groups[], chapters[]
+  chapters/01.json ... NN.json    per-chapter study content
+  synthesis.json                  cross-chapter prompts
+```
+
+`chapters/NN.json` holds:
+- `summary`: 150 to 250 words, own words.
+- `preReadingQuestions`: 3 to 5.
+- `keyIdeas`: 6 to 12 `{ id, text }`.
+- `terms`: glossary `{ term, definition }`.
+- `cards`: 15 to 40 `{ id, type: basic | cloze | code | compare, front, back, keyIdeaId?, tags[] }`.
+- `quiz`: 5 to 10 `{ id, type: mcq | short, question, options?, answer, explanation }`.
+- `applyPrompts`: 2 to 3 "in your own systems" prompts.
+- optional `relativeLength` (1 = average chapter) for plan pacing.
+
+The exact schema lives in code (`src/content/schema.ts`, zod) and is the source of truth once written.
+
+### 7.2 Copyright guardrails
+The repo is public, so content packs are a publication. Ideas and facts aren't copyrightable, but the author's wording, figures and code listings are. Rules in the content guide:
+- Everything in our own words. No passages copied; at most a short quoted phrase where a term of art needs it.
+- No figures, tables or code listings copied. Code cards use our own minimal examples.
+- The source file and extracted text never leave `sources/`, which is gitignored.
+- Each book lists edition and authors and tells readers to get the book.
+
+## 8. Seed: DDIA, 1st edition (2017)
+
+- Group "Part I. Foundations of Data Systems": 1 Reliable, Scalable, and Maintainable Applications · 2 Data Models and Query Languages · 3 Storage and Retrieval · 4 Encoding and Evolution
+- Group "Part II. Distributed Data": 5 Replication · 6 Partitioning · 7 Transactions · 8 The Trouble with Distributed Systems · 9 Consistency and Consensus
+- Group "Part III. Derived Data": 10 Batch Processing · 11 Stream Processing · 12 The Future of Data Systems
+
+v1 ships the outline. Chapter content is authored with the workflow in section 7, as the first real run of the skill.
+
+## 9. Tech stack
+
+| Choice | Why |
+|---|---|
+| Vite + React + TypeScript | Common, fast, easy to extend |
+| Content as JSON in repo, validated with zod | Reviewable in PRs, no runtime AI, free to serve |
+| IndexedDB (Dexie) + Supabase (auth, Postgres, RLS) | Offline + phone and laptop sync |
+| `ts-fsrs` | Spaced repetition |
+| `marked` + DOMPurify + highlight.js | Markdown notes and cards with code |
+| Plain CSS, light and dark | No framework to learn |
+| GitHub Pages | Free static hosting; deploys on merge to main |
+| Vitest | Scheduler, plan math, content validation |
+
+## 10. Scope
+
+**v1:** Library, DDIA outline, chapter status and recall stages, notes, own cards, deck cards from content packs, FSRS review, recall checks with key-idea self-check, synthesis reviews, quiz mode, reading plans, Today, Supabase login and sync, PWA, export/import, GitHub Pages, content schema + validator, `add-textbook` skill and content guide.
+
+**Right after v1:** author DDIA chapters 1 to 12 with the skill.
+
+**Later:** search, tags, heatmap polish, sharing (public sign-up), stats.
+
+## 11. Decisions
 
 - **D1.** DDIA 1st edition.
-- **D2.** Chapter-level tracking only, no page numbers (ebooks reflow).
-- **D3.** Phone + laptop, so sync is in v1.
-- **D4.** FSRS (proposed; Chris asked what it is, see 5.3).
-- **D5.** Two-layer recall: FSRS cards across all chapters + chapter recall checks at +1d/+7d/+30d + Part reviews. Replaces the "Reviewed" status.
-- **D6.** No "suggest cards from notes" AI. Instead: AI generates draft cards/quizzes from the uploaded ebook, and grades blank-page recall.
-- **D7.** Repo stays public. Book files and generated content are never committed.
+- **D2.** Chapter is the only required unit. Groups (parts) are optional and display-only. No page numbers.
+- **D3.** Phone and laptop, so sync is in v1.
+- **D4.** FSRS.
+- **D5.** Three-layer recall: FSRS cards forever, chapter recall checks at +1/+7/+30 days, synthesis reviews authored per book.
+- **D6.** No AI in the app. Content is authored once per book by Chris with Claude, reviewed, and committed. A repo skill keeps it consistent across books.
+- **D7.** Public repo. Source books never committed; content in our own words.
 
-## 11. Open questions for Chris
+## 12. Open questions for Chris
 
-- **Q1. Scope:** SE-specific (code cards, "Apply" notes), but the data model works for any textbook. OK?
-- **Q6. Sync backend:** Supabase OK, or prefer Firebase / self-hosting?
-- **Q7. AI timing:** core loop in v1, ebook + AI in v1.1 right after? Or AI in v1?
-- **Q8. LLM:** Claude with your own API key, or another provider?
-- **Q9. Name:** keep "Actually Finish Textbooks"? Alternatives: *Spine*, *Margins*, *Chapterwise*, *ReadDeep*, *Recall.dev*.
+- **Q1. Supabase project:** Supabase's free plan allows two active free projects per account, so with two apps already you'd likely need to pause one, reuse one, or pay. Options in the thread reply.
+- **Q2. Card volume:** 15 to 40 deck cards per chapter (DDIA would be ~300 to 400 total). Too many, too few?
+- **Q3. Unlocking:** deck cards unlock only after you mark the chapter Read. OK?
+- **Q4. Name:** keep "Actually Finish Textbooks"? Alternatives: Spine, Margins, Chapterwise.
