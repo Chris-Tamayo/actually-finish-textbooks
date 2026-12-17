@@ -1,0 +1,420 @@
+{
+  "chapterId": "19",
+  "weight": "supporting",
+  "preview": "Most of the dependency-breaking tricks in this book lean on objects, but a great deal of legacy code is plain procedural C, COBOL or Fortran. This chapter asks what seams those languages still offer, how to get procedural code under test anyway, and how to write new procedural code so it stays testable. It ends by arguing that moving toward objects, where the language allows it, pays off well beyond testing.",
+  "summary": "Procedural languages have far fewer seams than object-oriented ones, so getting legacy procedural code under test is hard, and many people simply patch carefully and hope. Because breaking dependencies locally is so difficult, the usual strategy is to test a large chunk first: find a pinch point and use the link seam, plus the preprocessing seam in C, to get that region into a harness.\n\nSome functions are easy: if a function only reads a struct and a global you can set, you set them, call it and inspect the result. Trouble starts when calls reach I/O or a vendor library. A library of do-nothing fakes linked in at test time works when those calls are peripheral, but it's clumsy if you need to sense calls or vary results per test, because each executable gets only one definition of each function. In C, a macro under a testing flag can define the troublesome call away, and file inclusion keeps the test code out of the main source.\n\nFor new behavior, favor new functions over growing old ones, and use test-driven development to push computation into pure functions, leaving a thin wrapper that makes the external call. When a function is mostly a sequence of external calls, a struct of function pointers gives you a seam: real functions in production, fakes in tests.\n\nIf the language has an object-oriented successor, as C has C++, you can wrap a troublesome function in a class reached through a global instance, then move the caller into a class whose constructor accepts that object. In a sense a procedural program is already one big object; these steps start dividing it. Object seams are worth moving toward because they also improve design, whereas link and preprocessing seams only get tests in place.",
+  "preReadingQuestions": [
+    "Which seams are still available in a language with no objects?",
+    "When does replacing a library with fakes at link time become more trouble than it's worth?",
+    "How can you design a new C function so its logic is testable even though it must call an external system?",
+    "What does it mean to say a procedural program is already one big object?",
+    "Why move toward objects if link seams already let you test?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.19.k1",
+      "text": "Procedural languages offer far fewer seams than object-oriented ones, which is why legacy procedural code so often gets changed by careful patching instead of under test."
+    },
+    {
+      "id": "welc-1e.19.k2",
+      "text": "Because breaking dependencies locally is hard in procedural code, the usual strategy is to get a large chunk under test first, using a pinch point plus link seams, and preprocessing seams where a macro preprocessor exists."
+    },
+    {
+      "id": "welc-1e.19.k3",
+      "text": "A procedural function is easy to test when its inputs are data and globals you can set; it gets hard when its calls reach I/O or vendor libraries whose effects you can't observe from inside the program."
+    },
+    {
+      "id": "welc-1e.19.k4",
+      "text": "Linking against a library of fake functions works well when the replaced calls are peripheral, but it's tedious for sensing or varying results per test, because each executable gets only one definition of each function."
+    },
+    {
+      "id": "welc-1e.19.k5",
+      "text": "In C, a macro under a testing flag can remove a troublesome call, and file inclusion keeps test code in separate files; heavy macro use is acceptable when it's confined to the test build."
+    },
+    {
+      "id": "welc-1e.19.k6",
+      "text": "When adding behavior to procedural code, write new functions rather than growing old ones, and let test-driven development push computation into pure functions with a thin wrapper that does the external call."
+    },
+    {
+      "id": "welc-1e.19.k7",
+      "text": "When a new function is mostly a sequence of external calls, a struct of function pointers gives a seam: point them at the real functions in production and at fakes in tests."
+    },
+    {
+      "id": "welc-1e.19.k8",
+      "text": "If the language has an object-oriented successor, you can wrap a troublesome function in a class behind a global instance, then move the caller into a class that accepts that object in its constructor so tests can pass a fake."
+    },
+    {
+      "id": "welc-1e.19.k9",
+      "text": "A procedural program is effectively one big object: wrapping every function in a single class changes no behavior, and extracting objects from there divides the system into workable pieces."
+    },
+    {
+      "id": "welc-1e.19.k10",
+      "text": "Object seams are worth moving toward because they also improve structure and flexibility, while link and preprocessing seams get code under test but do little for the design."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Link seam",
+      "definition": "A place where behavior can be changed by linking a different definition of a function or library, such as a library of fakes, without editing the calling code."
+    },
+    {
+      "term": "Preprocessing seam",
+      "definition": "A place where a macro preprocessor can change what code is compiled, for example defining a call away when a testing flag is set."
+    },
+    {
+      "term": "Object seam",
+      "definition": "A place where behavior can be changed by supplying a different object, typically a subclass or another implementation of an interface, at a polymorphic call."
+    },
+    {
+      "term": "Encapsulate Global References",
+      "definition": "Moving global functions or data into a class so code reaches them through an object that tests can replace."
+    },
+    {
+      "term": "Preserve Signatures",
+      "definition": "Keeping a function's name and parameter list exactly the same while moving or wrapping it, to minimize the chance of mistakes when working without tests."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.19.c1",
+      "type": "basic",
+      "front": "Why is legacy procedural code so often changed by careful patching instead of under tests?",
+      "back": "Procedural languages offer few seams, so there are only a handful of ways to substitute behavior for a test. Without them, thinking hard and hoping can look like the only option.",
+      "keyIdeaId": "welc-1e.19.k1",
+      "tags": [
+        "legacy-code",
+        "procedural-code",
+        "seams"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c2",
+      "type": "basic",
+      "front": "You need to change a tangled C module and can't easily break dependencies function by function. What's the usual strategy?",
+      "back": "Get a large chunk under test first. Find a pinch point, a narrow place where tests can cover a lot of code, and use link seams (and preprocessing seams, since C has a preprocessor) to get that region into a harness, then use those tests for feedback as you work.",
+      "keyIdeaId": "welc-1e.19.k2",
+      "tags": [
+        "procedural-code",
+        "seams",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c3",
+      "type": "code",
+      "front": "How hard would this be to test, and how?\n```c\nint grace_days;\n\nvoid mark_overdue(struct invoice *inv, int today) {\n  if (inv->paid) { inv->overdue = 0; return; }\n  inv->overdue = today > inv->due + grace_days;\n}\n```",
+      "back": "Easy: set the global `grace_days`, build an `invoice`, call the function and check `overdue`. Its inputs are plain data and a global you control, and its only effect is on the struct you inspect.",
+      "keyIdeaId": "welc-1e.19.k3",
+      "tags": [
+        "procedural-code",
+        "testing",
+        "c"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c4",
+      "type": "basic",
+      "front": "Why are procedural functions that end up calling I/O or vendor libraries so hard to test?",
+      "back": "Their important effects happen outside the program, so a test inside the program can't see them, and the calls often have side effects you can't allow during a test run.",
+      "keyIdeaId": "welc-1e.19.k3",
+      "tags": [
+        "procedural-code",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c5",
+      "type": "basic",
+      "front": "What is a link seam?",
+      "back": "A place where you change behavior by linking a different definition of a function or library, for example a library of fakes with the same names, without editing the calling code.",
+      "keyIdeaId": "welc-1e.19.k4",
+      "tags": [
+        "seams",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c6",
+      "type": "code",
+      "front": "This test build links a fake for `send_alert`. When is this approach a good fit, and when does it get painful?\n```c\n/* fake_alerts.c, linked only into tests */\nvoid send_alert(int code, const char *msg) {\n}\n```",
+      "back": "Good when the alert calls are peripheral and you just need them silenced to pin down other behavior. Painful when tests need to check the calls or have the fake behave differently per test: there's one definition per executable, so you end up adding flags and logic to the fake.",
+      "keyIdeaId": "welc-1e.19.k4",
+      "tags": [
+        "seams",
+        "test-doubles",
+        "c"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c7",
+      "type": "cloze",
+      "front": "Link-time substitution allows only {{c1::one definition of each function per executable}}, which makes per-test fake behavior awkward.",
+      "back": "To vary behavior, the fake needs internal logic that each test configures, which gets messy quickly.",
+      "keyIdeaId": "welc-1e.19.k4",
+      "tags": [
+        "seams",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c8",
+      "type": "basic",
+      "front": "What is a preprocessing seam?",
+      "back": "A place where a macro preprocessor can change what gets compiled, such as defining a troublesome call away when a testing flag is set, without touching the logic itself.",
+      "keyIdeaId": "welc-1e.19.k5",
+      "tags": [
+        "seams",
+        "c",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c9",
+      "type": "code",
+      "front": "What does this do in a test build, and what's the downside of putting tests in this file too?\n```c\n#include \"alerts.h\"\n#ifdef TESTING\n#define send_alert(code, msg)\n#endif\n\nint check_limits(struct account *a) {\n  /* ... calls send_alert(...) ... */\n}\n```",
+      "back": "With `TESTING` defined, every `send_alert` call compiles to nothing, so the logic can run without side effects. Putting the test `main` in the same file makes it harder to read; include the test definitions from separate files instead, so the source looks nearly unchanged.",
+      "keyIdeaId": "welc-1e.19.k5",
+      "tags": [
+        "seams",
+        "c",
+        "procedural-code"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c10",
+      "type": "basic",
+      "front": "Macros are easy to abuse. Why are they acceptable for breaking dependencies in C tests?",
+      "back": "As long as the heavy macro use is confined to code compiled for tests, it doesn't leak into production behavior, and macro replacement and file inclusion can get past dependencies nothing else reaches.",
+      "keyIdeaId": "welc-1e.19.k5",
+      "tags": [
+        "c",
+        "seams"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c11",
+      "type": "basic",
+      "front": "When adding behavior to a legacy procedural codebase, why prefer writing a new function over adding lines to an existing one?",
+      "back": "You can at least write tests for the new function, even when the old one is impossible to get under test.",
+      "keyIdeaId": "welc-1e.19.k6",
+      "tags": [
+        "procedural-code",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c12",
+      "type": "code",
+      "front": "You need this C function and want to write it test-first. How would you restructure it?\n```c\nvoid publish_reading(int sensor, double value) {\n  char buf[64];\n  /* format depends on sensor type, units, rounding */\n  snprintf(buf, sizeof buf, ...);\n  radio_transmit(buf);\n}\n```",
+      "back": "Move all the formatting logic into a pure function, such as `format_reading(sensor, value, buf)`, and test it directly. `publish_reading` becomes a thin wrapper that formats and then calls `radio_transmit`.",
+      "keyIdeaId": "welc-1e.19.k6",
+      "tags": [
+        "procedural-code",
+        "testability",
+        "c"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c13",
+      "type": "cloze",
+      "front": "In procedural code, TDD tends to push computation into {{c1::pure functions}}, leaving small wrappers that bind that logic to its external dependencies.",
+      "back": "It isn't perfect, since the wrappers stay untested, but it's workable when the dependencies aren't everywhere.",
+      "keyIdeaId": "welc-1e.19.k6",
+      "tags": [
+        "procedural-code",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c14",
+      "type": "code",
+      "front": "What seam does this create, and how would a test use it?\n```c\nstruct store {\n  int  (*load)(int id, struct row *out);\n  void (*save)(int id, const struct row *r);\n};\n\nvoid apply_discount(struct store *s, int id) {\n  struct row r;\n  s->load(id, &r);\n  /* ... adjust r ... */\n  s->save(id, &r);\n}\n```",
+      "back": "A function-pointer seam. Production passes a `store` whose pointers reach the real database functions; a test passes one pointing at fakes that return canned rows and record what was saved.",
+      "keyIdeaId": "welc-1e.19.k7",
+      "tags": [
+        "seams",
+        "c",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c15",
+      "type": "compare",
+      "front": "Function pointers vs a link seam: which for new C code that's mostly a sequence of database calls?",
+      "back": "Function pointers. The test can install different fakes per test and check each call, while a link seam gives only one fake per executable. The cost is passing the struct to the functions that need it.",
+      "keyIdeaId": "welc-1e.19.k7",
+      "tags": [
+        "seams",
+        "c"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c16",
+      "type": "basic",
+      "front": "What is Encapsulate Global References?",
+      "back": "Moving global functions or data into a class, so code reaches them through an object that a test can replace.",
+      "keyIdeaId": "welc-1e.19.k8",
+      "tags": [
+        "dependency-breaking",
+        "global-state",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c17",
+      "type": "basic",
+      "front": "Your C codebase can be compiled as C++. A function deep in a module calls an external notifier you must silence in tests. What's a mechanical path to an object seam?",
+      "back": "Wrap the notifier function in a class with a virtual method that delegates to it, reach it through a global instance, then move the calling function into a class whose constructor accepts the notifier (keeping a default that uses the global). Tests pass a fake subclass.",
+      "keyIdeaId": "welc-1e.19.k8",
+      "tags": [
+        "dependency-breaking",
+        "cpp",
+        "seams"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c18",
+      "type": "basic",
+      "front": "What is Preserve Signatures, and why use it when wrapping a function in a class?",
+      "back": "Keeping the name and parameters exactly as they were. When you lack tests, copying signatures unchanged minimizes the chance of introducing errors during the move.",
+      "keyIdeaId": "welc-1e.19.k8",
+      "tags": [
+        "refactoring",
+        "behavior-preservation",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c19",
+      "type": "basic",
+      "front": "Why can wrapping every function of a C program in one class, plus a new `main` that calls into it, be done without changing behavior?",
+      "back": "It's purely mechanical: the functions and their meaning stay the same, only their scope changes. The program was effectively one big object already; this just makes that explicit so you can start extracting smaller objects.",
+      "keyIdeaId": "welc-1e.19.k9",
+      "tags": [
+        "procedural-code",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c20",
+      "type": "basic",
+      "front": "What is an object seam?",
+      "back": "A place where you change behavior by supplying a different object, such as a subclass or another implementation, at a call that dispatches polymorphically.",
+      "keyIdeaId": "welc-1e.19.k10",
+      "tags": [
+        "seams",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.19.c21",
+      "type": "compare",
+      "front": "Object seams vs link and preprocessing seams: why move toward objects if the others already get code under test?",
+      "back": "Object seams are visible in the code, help break it into smaller understandable pieces and can become real extension points. Link and preprocessing seams get tests in place but leave the design no better.",
+      "keyIdeaId": "welc-1e.19.k10",
+      "tags": [
+        "seams",
+        "design"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.19.q1",
+      "type": "mcq",
+      "question": "A C module calls dozens of functions from a messaging library that are incidental to its core logic. You want to pin down the core behavior before changing it. Which approach fits best?",
+      "options": [
+        "Link the tests against a library of do-nothing fakes",
+        "Rewrite the module in an object-oriented language first",
+        "Add a function-pointer struct for every library call",
+        "Test only at the system level"
+      ],
+      "answer": "Link the tests against a library of do-nothing fakes",
+      "explanation": "A fake library is a good fit when the replaced calls are peripheral and you only need them silenced. It gets tedious only when you must sense or vary those calls per test."
+    },
+    {
+      "id": "welc-1e.19.q2",
+      "type": "short",
+      "question": "Why is a link seam a poor fit when different tests need a fake function to return different values?",
+      "answer": "Only one definition of each function can be linked into a test executable, so varying behavior means building logic and configuration into the fake, which gets messy.",
+      "explanation": "Function pointers or object seams let each test install its own fake instead."
+    },
+    {
+      "id": "welc-1e.19.q3",
+      "type": "mcq",
+      "question": "You're writing a new C function that formats a message and sends it to another system. What's the most testable design?",
+      "options": [
+        "One function that formats and sends",
+        "A pure function that builds the message, plus a thin wrapper that sends it",
+        "A macro that defines the send away in tests, keeping one function",
+        "A global flag that disables sending during tests"
+      ],
+      "answer": "A pure function that builds the message, plus a thin wrapper that sends it",
+      "explanation": "The logic lives in a function you can test directly with no dependencies. The wrapper binding it to the external call is small enough to leave untested."
+    },
+    {
+      "id": "welc-1e.19.q4",
+      "type": "short",
+      "question": "After wrapping a troublesome C function in a C++ class with a global instance, the code behaves exactly as before. What has that step bought you, and what comes next?",
+      "answer": "Nothing yet by itself; it creates an object you could replace. Next, move the caller into a class that takes that object (for example via Parameterize Constructor), so tests can pass a fake subclass while production uses the global.",
+      "explanation": "The changes are mechanical and safe, not good design, but they open an object seam to build tests around."
+    },
+    {
+      "id": "welc-1e.19.q5",
+      "type": "short",
+      "question": "Your team's C system is testable with link seams. Someone proposes moving toward C++ anyway. What's the argument for it?",
+      "answer": "Object seams do more than enable tests: they're visible in code, help split the system into understandable pieces and give flexibility for future extension. Link and preprocessing seams don't improve the design.",
+      "explanation": "The chapter recommends moving to an object-oriented successor when one exists, because the seams you gain keep paying off."
+    }
+  ],
+  "applyPrompts": [
+    "Find a C (or other procedural) function in a system you know that calls something with external effects. Which seam would you use to test it: link, preprocessor, function pointers, or a class wrapper? Why that one?",
+    "Think of a procedural function you wrote that mixes computing a value with sending or saving it. How would you split it into a pure function and a thin wrapper?",
+    "If your procedural codebase could compile as an object-oriented language, what is the first global function you'd wrap in a class, and what would that let you test?"
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.19.t1",
+      "title": "Seams for testing procedural code",
+      "columns": [
+        "Best when",
+        "Varies per test?",
+        "Main cost"
+      ],
+      "rows": [
+        {
+          "label": "Link seam (fake library)",
+          "cells": [
+            "Many peripheral library calls to silence",
+            "Awkwardly, via conditions in the fake",
+            "Tedious to sense or vary results"
+          ]
+        },
+        {
+          "label": "Preprocessing seam (macros)",
+          "cells": [
+            "C code with a call to define away",
+            "Per build, not per test",
+            "Test code mixed with source unless included"
+          ]
+        },
+        {
+          "label": "Function pointers in a struct",
+          "cells": [
+            "New code that sequences external calls",
+            "Yes, set pointers in each test",
+            "Passing the struct around"
+          ]
+        },
+        {
+          "label": "Object seam (class wrapper)",
+          "cells": [
+            "Language has an OO successor",
+            "Yes, pass a different object",
+            "Migrating the build, e.g. C to C++"
+          ]
+        }
+      ]
+    }
+  ]
+}

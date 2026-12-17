@@ -1,0 +1,408 @@
+{
+  "chapterId": "12",
+  "weight": "core",
+  "preview": "When one feature touches several tangled classes, getting each into a test harness can cost more than the change itself. This chapter asks whether you can test somewhere else instead: a single place where the effects of many changes can all be detected. It shows how to find such places, how to judge them, what they reveal about the design, and how they can turn into a trap if you lean on them too long.",
+  "summary": "A change that touches three or four closely related classes is frustrating when each would take hours to get under test. Often you don't have to: test one level back, at a single place that can detect the effects of all the changes, such as a public method covering several private ones or an object that coordinates several others. Those covering tests pin behavior while the structure beneath them changes freely. They are a first step toward unit tests, not a replacement.\n\nAn interception point is any place where you can detect a change's effects; you find candidates by tracing effects forward from the change points. Prefer ones close to the change. Each step between change and test is a step in an argument you might get wrong, and distant points are often harder to set up. A point can also be too narrow: a private field can confirm a new collaborator was built without showing that the overall result is still right.\n\nA pinch point is a narrowing in the effect sketch where tests on one or two methods can detect changes across many. Pinch points depend on the set of changes, not on how many clients a class has. If none exists, take on fewer changes at once, or test each change as close to it as you can. Where effects reach several places that use the code the same way, testing at one may be enough, if breaking the code would show up there.\n\nPinch points are natural encapsulation boundaries, and grouping an effect sketch's bubbles can reveal hidden classes waiting to be extracted. The trap is letting such tests become a permanent crutch: once narrower unit tests cover the classes you touch, retire the pinch point tests.",
+  "preReadingQuestions": [
+    "Do you have to break dependencies on every class a change touches before you can safely make it?",
+    "Where should you test if your change can be detected in several places?",
+    "What makes a place in the code a good spot for tests that cover many changes at once?",
+    "How can tracing effects show you a class hiding inside another class?",
+    "When do broad covering tests stop helping and start hurting?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.12.k1",
+      "text": "When a change spans several closely related classes, you can often test one level back, at a single place that covers them all, instead of breaking dependencies on each class."
+    },
+    {
+      "id": "welc-1e.12.k2",
+      "text": "Higher-level covering tests let the structure underneath change freely, but they are a first step toward unit tests, not a substitute for them."
+    },
+    {
+      "id": "welc-1e.12.k3",
+      "text": "An interception point is any place where a change's effects can be detected, found by tracing effects forward from the change points."
+    },
+    {
+      "id": "welc-1e.12.k4",
+      "text": "Interception points close to the change are better, because each step between change and test is a link in a reasoning chain that could be wrong, and distant points are often harder to set up."
+    },
+    {
+      "id": "welc-1e.12.k5",
+      "text": "An interception point can be too narrow, confirming one piece of a change without detecting whether the overall result broke."
+    },
+    {
+      "id": "welc-1e.12.k6",
+      "text": "A pinch point is a spot where an effect sketch narrows, so testing one or two methods there catches the effects of changes across many."
+    },
+    {
+      "id": "welc-1e.12.k7",
+      "text": "Pinch points are determined by the change points, so a class with many clients can still offer a good pinch point for a particular set of changes."
+    },
+    {
+      "id": "welc-1e.12.k8",
+      "text": "When no pinch point exists, take on fewer changes at a time or test each change as close to it as you can, and test at only one of several users only if breaking the code would be visible there."
+    },
+    {
+      "id": "welc-1e.12.k9",
+      "text": "A pinch point is a natural encapsulation boundary, and noticing pinch points suggests how to reallocate responsibilities for better encapsulation."
+    },
+    {
+      "id": "welc-1e.12.k10",
+      "text": "Grouping the bubbles of an effect sketch, ignoring their names, can reveal clusters of methods and fields that would make good new classes."
+    },
+    {
+      "id": "welc-1e.12.k11",
+      "text": "Unit tests for new code should test classes in isolation, because tests that grow into mini-integration tests become big and slow."
+    },
+    {
+      "id": "welc-1e.12.k12",
+      "text": "Tests at a pinch point are scaffolding for legacy work: once narrower unit tests cover the classes you touch, the pinch point tests can be deleted."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Interception point",
+      "definition": "A spot in the program where a test can observe what a given change did."
+    },
+    {
+      "term": "Pinch point",
+      "definition": "A narrowing in an effect sketch where tests against a small number of methods can detect changes in many methods."
+    },
+    {
+      "term": "Covering test",
+      "definition": "A higher-level test that pins down behavior for an area of code, giving cover to change and refactor several pieces beneath it."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.12.c1",
+      "type": "basic",
+      "front": "A feature needs changes to four tightly related classes, each taking hours to get under test. What's the alternative to breaking dependencies on all four?",
+      "back": "Test one level back: find a single place, such as one public method or an object that coordinates the others, where you can detect the effects of all the changes, and put tests there.",
+      "keyIdeaId": "welc-1e.12.k1",
+      "tags": [
+        "legacy-code",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c2",
+      "type": "basic",
+      "front": "What is a covering test?",
+      "back": "A higher-level test that pins down the behavior of an area of code, so you can change and restructure the pieces beneath it safely.",
+      "keyIdeaId": "welc-1e.12.k2",
+      "tags": [
+        "testing",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c3",
+      "type": "basic",
+      "front": "People avoid many small unit tests because they fear the tests will make interface changes painful. Why is that fear often overblown?",
+      "back": "You can change the tests first and then the code, moving the structure along in small safe steps. Changes tend to be easier than expected.",
+      "keyIdeaId": "welc-1e.12.k2",
+      "tags": [
+        "testing",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c4",
+      "type": "cloze",
+      "front": "Higher-level tests are a useful refactoring tool, but they should be a first step toward {{c1::unit tests}}, not a substitute for them.",
+      "back": "They give cover while you restructure; finer-grained tests should follow.",
+      "keyIdeaId": "welc-1e.12.k2",
+      "tags": [
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c5",
+      "type": "basic",
+      "front": "What is an interception point?",
+      "back": "A spot in the program where a test can observe what a given change did. You find candidates by tracing effects forward from the change points.",
+      "keyIdeaId": "welc-1e.12.k3",
+      "tags": [
+        "effect-analysis",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c6",
+      "type": "basic",
+      "front": "A change's effects can be detected in the changed class's public method or two calls further up in a report generator. Why prefer the closer one?",
+      "back": "Each step between change and test is a link in an argument that this test really covers the change, and more links means more chances to be wrong. Distant points are also often harder to set up.",
+      "keyIdeaId": "welc-1e.12.k4",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c7",
+      "type": "basic",
+      "front": "You're not sure a test at a distant interception point actually covers your change. How can you check?",
+      "back": "Temporarily break the code at the change point and see whether the test fails. Useful when needed, but if you need it all the time, pick closer interception points.",
+      "keyIdeaId": "welc-1e.12.k4",
+      "tags": [
+        "testing",
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c8",
+      "type": "code",
+      "front": "You're moving fee logic into a new `FeeCalculator` that the constructor creates. Why is `calculator` a weak interception point compared with `total()`, even if tests could reach it?\n```java\nclass Order {\n  private final FeeCalculator calculator;\n  Order(Customer c) { calculator = new FeeCalculator(c); }\n  Money total() {\n    return subtotal().plus(calculator.fee());\n  }\n}\n```",
+      "back": "It's too narrow. It can confirm the calculator was created and works, but not that `total()` still combines everything correctly. Testing at `total()` catches both.",
+      "keyIdeaId": "welc-1e.12.k5",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c9",
+      "type": "basic",
+      "front": "What is a pinch point?",
+      "back": "A narrowing in an effect sketch: a place where tests against one or two methods can detect changes made across many methods.",
+      "keyIdeaId": "welc-1e.12.k6",
+      "tags": [
+        "effect-analysis",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c10",
+      "type": "basic",
+      "front": "Your effect sketch shows changes to several classes all flowing into one report-building method. Why is that good news?",
+      "back": "That method is a pinch point. Tests there can detect every effect of the changes, so you get one place to characterize behavior and cover for restructuring the classes underneath, with less dependency breaking.",
+      "keyIdeaId": "welc-1e.12.k6",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c11",
+      "type": "basic",
+      "front": "Your effects reach two methods in different classes, and nowhere narrower. Can that pair still count as a pinch point?",
+      "back": "Yes. Two methods are still far narrower than the many methods and fields you're changing, so tests at both give cover for a lot of work.",
+      "keyIdeaId": "welc-1e.12.k6",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c12",
+      "type": "cloze",
+      "front": "Pinch points are determined by the {{c1::change points}}, not by how many clients a class has.",
+      "back": "If a class has another client that uses a method your change doesn't touch, that client doesn't appear in the effect sketch and doesn't spoil the pinch point.",
+      "keyIdeaId": "welc-1e.12.k7",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c13",
+      "type": "basic",
+      "front": "Your effect sketch fans out into a large tangle with no narrow place to test. What can you do?",
+      "back": "Reconsider the change points: you may be trying to do too much at once, so find pinch points for one or two changes at a time. If there's still none, write tests for each change as close to it as you can.",
+      "keyIdeaId": "welc-1e.12.k8",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c14",
+      "type": "basic",
+      "front": "A method you're refactoring is used by two classes. When is testing through only one of them acceptable?",
+      "back": "When breaking the method would show up there, which depends on how it's used. If both use it the same way on comparable values, one may be enough. Work through the reasoning with a colleague.",
+      "keyIdeaId": "welc-1e.12.k8",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c15",
+      "type": "basic",
+      "front": "Why is a pinch point a natural encapsulation boundary?",
+      "back": "All the effects of a chunk of code funnel through it. Callers don't need to know the internals, and if its result is wrong, the cause must lie in that chunk, so you know where to look.",
+      "keyIdeaId": "welc-1e.12.k9",
+      "tags": [
+        "design",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c16",
+      "type": "code",
+      "front": "In an effect sketch, `render()` depends on `nextTag()` and `atEnd()`, but not directly on `source` or `pos`, which only those two use. What does that suggest?\n```java\nclass Template {\n  private String source;\n  private int pos;\n  public String render(Map<String, String> vars) { ... }\n  private String nextTag() { ... }\n  private boolean atEnd() { ... }\n}\n```",
+      "back": "The two methods and two fields form a hidden class, such as a `TagScanner`, behind a natural encapsulation boundary. Extracting them leaves `Template` simpler.",
+      "keyIdeaId": "welc-1e.12.k10",
+      "tags": [
+        "design",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c17",
+      "type": "basic",
+      "front": "How can an effect sketch help you split a large class, and why do it with teammates?",
+      "back": "Ignore the bubbles' names and look at how they cluster. A cluster behind a boundary may be a new class; what would you call it? Naming discussions build a shared view of what the system is and could become.",
+      "keyIdeaId": "welc-1e.12.k10",
+      "tags": [
+        "design",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c18",
+      "type": "basic",
+      "front": "While writing unit tests for new code, you keep instantiating several real collaborators. Why is that a problem, and what should you do?",
+      "back": "The tests are drifting into mini-integration tests that get large and slow. Test each class as independently as possible, use fakes for collaborators, and when tests get big, break the class into smaller pieces.",
+      "keyIdeaId": "welc-1e.12.k11",
+      "tags": [
+        "testing",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c19",
+      "type": "compare",
+      "front": "Testing a cluster of objects together vs one class with fakes: which fits new code, and which fits carving out legacy code?",
+      "back": "For new code, test each class alone with fakes; a unit test's job is one object's behavior. For legacy code, testing a cluster at a pinch point can be the right first step, followed by narrower tests.",
+      "keyIdeaId": "welc-1e.12.k11",
+      "tags": [
+        "testing",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.12.c20",
+      "type": "basic",
+      "front": "You've built tests at a pinch point and since added unit tests for each class you've changed. What should happen to the pinch point tests?",
+      "back": "They can eventually be deleted. They were a way to claim and stabilize an area; the per-class tests now support further work.",
+      "keyIdeaId": "welc-1e.12.k12",
+      "tags": [
+        "testing",
+        "legacy-code"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.12.q1",
+      "type": "mcq",
+      "question": "You're changing how `Invoice.total()` is computed. Only `Statement.render()` calls it. Where should tests go first?",
+      "options": [
+        "On `Invoice.total()`",
+        "On `Statement.render()`",
+        "On a private field that holds a new helper",
+        "On every caller of `Statement.render()`"
+      ],
+      "answer": "On `Invoice.total()`",
+      "explanation": "It's the interception point closest to the change: fewer reasoning steps, usually easier to set up. You can get `Statement` under test later if you need to change it."
+    },
+    {
+      "id": "welc-1e.12.q2",
+      "type": "short",
+      "question": "Why are tests at an interception point far from the change riskier than tests close to it?",
+      "answer": "Each step between change and test is a link in an argument that the test detects the change, and long chains are easier to get wrong. Distant points also tend to be harder to set up, so you may have to play computer in your head to know what a test covers.",
+      "explanation": "When in doubt, break the code at the change point temporarily and confirm the test fails."
+    },
+    {
+      "id": "welc-1e.12.q3",
+      "type": "mcq",
+      "question": "A class you're changing also has a client whose methods your change doesn't affect. How does that client affect your search for a pinch point?",
+      "options": [
+        "It rules out any pinch point",
+        "It doesn't matter, because it isn't in the effect sketch for these changes",
+        "You must test through that client too",
+        "You must break its dependency first"
+      ],
+      "answer": "It doesn't matter, because it isn't in the effect sketch for these changes",
+      "explanation": "Pinch points depend on the change points. Clients that can't observe the change don't widen the sketch."
+    },
+    {
+      "id": "welc-1e.12.q4",
+      "type": "short",
+      "question": "What two things can you do when an effect sketch has no pinch point at all?",
+      "answer": "Narrow your change set and look for pinch points for one or two changes at a time; and if that still fails, write tests for individual changes as close to them as you can.",
+      "explanation": "A tangled sketch often means you're trying to cover too much at once."
+    },
+    {
+      "id": "welc-1e.12.q5",
+      "type": "mcq",
+      "question": "Which is the best reason to delete tests at a pinch point?",
+      "options": [
+        "They're slower than unit tests",
+        "Narrower unit tests now cover each class you've touched",
+        "The pinch point method has been renamed",
+        "They broke encapsulation"
+      ],
+      "answer": "Narrower unit tests now cover each class you've touched",
+      "explanation": "Pinch point tests are scaffolding for getting into an area; once per-class tests support the work, they've done their job."
+    },
+    {
+      "id": "welc-1e.12.q6",
+      "type": "short",
+      "question": "How can looking for pinch points improve a design, not just your tests?",
+      "answer": "A pinch point is a natural encapsulation boundary. Spotting where effects funnel, or where clusters of methods and fields sit behind one boundary, suggests how to move responsibilities between classes or extract a hidden class.",
+      "explanation": "Encapsulation means callers needn't know the internals, and if something's wrong you know where to look; pinch points mark exactly such places."
+    }
+  ],
+  "applyPrompts": [
+    "Think of a recent change that touched several classes. Was there one method where you could have detected all its effects? What would a test there have looked like?",
+    "Draw an effect sketch for a large class you know, ignoring names. Do any clusters of methods and fields suggest a class you could extract?",
+    "Look at your slowest unit tests. Are any of them really mini-integration tests? Would they be better as pinch point tests you plan to retire, or as smaller tests with fakes?"
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.12.t1",
+      "title": "Where to put tests for a change",
+      "columns": [
+        "Best when",
+        "Strength",
+        "Main cost"
+      ],
+      "rows": [
+        {
+          "label": "Interception point at the change",
+          "cells": [
+            "The changed class can be tested",
+            "Short, reliable reasoning",
+            "Covers one change at a time"
+          ]
+        },
+        {
+          "label": "Pinch point",
+          "cells": [
+            "Many changes funnel to one or two methods",
+            "Cover for broad refactoring",
+            "Larger setup; temporary"
+          ]
+        },
+        {
+          "label": "Distant interception point",
+          "cells": [
+            "Nothing closer is reachable",
+            "Exercises the real usage",
+            "Long reasoning chain; hard setup"
+          ]
+        },
+        {
+          "label": "Per-class unit tests",
+          "cells": [
+            "Dependencies can be broken cheaply",
+            "Fast, precise feedback",
+            "Dependency breaking for every class"
+          ]
+        }
+      ]
+    }
+  ]
+}

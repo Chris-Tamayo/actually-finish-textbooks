@@ -1,0 +1,248 @@
+{
+  "chapterId": "15",
+  "weight": "supporting",
+  "preview": "Some applications look like nothing but a long sequence of calls into someone else's library. They seem too simple to need tests, until they grow into something nobody dares to change. This chapter shows how to find the real work hiding among the API calls and compares two ways of pulling it out so it can be tested.",
+  "summary": "Code that is mostly calls to a vendor or platform library feels too simple to test, but it grows, and soon every change means running the whole application by hand. Such systems are in some ways harder than home-grown ones: the API calls hide any hint of a design, and because you don't own the API you can't rename its classes or add methods to them.\n\nThe first step is to find the computational core. Write a short description of what the code really does, then split it into responsibilities and ask which are truly bound to the API. A small mail-forwarding server, for instance, separates into receiving mail, sending mail, building the forwarded messages, and a timer that wakes periodically. Only the first two are bound to the mail library. Behind interfaces, the message-building logic can be tested with a fake sender. Nearly every system has some logic that can be peeled away from API calls, and treating the whole program as one big class to be split by responsibility helps even before you change anything.\n\nThere are two ways to get there. Skin and Wrap the API mirrors the library in your own interfaces and wraps its classes, preserving signatures; it suits small APIs, full isolation from a vendor, and code you can't yet test through the API, but it is more work and fails on final classes you can't wrap. Responsibility-Based Extraction pulls responsibilities out into methods and classes with higher-level names; it suits complex APIs when you can extract safely, but the extracted code may still be untestable. Many teams use both: a thin wrapper for tests and a higher-level one for the application.",
+  "preReadingQuestions": [
+    "If your code just calls a library here and there, does it really need tests?",
+    "Why can a system full of API calls be harder to improve than one you wrote from scratch?",
+    "How do you find the part of an API-heavy program that is actually yours?",
+    "When should you wrap a library one-to-one, and when should you extract higher-level responsibilities instead?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.15.k1",
+      "text": "Code made of library calls looks too simple to need tests, but it grows into an untestable patchwork that must be checked by running the whole application."
+    },
+    {
+      "id": "welc-1e.15.k2",
+      "text": "API-heavy systems are harder to improve than home-grown ones because the calls hide any hint of a design, and you can't rename or extend an API you don't own."
+    },
+    {
+      "id": "welc-1e.15.k3",
+      "text": "Start by describing what the code really does and splitting it into responsibilities, then separate those bound to the API from core logic that can be tested on its own."
+    },
+    {
+      "id": "welc-1e.15.k4",
+      "text": "Almost every API-heavy system hides some core logic that can be separated from the calls, and putting it behind interfaces lets you test it with fakes even if it still uses some library types."
+    },
+    {
+      "id": "welc-1e.15.k5",
+      "text": "Skin and Wrap the API means creating interfaces that mirror the library closely and wrappers that delegate to it, so everything except a thin delegation layer can be tested with fakes."
+    },
+    {
+      "id": "welc-1e.15.k6",
+      "text": "Responsibility-Based Extraction means extracting the code's responsibilities into methods and classes with higher-level names, so the rest of your code depends on those instead of low-level API calls."
+    },
+    {
+      "id": "welc-1e.15.k7",
+      "text": "Skin and Wrap suits small APIs, full isolation from a vendor, and code you can't test through the API; Responsibility-Based Extraction suits complex APIs when you can extract methods safely."
+    },
+    {
+      "id": "welc-1e.15.k8",
+      "text": "Responsibility-Based Extraction may bundle your own logic with API calls and leave it untestable, so many teams combine a thin wrapper for testing with a higher-level wrapper for the application."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Computational core",
+      "definition": "The logic a piece of code really contributes, apart from the mechanics of calling libraries or doing input and output."
+    },
+    {
+      "term": "Skin and Wrap the API",
+      "definition": "Creating your own interfaces that mirror a library's API, with wrappers that delegate to it, so your code depends on the interfaces and tests can use fakes."
+    },
+    {
+      "term": "Responsibility-Based Extraction",
+      "definition": "Identifying the responsibilities in API-heavy code and extracting each into methods or classes with higher-level names."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.15.c1",
+      "type": "basic",
+      "front": "A teammate says the new service needs no tests because \"it's just a few library calls.\" Why is that risky?",
+      "back": "That kind of code grows. Soon useful logic is buried among the calls, nothing can be tested in isolation, and every change has to be checked by running the whole application.",
+      "keyIdeaId": "welc-1e.15.k1",
+      "tags": ["legacy-code", "libraries", "testing"]
+    },
+    {
+      "id": "welc-1e.15.c2",
+      "type": "basic",
+      "front": "Why can a codebase full of third-party API calls be harder to restructure than one you wrote yourself?",
+      "back": "All you can see are the API calls, so there's no hint of an underlying design. And you don't own the API, so you can't rename its classes or add methods to make it fit your code.",
+      "keyIdeaId": "welc-1e.15.k2",
+      "tags": ["libraries", "design"]
+    },
+    {
+      "id": "welc-1e.15.c3",
+      "type": "basic",
+      "front": "What is the computational core of a piece of code?",
+      "back": "The work the code really does for you, as opposed to the mechanics of calling libraries and doing input and output.",
+      "keyIdeaId": "welc-1e.15.k3",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.15.c4",
+      "type": "basic",
+      "front": "Facing a function that's nothing but API calls, what's a quick first step toward finding its computational core?",
+      "back": "Write a short plain-language description of what it does. Then split that into responsibilities and ask which ones are actually tied to the API.",
+      "keyIdeaId": "welc-1e.15.k3",
+      "tags": ["design", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.15.c5",
+      "type": "basic",
+      "front": "A program polls a queue on a timer, transforms each message, and posts the result to a web API. Which of these responsibilities aren't tied to either library?",
+      "back": "The timer-driven polling loop and the transformation of each message. Only fetching from the queue and posting to the API are bound to their libraries, so the transform can be tested with fake input and a fake sender.",
+      "keyIdeaId": "welc-1e.15.k3",
+      "tags": ["design", "libraries"]
+    },
+    {
+      "id": "welc-1e.15.c6",
+      "type": "cloze",
+      "front": "When a system looks like nothing but API calls, imagine it as one {{c1::big class}} and separate its responsibilities.",
+      "back": "Even before you change any code, naming the responsibilities makes later design decisions easier.",
+      "keyIdeaId": "welc-1e.15.k4",
+      "tags": ["design", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.15.c7",
+      "type": "code",
+      "front": "How does this structure make the forwarding logic testable without sending real email?\n```java\ninterface Outbox {\n  void send(Message m);\n}\nclass Forwarder {\n  private final Outbox mail;\n  Forwarder(Outbox mail) { this.mail = mail; }\n  void forward(Message in) {\n    mail.send(rewrite(in));\n  }\n}\n```",
+      "back": "`Forwarder` depends on the `Outbox` interface, not on the mail library. A test passes a fake that records sent messages and checks what `rewrite` produced; only the real implementation talks to SMTP.",
+      "keyIdeaId": "welc-1e.15.k4",
+      "tags": ["libraries", "test-doubles", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.15.c8",
+      "type": "basic",
+      "front": "What is Skin and Wrap the API?",
+      "back": "Creating your own interfaces that mirror a library's API as closely as possible, plus wrappers that delegate to the real classes. Your code depends on the interfaces, so tests can use fakes.",
+      "keyIdeaId": "welc-1e.15.k5",
+      "tags": ["libraries", "dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.15.c9",
+      "type": "cloze",
+      "front": "After you skin and wrap an API, everything except a thin layer of {{c1::delegation}} to the real library can be tested.",
+      "back": "The wrappers forward to the library in production; tests substitute fakes for them.",
+      "keyIdeaId": "welc-1e.15.k5",
+      "tags": ["libraries", "testability"]
+    },
+    {
+      "id": "welc-1e.15.c10",
+      "type": "basic",
+      "front": "Why might Skin and Wrap the API fail even when you're willing to do the work?",
+      "back": "You may not be able to wrap the object you need. If you obtain it from another library class that is final, you can't substitute that class either, so the dependency can't be cut at that point.",
+      "keyIdeaId": "welc-1e.15.k5",
+      "tags": ["libraries", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.15.c11",
+      "type": "basic",
+      "front": "What is Responsibility-Based Extraction?",
+      "back": "Finding the responsibilities in API-heavy code and extracting each into its own method or class with a higher-level name, such as a class that just sends a message, so callers stop dealing with raw API calls.",
+      "keyIdeaId": "welc-1e.15.k6",
+      "tags": ["libraries", "refactoring", "term"]
+    },
+    {
+      "id": "welc-1e.15.c12",
+      "type": "code",
+      "front": "This code opens a session, connects a transport and sends, inline in a long method. Using Responsibility-Based Extraction, what would you pull out?\n```java\nSession s = Session.getInstance(props);\nTransport t = s.getTransport(\"smtp\");\nt.connect(host, user, pass);\nt.sendMessage(msg, recipients);\n```",
+      "back": "The responsibility is sending a message, so extract these lines into a `sendMessage(msg)` method on a new `MessageSender` class that holds the host details. Callers then depend on that higher-level operation instead of sessions and transports.",
+      "keyIdeaId": "welc-1e.15.k6",
+      "tags": ["libraries", "refactoring"]
+    },
+    {
+      "id": "welc-1e.15.c13",
+      "type": "compare",
+      "front": "Skin and Wrap vs Responsibility-Based Extraction: which for a small API that you want to isolate completely, with no tests yet?",
+      "back": "Skin and Wrap. A small API is cheap to mirror, it removes your dependency on the library entirely, and it works even when you can't write tests through the API.",
+      "keyIdeaId": "welc-1e.15.k7",
+      "tags": ["libraries", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.15.c14",
+      "type": "compare",
+      "front": "Skin and Wrap vs Responsibility-Based Extraction: which for a large, complicated API when you have a reliable extract-method refactoring tool?",
+      "back": "Responsibility-Based Extraction. Mirroring a complicated API is a lot of work, while safe extraction lets you pull out higher-level operations quickly.",
+      "keyIdeaId": "welc-1e.15.k7",
+      "tags": ["libraries", "refactoring"]
+    },
+    {
+      "id": "welc-1e.15.c15",
+      "type": "basic",
+      "front": "What's the main drawback of Responsibility-Based Extraction compared with wrapping?",
+      "back": "To get a method with a good high-level name you may extract some of your own logic together with the API calls, and that extracted code may still be impossible to test.",
+      "keyIdeaId": "welc-1e.15.k8",
+      "tags": ["libraries", "testability"]
+    },
+    {
+      "id": "welc-1e.15.c16",
+      "type": "basic",
+      "front": "Why do many teams end up with two layers of wrapping around a library?",
+      "back": "A thin wrapper mirrors the API so tests can fake it, and a higher-level wrapper on top gives the application a cleaner interface in its own terms.",
+      "keyIdeaId": "welc-1e.15.k8",
+      "tags": ["libraries", "design"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.15.q1",
+      "type": "mcq",
+      "question": "You need to get code that calls a small, stable payment SDK under test, and you can't write any tests through the SDK itself. Which approach fits best?",
+      "options": [
+        "Responsibility-Based Extraction",
+        "Skin and Wrap the API",
+        "Run the full application for every change",
+        "Subclass the SDK's final classes"
+      ],
+      "answer": "Skin and Wrap the API",
+      "explanation": "Small API, need for isolation, and no way to test through it are exactly the conditions where mirroring the API with your own interfaces pays off."
+    },
+    {
+      "id": "welc-1e.15.q2",
+      "type": "short",
+      "question": "In a program that's mostly calls to a mail library, how would you decide which logic can be tested without the library?",
+      "answer": "Describe what the program does, split that into responsibilities, and ask which are truly bound to the library. Sending and receiving are; building forwarded messages and the periodic wake-up timer mostly aren't, so those can be tested with fakes behind interfaces.",
+      "explanation": "Separating responsibilities reveals the computational core hiding among the API calls."
+    },
+    {
+      "id": "welc-1e.15.q3",
+      "type": "mcq",
+      "question": "What is a risk specific to Responsibility-Based Extraction?",
+      "options": [
+        "It requires mirroring every class in the API",
+        "It can bundle your own logic with API calls, leaving that logic untestable",
+        "It cannot be done without a refactoring tool",
+        "It removes all dependency on the library"
+      ],
+      "answer": "It can bundle your own logic with API calls, leaving that logic untestable",
+      "explanation": "Extracting for a good high-level name may sweep your own code in with the API calls. The code gets a better interface but not necessarily tests. Careful hand extraction is also an option."
+    },
+    {
+      "id": "welc-1e.15.q4",
+      "type": "short",
+      "question": "Why isn't Skin and Wrap always possible, even for code you're willing to spend time on?",
+      "answer": "You may not be able to wrap or substitute the classes involved, for example when the object you use comes from a library class that is final, so there's nowhere to insert your wrapper.",
+      "explanation": "A complicated API that hands out objects from classes you can't subclass makes it a poor candidate for wrapping."
+    }
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.15.t1",
+      "title": "Getting API-heavy code under control",
+      "columns": ["Best when", "What you get", "Main cost"],
+      "rows": [
+        { "label": "Skin and Wrap the API", "cells": ["Small API, no tests possible yet", "Full isolation; all but delegation testable", "More work; final classes can block it"] },
+        { "label": "Responsibility-Based Extraction", "cells": ["Complex API, safe extraction available", "Higher-level operations in your terms", "Extracted code may stay untestable"] }
+      ]
+    }
+  ],
+  "applyPrompts": [
+    "Pick a module in a system you work on that's mostly calls to a framework or SDK. Write a two-sentence description of what it really does. Which parts of that description don't depend on the library?",
+    "For one third-party library you use heavily, would you skin and wrap it or extract responsibilities? What about its size and your tooling drives that choice?",
+    "Does your codebase already have a thin test-friendly wrapper and a higher-level wrapper around any library? If only one, what is the other layer costing you?"
+  ]
+}

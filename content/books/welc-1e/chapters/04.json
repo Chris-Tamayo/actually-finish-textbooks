@@ -1,0 +1,315 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "preview": "We tend to read a program as one long document, where the only way to change what a line does is to edit that line. Getting legacy code under test calls for a different view: looking for places where behavior can be swapped from somewhere else, leaving the code itself untouched. This chapter introduces that idea, shows that each stage of turning source into a running program offers its own kind of opportunity, and weighs which kinds are worth using.",
+  "summary": "We tend to treat a program as a big sheet of text: to change what a line does, you edit the line. Pulling classes out for unit testing calls for a different view, and it shows that even well-designed code often needs a lot of dependency breaking. The key idea is the seam: a place where you can alter behavior without editing in that place. Every seam has an enabling point, somewhere else where you decide which behavior to use, because the source under test should be the same in production and in tests.\n\nSeeing seams shows you opportunities already in the code to exclude a troublesome dependency in tests, or to run other code in its place and sense what happened. Each step in building a program offers a kind. Preprocessing seams, in C and C++, let a test-only header define a macro that replaces a call before compilation; the enabling point is a preprocessor define. Link seams substitute different implementations at link time, through a test library in a build script or a different classpath; the enabling point lies outside the program text. Stubbing a library this way works best for almost pure \"tell\" interfaces such as graphics calls, since asking for return values is harder; recording calls adds sensing. Object seams exploit the fact that a call on an object doesn't fix which method runs; the enabling point is wherever the object is created or passed in. A call on an object created in the same method isn't a seam.\n\nIn object-oriented languages object seams are usually the best choice because they are explicit and tests using them are easier to maintain. Save preprocessing and link seams for pervasive dependencies with no better alternative, and make any test and production difference obvious.",
+  "preReadingQuestions": [
+    "How could you stop one line of a method from running in a test without editing that method?",
+    "Why must the source code under test be identical in tests and in production?",
+    "Which stages of building a program give you a chance to swap in different behavior?",
+    "When is a method call on an object not a place you can change behavior from outside?",
+    "Why might a clever build trick for testing be worse than a small code change?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.04.k1",
+      "text": "Treating a program as a sheet of text, where you change behavior by editing lines, doesn't fit the work of getting code under test; that work often needs dependency breaking even in well-designed code."
+    },
+    {
+      "id": "welc-1e.04.k2",
+      "text": "A seam is a spot where a program's behavior can be changed without touching the code at that spot, and spotting seams reveals ways to exclude or replace dependencies in tests that already exist in the code."
+    },
+    {
+      "id": "welc-1e.04.k3",
+      "text": "Every seam has an enabling point, a separate place where you choose which behavior to use, so the code under test stays the same in production and in tests."
+    },
+    {
+      "id": "welc-1e.04.k4",
+      "text": "Each step in turning source into a running program exposes its own kind of seam, so the seams available depend on the language and build process."
+    },
+    {
+      "id": "welc-1e.04.k5",
+      "text": "Preprocessing seams in C and C++ let a test-only header replace calls with macros before compilation, enabled by a preprocessor define, but heavy preprocessing in production hurts clarity."
+    },
+    {
+      "id": "welc-1e.04.k6",
+      "text": "Link seams substitute different implementations when references are resolved, through a test library or a different classpath, and their enabling point is outside the program text, which makes them easy to overlook."
+    },
+    {
+      "id": "welc-1e.04.k7",
+      "text": "Stubbing a library at a link seam works best for \"tell\" interfaces that return little, and sensing can be added by recording calls, starting with the simplest scheme that works."
+    },
+    {
+      "id": "welc-1e.04.k8",
+      "text": "An object seam exists because a call on an object doesn't fix which method runs, but only if something outside the method, such as a parameter or a subclass override, decides the object's class."
+    },
+    {
+      "id": "welc-1e.04.k9",
+      "text": "In object-oriented languages object seams are usually the best choice because they are explicit; preprocessing and link seams are harder to maintain and best kept for pervasive dependencies."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Seam",
+      "definition": "A place where you can alter a program's behavior without editing the code in that place."
+    },
+    {
+      "term": "Enabling point",
+      "definition": "The place, separate from a seam, where you decide which behavior the seam uses."
+    },
+    {
+      "term": "Preprocessing seam",
+      "definition": "A seam where a preprocessor, as in C and C++, replaces program text before compilation, such as a macro that stands in for a function call."
+    },
+    {
+      "term": "Link seam",
+      "definition": "A seam where a different implementation is substituted when references are resolved, for example by linking a test library or changing the classpath."
+    },
+    {
+      "term": "Object seam",
+      "definition": "A seam at a method call on an object, where passing or creating an object of a different class changes which method runs."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.04.c1",
+      "type": "basic",
+      "front": "How does the \"program as a sheet of text\" view mislead you when getting code under test?",
+      "back": "It suggests the only way to change what a line does is to edit that line. For testing you need the opposite: ways to change behavior while leaving the code itself alone, so tests exercise the same code production runs.",
+      "keyIdeaId": "welc-1e.04.k1",
+      "tags": ["legacy-code", "testability"]
+    },
+    {
+      "id": "welc-1e.04.c2",
+      "type": "basic",
+      "front": "Why can pulling classes out of a well-designed project for unit testing still take lots of work?",
+      "back": "Pieces that look independent often depend on each other in subtle ways, and real independent reuse is rare. Trying to test classes alone exposes those dependencies and changes your idea of what good design is.",
+      "keyIdeaId": "welc-1e.04.k1",
+      "tags": ["dependency-breaking", "design"]
+    },
+    {
+      "id": "welc-1e.04.c3",
+      "type": "basic",
+      "front": "What is a seam?",
+      "back": "A place where you can alter a program's behavior without editing the code in that place.",
+      "keyIdeaId": "welc-1e.04.k2",
+      "tags": ["seams", "term"]
+    },
+    {
+      "id": "welc-1e.04.c4",
+      "type": "basic",
+      "front": "Why does thinking in seams help with dependency breaking?",
+      "back": "It shows opportunities already in the code to replace behavior at specific calls. Tests can then leave out a troublesome dependency, or run other code there to sense what happened, often with very few edits.",
+      "keyIdeaId": "welc-1e.04.k2",
+      "tags": ["seams", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.04.c5",
+      "type": "code",
+      "front": "Tests must run `sync()` without calling the global `notifyOps`, but production must still call it. How can a seam help?\n```cpp\nvoid Replicator::sync() {\n  copyPending();\n  if (failed_) {\n    notifyOps(REPLICATION_FAILED);\n  }\n  markClean();\n}\n```",
+      "back": "Add a virtual member `notifyOps` to `Replicator` that just calls `::notifyOps`, so behavior is unchanged. A test subclass overrides it to do nothing, and the test creates that subclass. The call is now an object seam; `sync()` itself isn't edited.",
+      "keyIdeaId": "welc-1e.04.k2",
+      "tags": ["seams", "dependency-breaking", "cpp"]
+    },
+    {
+      "id": "welc-1e.04.c6",
+      "type": "basic",
+      "front": "What is an enabling point?",
+      "back": "The place, separate from the seam, where you decide which behavior the seam uses: for example a preprocessor define, a build setting, or where an object is created.",
+      "keyIdeaId": "welc-1e.04.k3",
+      "tags": ["seams", "term"]
+    },
+    {
+      "id": "welc-1e.04.c7",
+      "type": "basic",
+      "front": "Why can't you just edit the line at a seam to change its behavior for tests?",
+      "back": "The source under test should be the same in production and in tests; otherwise you're testing different code. So you switch behavior from somewhere else, the enabling point.",
+      "keyIdeaId": "welc-1e.04.k3",
+      "tags": ["seams", "testing"]
+    },
+    {
+      "id": "welc-1e.04.c8",
+      "type": "cloze",
+      "front": "A good way to find the kinds of seams a language offers is to look at each step that turns {{c1::source text into running code}}.",
+      "back": "Preprocessing, compilation and linking, and object dispatch at runtime each expose different seams.",
+      "keyIdeaId": "welc-1e.04.k4",
+      "tags": ["seams"]
+    },
+    {
+      "id": "welc-1e.04.c9",
+      "type": "code",
+      "front": "What kind of seam does this use, and where is its enabling point?\n```c\n/* test_overrides.h, included by billing.c */\n#ifdef TESTING\nint last_charged = -1;\n#define charge_card(id, cents) (last_charged = (cents))\n#endif\n```",
+      "back": "A preprocessing seam: the macro replaces calls to `charge_card` before compilation, and records the amount so tests can sense it. The enabling point is the `TESTING` define.",
+      "keyIdeaId": "welc-1e.04.k5",
+      "tags": ["seams", "cpp"]
+    },
+    {
+      "id": "welc-1e.04.c10",
+      "type": "basic",
+      "front": "What is a preprocessing seam?",
+      "back": "A seam where a preprocessor rewrites program text before compilation, for example a macro, defined only in test builds, that replaces a function call. C and C++ have one.",
+      "keyIdeaId": "welc-1e.04.k5",
+      "tags": ["seams", "cpp", "term"]
+    },
+    {
+      "id": "welc-1e.04.c11",
+      "type": "basic",
+      "front": "Why avoid heavy preprocessor use in production code, even though it gives tests extra seams?",
+      "back": "Conditional compilation means maintaining several programs in one source file, and macros do plain text replacement that can hide obscure bugs. Both hurt clarity.",
+      "keyIdeaId": "welc-1e.04.k5",
+      "tags": ["cpp", "code-quality"]
+    },
+    {
+      "id": "welc-1e.04.c12",
+      "type": "basic",
+      "front": "What is a link seam?",
+      "back": "A seam where a different implementation is substituted when references are resolved: linking a test library instead of the real one in C or C++, or putting a different class earlier on the Java classpath.",
+      "keyIdeaId": "welc-1e.04.k6",
+      "tags": ["seams", "term"]
+    },
+    {
+      "id": "welc-1e.04.c13",
+      "type": "basic",
+      "front": "Why are link seams easy to overlook, and what should you do about it?",
+      "back": "Their enabling point is outside the program text, in a build script, deployment setting or classpath, so nothing in the code shows the substitution. Make the difference between test and production environments obvious.",
+      "keyIdeaId": "welc-1e.04.k6",
+      "tags": ["seams", "testing"]
+    },
+    {
+      "id": "welc-1e.04.c14",
+      "type": "basic",
+      "front": "Code is full of direct calls to a third-party drawing library. Why is it a good candidate for link-seam stubs?",
+      "back": "It's almost a pure \"tell\" interface: you tell it to draw and ask for little back, so empty stubs work. Libraries you query are harder, because default return values often won't exercise your code the way you need.",
+      "keyIdeaId": "welc-1e.04.k7",
+      "tags": ["seams", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.04.c15",
+      "type": "code",
+      "front": "This stub replaces a library function at a link seam. What does it add beyond separation?\n```cpp\nstd::vector<std::string> played;\n\nvoid playSound(const char* name, int volume) {\n  played.push_back(name);\n}\n```",
+      "back": "Sensing: it records each call so a test can check which sounds were played. An empty stub would only separate the code from the audio library. Keep the recording scheme as simple as the test needs.",
+      "keyIdeaId": "welc-1e.04.k7",
+      "tags": ["seams", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.04.c16",
+      "type": "cloze",
+      "front": "When a stubbed function must return a value, a {{c1::success code or the type's default value}} is often a good choice.",
+      "back": "Defaults aren't always enough to drive the code down the paths you want, which is why tell-style interfaces are easiest to stub.",
+      "keyIdeaId": "welc-1e.04.k7",
+      "tags": ["seams", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.04.c17",
+      "type": "basic",
+      "front": "What is an object seam?",
+      "back": "A seam at a method call on an object: by creating or passing an object of a different class, you change which method runs without editing the calling code.",
+      "keyIdeaId": "welc-1e.04.k8",
+      "tags": ["seams", "term"]
+    },
+    {
+      "id": "welc-1e.04.c18",
+      "type": "code",
+      "front": "Is `shape.area()` an object seam in each version? Where's the enabling point?\n```java\ndouble totalA() {\n  Shape shape = new Circle(2.0);\n  return shape.area();\n}\ndouble totalB(Shape shape) {\n  return shape.area();\n}\n```",
+      "back": "`totalA`: no. The object's class is fixed by `new` inside the method, so there's no enabling point. `totalB`: yes. The enabling point is the argument list; a test can pass any `Shape`.",
+      "keyIdeaId": "welc-1e.04.k8",
+      "tags": ["seams"]
+    },
+    {
+      "id": "welc-1e.04.c19",
+      "type": "basic",
+      "front": "A method calls a private static helper. How can that call become an object seam without editing the calling method?",
+      "back": "Make the helper a protected instance method instead of private static. A test subclass can then override it, and the call site stays the same.",
+      "keyIdeaId": "welc-1e.04.k8",
+      "tags": ["seams", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.04.c20",
+      "type": "compare",
+      "front": "Object seam vs link or preprocessing seam: which do you choose in an object-oriented language?",
+      "back": "Usually an object seam: it's explicit in the code and tests using it are easier to maintain. Keep link and preprocessing seams for dependencies spread all over the code with no better alternative.",
+      "keyIdeaId": "welc-1e.04.k9",
+      "tags": ["seams", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.04.c21",
+      "type": "basic",
+      "front": "If you dislike a dependency, why use a seam instead of just editing the code to remove it?",
+      "back": "In nasty legacy code, the safest way to get tests in place is to modify the code as little as possible. Knowing your language's seams lets you replace behavior with minimal edits, and the tests then support bigger changes.",
+      "keyIdeaId": "welc-1e.04.k9",
+      "tags": ["seams", "behavior-preservation"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.04.q1",
+      "type": "mcq",
+      "question": "A Java test puts a fake `Parser` class with the same package and name earlier on the classpath. What is the enabling point?",
+      "options": [
+        "The `new Parser` call",
+        "The classpath",
+        "The `import` statement",
+        "The test method"
+      ],
+      "answer": "The classpath",
+      "explanation": "This is a link seam. The seam is where the class is used, such as the `new Parser` call; the decision about which class is loaded is made by the classpath, outside the program text."
+    },
+    {
+      "id": "welc-1e.04.q2",
+      "type": "mcq",
+      "question": "Which call is NOT an object seam?",
+      "options": [
+        "A call on a parameter typed as an interface",
+        "A call on an object created with `new` a few lines earlier in the same method",
+        "A call to a protected method that a subclass can override",
+        "A call on a field set through the constructor"
+      ],
+      "answer": "A call on an object created with `new` a few lines earlier in the same method",
+      "explanation": "The object's class is fixed inside the method, so there's no enabling point; you'd have to edit the method to change it."
+    },
+    {
+      "id": "welc-1e.04.q3",
+      "type": "short",
+      "question": "A C++ method calls a global function that talks to another subsystem. Name three kinds of seam you could use at that call and the enabling point for each.",
+      "answer": "Link seam: link a library with a stub, enabled by the build settings or makefile. Preprocessing seam: include a header that defines a macro for the call under test, enabled by a preprocessor define. Object seam: wrap the call in a virtual method and override it in a test subclass, enabled where the object is created.",
+      "explanation": "One call can offer several seams; the choice depends on maintainability and how widespread the dependency is."
+    },
+    {
+      "id": "welc-1e.04.q4",
+      "type": "short",
+      "question": "Why does the chapter prefer object seams over link and preprocessing seams in object-oriented languages?",
+      "answer": "Object seams are explicit in the code, so readers see where behavior can vary, and tests that rely on them are easier to maintain. Link and preprocessing seams hide the substitution in build settings or macros.",
+      "explanation": "Those seams are still useful when a dependency is pervasive and there's no better alternative."
+    },
+    {
+      "id": "welc-1e.04.q5",
+      "type": "mcq",
+      "question": "Which library is the easiest to replace with empty stubs at a link seam?",
+      "options": [
+        "A configuration library your code queries for settings",
+        "A graphics library you call to draw lines and text",
+        "A database client whose query results drive your logic",
+        "A pricing service whose return values you branch on"
+      ],
+      "answer": "A graphics library you call to draw lines and text",
+      "explanation": "It's mostly a tell interface: your code issues commands and reads little back. Stubs for libraries you query must return values that make your code behave realistically, which is harder."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a hard-to-test call in a system you've worked on. List every seam you can find at that call and the enabling point for each. Which would you use, and why?",
+    "Does your build or test setup substitute any implementations outside the code, through classpath tricks, test libraries or config? How would a new teammate find out?",
+    "Find a method that creates an object and calls it in the same place. What small change would turn that call into an object seam?"
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.04.t1",
+      "title": "Kinds of seam",
+      "columns": ["Where behavior is swapped", "Enabling point", "Visibility", "Best for"],
+      "rows": [
+        { "label": "Preprocessing seam", "cells": ["Before compiling, by macros", "A preprocessor define", "Hidden in headers", "C/C++ code with no better option"] },
+        { "label": "Link seam", "cells": ["When references are resolved", "Build script or classpath", "Outside the code", "Pervasive library calls"] },
+        { "label": "Object seam", "cells": ["At a method call on an object", "Where the object is created or passed", "Explicit in the code", "Default in OO languages"] }
+      ]
+    }
+  ]
+}

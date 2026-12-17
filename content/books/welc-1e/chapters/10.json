@@ -1,0 +1,425 @@
+{
+  "chapterId": "10",
+  "weight": "core",
+  "preview": "Once an object can be created in a test, the method you need to change can still fight back. It may be hidden, take arguments you can't build, reach out to things you can't allow in a test, or do its work in ways you can't observe. This chapter walks through cases of each and the moves that get past them, along with what each move costs the design.",
+  "summary": "Creating the object is only half the job; the method you want to change also has to run in a test. It may be inaccessible, need parameters that are hard to build, have side effects you can't allow, or do its work through other objects so there's nothing to check. Sometimes you can skip instantiation entirely: a method that uses little instance data can be made static, and a long, tangled method can be moved into its own small class.\n\nFor a private method, first try testing through the public methods that call it. Those tests exercise it as it's really used and keep you from generalizing it more than its callers need. If you must test it directly, make it public; if that feels wrong, the class is probably doing too much, and the method belongs public on a new class. When splitting isn't affordable yet, making it protected and exposing it through a testing subclass is a fair trade.\n\nLibrary classes that are sealed or final, with no public constructors, can't be faked or subclassed. The way out is to change your code to depend on something you control, such as an interface with a thin wrapper for production and a fake for tests. The deeper lesson is not to depend directly on library classes you can't change.\n\nWhen a method returns nothing and acts through other objects extract the parts that touch those objects into small command and query methods, named for what they mean to the class. Then override them in a testing subclass to sense and control what happens. Coarse, oddly named extractions are fine as a first step: get tests in place safely, then clean up and move related methods into new classes.",
+  "preReadingQuestions": [
+    "Should you test a private method directly, or only through the public methods that call it?",
+    "If making a method public feels dangerous, what is that discomfort telling you about the class?",
+    "How do you test code that takes library objects you can neither construct nor subclass?",
+    "How can you write a test for a method that returns nothing and only changes other objects, such as GUI widgets?",
+    "Is it acceptable to extract badly named methods just to get tests in place?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.10.k1",
+      "text": "A method resists a test harness when it is inaccessible, needs parameters that are hard to construct, has side effects you can't allow, or acts through other objects so its effects can't be sensed."
+    },
+    {
+      "id": "welc-1e.10.k2",
+      "text": "You can sometimes test a method without instantiating its class: make it static if it uses little instance data, or move a long method into its own class that is easy to create."
+    },
+    {
+      "id": "welc-1e.10.k3",
+      "text": "Testing a private method through the public methods that call it exercises it as it is really used and keeps it from becoming more general than its callers need."
+    },
+    {
+      "id": "welc-1e.10.k4",
+      "text": "If you need to test a private method directly, make it public; if that feels unsafe, the class is doing too much, and the method can become public on a new class the old one uses."
+    },
+    {
+      "id": "welc-1e.10.k5",
+      "text": "When you can't afford to split the class yet, making the method protected and exposing it through a testing subclass trades a little encapsulation for tests."
+    },
+    {
+      "id": "welc-1e.10.k6",
+      "text": "Using reflection to reach private members in tests works, but keeping such tests hides how bad the code is getting and postpones fixing the real causes."
+    },
+    {
+      "id": "welc-1e.10.k7",
+      "text": "Sealed or final library classes without public constructors can't be faked, so the way out is to make your code depend on an interface or base class you control, with a wrapper for production and a fake for tests."
+    },
+    {
+      "id": "welc-1e.10.k8",
+      "text": "Depending directly on library classes you don't control invites trouble, so isolating them behind wrappers gives you room to change and test."
+    },
+    {
+      "id": "welc-1e.10.k9",
+      "text": "A method that returns nothing and works through other objects can be made testable by extracting the code that touches those objects into small methods, then overriding them in a testing subclass to sense and control them."
+    },
+    {
+      "id": "welc-1e.10.k10",
+      "text": "Command/Query Separation says a method should either change state or return a value, not both, so callers know a query is safe to call repeatedly."
+    },
+    {
+      "id": "welc-1e.10.k11",
+      "text": "Extracted methods should be named for what they mean to the class, not for the display or library components they happen to use."
+    },
+    {
+      "id": "welc-1e.10.k12",
+      "text": "Coarse extractions with poor names are acceptable to get tests in place; with a refactoring tool, the manual edits between automated steps are the riskiest part."
+    },
+    {
+      "id": "welc-1e.10.k13",
+      "text": "After extraction, groups of methods that use the same fields point to separate responsibilities that can move into new classes."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Expose Static Method",
+      "definition": "Turning a method that uses little or no instance data into a static method so a test can call it without creating the object."
+    },
+    {
+      "term": "Break Out Method Object",
+      "definition": "Moving a long method into a new class whose fields hold its local state, so the logic can be created and tested on its own."
+    },
+    {
+      "term": "Adapt Parameter",
+      "definition": "Changing a method to take a parameter type you control, such as an interface or your own subclass, in place of a library type you can't construct or fake."
+    },
+    {
+      "term": "Skin and Wrap the API",
+      "definition": "Putting an interface you own in front of a library API, with a thin wrapper that delegates to the real thing, so tests can substitute a fake."
+    },
+    {
+      "term": "Command/Query Separation",
+      "definition": "The design principle that a method should either change an object's state without returning a value (a command) or return a value without changing state (a query), but not both."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.10.c1",
+      "type": "basic",
+      "front": "What are the four common reasons a method won't run in a test, even once its object can be created?",
+      "back": "It isn't accessible from the test; its parameters are hard to construct; it has side effects you can't allow, such as writing to a database; or it does its work through other objects, so there's nothing you can observe.",
+      "keyIdeaId": "welc-1e.10.k1",
+      "tags": [
+        "legacy-code",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c2",
+      "type": "basic",
+      "front": "A method you need to change barely touches instance fields, but its class is miserable to construct. How can you test it without building the object?",
+      "back": "Make it static (Expose Static Method). A test can then call it directly. It may look odd on the class, but it's a safe step that you can revisit once tests exist.",
+      "keyIdeaId": "welc-1e.10.k2",
+      "tags": [
+        "dependency-breaking",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c3",
+      "type": "basic",
+      "front": "What is Expose Static Method?",
+      "back": "Making a method that uses little or no instance data static, so tests can call it without creating an instance of its class.",
+      "keyIdeaId": "welc-1e.10.k2",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c4",
+      "type": "basic",
+      "front": "What is Break Out Method Object?",
+      "back": "Moving a long method into a new class, turning its local variables into fields of that class, so the logic can be created and tested without the original class.",
+      "keyIdeaId": "welc-1e.10.k2",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c5",
+      "type": "basic",
+      "front": "You need to change a private method. Why try testing it through the class's public methods first?",
+      "back": "Those tests exercise the method exactly as the code uses it, and they don't tempt you to make it more general than its real callers need. You also skip the work of exposing it.",
+      "keyIdeaId": "welc-1e.10.k3",
+      "tags": [
+        "testing",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c6",
+      "type": "cloze",
+      "front": "A method needs to be just general enough to support {{c1::the callers that actually use it}}, and clear enough to understand and change.",
+      "back": "Testing a private method only through its public callers keeps it from being over-generalized. If it later goes public, the first outside caller should add tests showing how to use it.",
+      "keyIdeaId": "welc-1e.10.k3",
+      "tags": [
+        "design",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c7",
+      "type": "basic",
+      "front": "You want to make a private method public to test it, but it feels wrong. What does that feeling usually mean?",
+      "back": "The class is doing too much. A harmless utility being public is forgivable. If outside callers could corrupt the class's state through it, move it to a new class where it can be public, and have the old class use an instance internally.",
+      "keyIdeaId": "welc-1e.10.k4",
+      "tags": [
+        "design",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c8",
+      "type": "cloze",
+      "front": "If a design isn't {{c1::testable}}, that's a sign the design is bad.",
+      "back": "So difficulty testing a private method is design feedback: usually the class has too many responsibilities and should be split.",
+      "keyIdeaId": "welc-1e.10.k4",
+      "tags": [
+        "design",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c9",
+      "type": "code",
+      "front": "Calling `recalibrate` from anywhere but `scan()` would corrupt tracking state, and you can't split the class this release. What do these changes give you, and at what cost?\n```cpp\nclass Scanner {\nprotected:\n  void recalibrate(int offset);\npublic:\n  void scan();\n};\n\nclass TestingScanner : public Scanner {\npublic:\n  using Scanner::recalibrate;\n};\n```",
+      "back": "Tests can call `recalibrate` through the testing subclass, while production callers still can't. The cost is a little encapsulation: subclasses can now call it, which you have to keep in mind when reasoning about the class.",
+      "keyIdeaId": "welc-1e.10.k5",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c10",
+      "type": "compare",
+      "front": "Make the method public vs protected plus a testing subclass: which when outside callers could misuse it and you can't refactor yet?",
+      "back": "Protected plus a testing subclass. Public would let production code call it and cause damage; protected keeps that door mostly shut while tests get in. Splitting the class is still the real fix later.",
+      "keyIdeaId": "welc-1e.10.k5",
+      "tags": [
+        "dependency-breaking",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c11",
+      "type": "basic",
+      "front": "Your language lets tests read and call private members through reflection. Why shouldn't you keep tests that rely on it?",
+      "back": "It hides the pain that should push the team to fix overgrown classes and tangled dependencies. The cost of fixing them keeps growing while nobody notices how bad the code has become.",
+      "keyIdeaId": "welc-1e.10.k6",
+      "tags": [
+        "testing",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c12",
+      "type": "basic",
+      "front": "Code you need to test takes a library class that is sealed or final and has no public constructor. Why are Extract Interface and subclassing off the table?",
+      "back": "You can't change the library class to implement a new interface, you can't subclass it, and you can't create one yourself. Only your own code can change, so you change what type it accepts.",
+      "keyIdeaId": "welc-1e.10.k7",
+      "tags": [
+        "dependency-breaking",
+        "libraries"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c13",
+      "type": "code",
+      "front": "`UploadedFile` is a sealed library class you can't create in a test. How do you test `largeImages`?\n```csharp\nList<Stream> largeImages(IEnumerable<UploadedFile> files) {\n  var result = new List<Stream>();\n  foreach (var f in files)\n    if (f.Name.EndsWith(\".png\") && f.Size > Limit)\n      result.Add(f.Data);\n  return result;\n}\n```",
+      "back": "Define an interface you own, say `IUpload` with `Name`, `Size` and `Data`. Write a thin wrapper that delegates to `UploadedFile` for production and a fake for tests, and change the method to take `IEnumerable<IUpload>`. Production code wraps each real file before calling.",
+      "keyIdeaId": "welc-1e.10.k7",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles",
+        "libraries"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c14",
+      "type": "basic",
+      "front": "What is Adapt Parameter?",
+      "back": "Changing a method's parameter from a type you can't build or fake, often a library class, to a type you control, such as an interface or your own subclass, so tests can pass something else.",
+      "keyIdeaId": "welc-1e.10.k7",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c15",
+      "type": "basic",
+      "front": "What is Skin and Wrap the API?",
+      "back": "Putting an interface you own between your code and a library API, with a production wrapper that delegates to the library, so tests can use a fake implementation instead.",
+      "keyIdeaId": "welc-1e.10.k7",
+      "tags": [
+        "dependency-breaking",
+        "libraries",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c16",
+      "type": "basic",
+      "front": "Sealed and final classes made your code hard to test. Who is really at fault, and what's the lesson?",
+      "back": "Mostly your code, for depending directly on library classes you can't control. Those keywords exist for security reasons. Isolate such classes behind wrappers so you keep room to change and test.",
+      "keyIdeaId": "welc-1e.10.k8",
+      "tags": [
+        "libraries",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c17",
+      "type": "code",
+      "front": "This handler opens a dialog and writes to a text field, so a test has nothing to check. What's a first step toward testing its logic?\n```java\npublic void onClick(ClickEvent e) {\n  if (e.command().equals(\"rename\")) {\n    NameDialog d = new NameDialog();\n    d.open();\n    String name = d.enteredName();\n    status.setText(\"Renamed to \" + name.trim());\n  }\n}\n```",
+      "back": "Extract the body into a method taking the command string, then extract the dialog and field access into small methods, such as `askForName()` and `showStatus(String)`. A testing subclass overrides them to return a canned name and record the status, and the test checks the result.",
+      "keyIdeaId": "welc-1e.10.k9",
+      "tags": [
+        "dependency-breaking",
+        "refactoring",
+        "gui"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c18",
+      "type": "basic",
+      "front": "After extracting GUI access into small methods, how does a test both sense and control the remaining logic?",
+      "back": "Subclass and Override Method: a testing subclass overrides the query methods to return values the test chooses, and overrides the command methods to record what they were given instead of touching real widgets.",
+      "keyIdeaId": "welc-1e.10.k9",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c19",
+      "type": "basic",
+      "front": "What is Command/Query Separation?",
+      "back": "A method should be either a command, which changes state and returns nothing, or a query, which returns a value and changes nothing, but never both.",
+      "keyIdeaId": "welc-1e.10.k10",
+      "tags": [
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c20",
+      "type": "basic",
+      "front": "Why does Command/Query Separation matter for people reading the code?",
+      "back": "If a method is a query, you know you can call it as many times as you like without side effects, without reading its body.",
+      "keyIdeaId": "welc-1e.10.k10",
+      "tags": [
+        "design",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c21",
+      "type": "basic",
+      "front": "You extract a method that sets text on a GUI label. Why name it something like `showStatus` rather than `setLabelText`?",
+      "back": "Names should say what the code does for the class, not which display component it uses. That hides the GUI dependency and lets the method later be moved or reimplemented without the name lying.",
+      "keyIdeaId": "welc-1e.10.k11",
+      "tags": [
+        "refactoring",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c22",
+      "type": "basic",
+      "front": "Your first extractions left a method that creates and shows a window, which would misbehave if called twice. Should that stop you?",
+      "back": "No. Crude, conservative extractions with awkward names are a fine way to get tests in place safely. Once tests exist, you can move the window creation somewhere better and improve the names.",
+      "keyIdeaId": "welc-1e.10.k12",
+      "tags": [
+        "refactoring",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c23",
+      "type": "cloze",
+      "front": "When you break dependencies with an automated refactoring tool, the riskiest part is the {{c1::manual edits between tool steps}}.",
+      "back": "A good tool only performs an extraction when it's safe, so the hand edits are where mistakes slip in. Keep them small.",
+      "keyIdeaId": "welc-1e.10.k12",
+      "tags": [
+        "refactoring",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.10.c24",
+      "type": "basic",
+      "front": "You've extracted a handful of small methods from a big GUI class. What should you look for next to improve the design?",
+      "back": "Which methods use which fields. Methods that touch only one field, such as a dialog or a text widget, form separate responsibilities that can move into their own classes, named for their role in the original class.",
+      "keyIdeaId": "welc-1e.10.k13",
+      "tags": [
+        "design",
+        "refactoring"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.10.q1",
+      "type": "mcq",
+      "question": "You must change a private helper method, and the public method that calls it is easy to test. What should you do first?",
+      "options": [
+        "Write tests through the public method",
+        "Make the helper public and test it directly",
+        "Use reflection to call the helper from a test",
+        "Copy the helper into the test and test the copy"
+      ],
+      "answer": "Write tests through the public method",
+      "explanation": "Testing through the public caller exercises the helper as it's really used, needs no access changes, and keeps the helper from being over-generalized."
+    },
+    {
+      "id": "welc-1e.10.q2",
+      "type": "short",
+      "question": "Making a private method public so you can test it would let other code corrupt the class's state. What does that tell you, and what are two ways forward?",
+      "answer": "The class has too many responsibilities. The better fix is to move the method to a new class where it can be public and be used internally by the old class. If you can't afford that now, make it protected and expose it through a testing subclass.",
+      "explanation": "The chapter treats the reluctance as design feedback and the protected-plus-subclass move as a temporary, fair trade for getting tests."
+    },
+    {
+      "id": "welc-1e.10.q3",
+      "type": "mcq",
+      "question": "Your method takes a sealed library class with no public constructor. Which technique fits?",
+      "options": [
+        "Extract Interface on the library class",
+        "Subclass the library class for tests",
+        "Change the method to take an interface you own, with a production wrapper",
+        "Pass Null for the library object"
+      ],
+      "answer": "Change the method to take an interface you own, with a production wrapper",
+      "explanation": "You can't modify, subclass or construct the library class, so the only thing you can change is your own method's parameter type. Pass Null wouldn't help if the method uses the object."
+    },
+    {
+      "id": "welc-1e.10.q4",
+      "type": "short",
+      "question": "A GUI event handler computes some text and puts it on screen, returning nothing. Outline how to get its logic under test.",
+      "answer": "Extract the handler body into a method that takes plain data instead of the event. Then extract the code that reads from or writes to GUI components into small command and query methods. Override them in a testing subclass to feed in values and capture output, and assert on what was captured.",
+      "explanation": "This separates GUI-dependent work from logic and creates places to sense effects, which the original method lacked."
+    },
+    {
+      "id": "welc-1e.10.q5",
+      "type": "mcq",
+      "question": "Which method violates Command/Query Separation?",
+      "options": [
+        "`int size()` that returns a count",
+        "`void clear()` that empties a list",
+        "`Item pop()` that removes and returns the top item",
+        "`boolean isEmpty()`"
+      ],
+      "answer": "`Item pop()` that removes and returns the top item",
+      "explanation": "It both changes state and returns a value, so a reader can't assume calling it twice is harmless."
+    },
+    {
+      "id": "welc-1e.10.q6",
+      "type": "short",
+      "question": "Why might keeping tests that use reflection to access private fields be harmful over time, even though they work?",
+      "answer": "They let the team avoid feeling how badly structured the code is, so the underlying problems, oversized classes and tangled dependencies, never get fixed while the eventual cost of fixing them grows.",
+      "explanation": "The pain of working with bad legacy code is a useful signal; sneaking around it delays the bill rather than paying it."
+    }
+  ],
+  "applyPrompts": [
+    "Find a private method in your codebase that you'd want to test directly. Would making it public be harmless, or would it expose a second responsibility that belongs in its own class?",
+    "Pick a place where your code takes a third-party type directly as a parameter. Could you construct that type in a test? If not, what small interface would you put in front of it?",
+    "Look at an event handler or callback that returns nothing. Which pieces of it would you extract into command and query methods so a test could observe what it does?"
+  ]
+}

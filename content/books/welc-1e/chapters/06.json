@@ -1,0 +1,431 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "preview": "Deadlines push you to hack a change straight into untested code and promise to clean it up later. This chapter argues that testing first usually pays off, and then offers a fallback for when it truly can't happen today: write the change as new code that you can test on its own. It shows four ways to attach that new code to the old system, and what each one costs the design.",
+  "summary": "Writing tests before a change takes time, but it usually saves more: you can't know how long the untested change and its debugging would have taken, changes cluster in the same areas, and tested, smaller code is easier to read later. Teams that try it for an iteration rarely want to go back. Under real deadline pressure, the first step is still to try getting the class into a harness, which is often easier than feared. When it really isn't possible now, write the change as fresh code you can test separately, remembering that the call site stays untested.\n\nSprout Method puts the new behavior in a test-driven method called from the old one, keeping new logic apart instead of mingling it inline, where temporaries attract more code. If the class can't be built, the sprout can be a static method, a staging area for a future class. Sprout Class goes further when the class can't even compile in a harness, or when the change is a new responsibility; the price is conceptual complexity, though sprouted classes often become real concepts.\n\nWrap Method renames the old method, then reuses the original name for a new method that runs the added behavior plus the renamed one, avoiding temporal coupling and keeping methods short, at the cost of inventing names. Wrap Class does the same with a new class, either as a decorator that changes all callers at once or as a simple wrapper for a few. Sprout when the old method is a clear algorithm, wrap when the new feature is as important, and wrap a class when the behavior is independent or the class is too big to grow. Small steps like these, done consistently, change how the code and the team feel within months.",
+  "preReadingQuestions": [
+    "Is writing tests for a change worth it when the change itself takes minutes?",
+    "If you can't test the class you're changing, how can you still add tested code to it?",
+    "What's wrong with adding a few lines inline to an existing method?",
+    "When does it make sense to create a whole new class for a tiny change?",
+    "Why might grouping code because it runs at the same time cause trouble later?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.06.k1",
+      "text": "Getting code under test before a change costs time up front but usually pays back, because changes cluster in the same areas and tests speed up debugging and later reading."
+    },
+    {
+      "id": "welc-1e.06.k2",
+      "text": "Under time pressure, first try to get the class into a harness, since it may be easier than expected; only if you truly can't should you write the change as fresh, separately tested code."
+    },
+    {
+      "id": "welc-1e.06.k3",
+      "text": "Sprouting and wrapping add tested code to a system, but the code that calls it stays untested, so its use isn't verified."
+    },
+    {
+      "id": "welc-1e.06.k4",
+      "text": "Sprout Method puts new behavior in a new method developed test first and called from the old code, which keeps new and old logic separate instead of mingling them inline."
+    },
+    {
+      "id": "welc-1e.06.k5",
+      "text": "Code added inline mixes unrelated operations into one method, and the temporary variables it introduces tend to attract further code."
+    },
+    {
+      "id": "welc-1e.06.k6",
+      "text": "When a class is too hard to construct, a sprout can be a public static method that takes the needed fields as arguments, a staging area that can later move to a new class."
+    },
+    {
+      "id": "welc-1e.06.k7",
+      "text": "Sprout Method's cost is that you give up on improving the source method for now, leaving it in an odd state with one piece of work done elsewhere."
+    },
+    {
+      "id": "welc-1e.06.k8",
+      "text": "Sprout Class puts a change in a new class when the source class can't be brought into a harness at all, or when the change is really a new responsibility."
+    },
+    {
+      "id": "welc-1e.06.k9",
+      "text": "Sprouted classes look like clutter at first but often fold into an existing concept or grow into a new one, though overusing them spreads work away from the main abstractions."
+    },
+    {
+      "id": "welc-1e.06.k10",
+      "text": "Adding code to a method just because it must run at the same time creates temporal coupling, which ties together things you may later need to separate."
+    },
+    {
+      "id": "welc-1e.06.k11",
+      "text": "Wrap Method renames the old method and gives its name to a new method that calls the new behavior and the old code, so existing callers get the feature without the old method growing."
+    },
+    {
+      "id": "welc-1e.06.k12",
+      "text": "Wrap Method only works when the new behavior runs before or after the old, and its main cost is having to invent a new name for the old code, often a poor one."
+    },
+    {
+      "id": "welc-1e.06.k13",
+      "text": "Wrap Class adds behavior in a new class around the old one: a decorator with the same interface changes every caller at once, while a simpler wrapper serves just a few call sites."
+    },
+    {
+      "id": "welc-1e.06.k14",
+      "text": "Sprout fits when the existing method reads as a clear algorithm; wrap fits when the new feature matters as much as the old work; Wrap Class is for independent behavior or a class too large to make worse."
+    },
+    {
+      "id": "welc-1e.06.k15",
+      "text": "Small, consistent improvements, even ones that look silly at first, change how a codebase feels within months and change how the team sees its own code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Sprout Method",
+      "definition": "Writing a new feature as a new method, developed test first, and calling it from the place in existing code where it's needed."
+    },
+    {
+      "term": "Sprout Class",
+      "definition": "Writing a new feature as a new class, developed test first, and creating and calling it from existing code that can't easily be tested."
+    },
+    {
+      "term": "Wrap Method",
+      "definition": "Renaming an existing method and giving its old name to a new method that runs the new behavior and calls the renamed one, or adding a new method that calls both."
+    },
+    {
+      "term": "Wrap Class",
+      "definition": "Adding behavior by creating a class that holds an instance of the existing class and calls it, doing the new work before or after."
+    },
+    {
+      "term": "Decorator",
+      "definition": "A pattern where a wrapper implements the same interface as the object it wraps and delegates to it, so behaviors can be layered at runtime without clients noticing."
+    },
+    {
+      "term": "Temporal coupling",
+      "definition": "Grouping pieces of code together only because they need to run at the same time, rather than because they belong together."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.06.c1",
+      "type": "basic",
+      "front": "You spent two hours writing tests for a 15-minute change. Why might that still have been worth it?",
+      "back": "You can't know how long the change or its debugging would have taken without tests, and changes tend to cluster, so you'll likely be back in that code soon. Even if you aren't, smaller tested code is easier to read later.",
+      "keyIdeaId": "welc-1e.06.k1",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.06.c2",
+      "type": "basic",
+      "front": "What experiment can a team run to feel the payoff of testing every change?",
+      "back": "For one iteration, make no change without tests covering it, and if someone thinks a test is impossible, they ask the group. The start feels slow, but people soon find they're revisiting better code and changes get easier.",
+      "keyIdeaId": "welc-1e.06.k1",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.06.c3",
+      "type": "basic",
+      "front": "Your boss needs a feature today and the code has no tests. What should you try before writing untested code?",
+      "back": "Try to instantiate the class in a test harness; breaking its dependencies may be easier than you think. If you really can't afford that now, look at whether the change can be written as fresh code that you can test on its own.",
+      "keyIdeaId": "welc-1e.06.k2",
+      "tags": ["legacy-code", "testability"]
+    },
+    {
+      "id": "welc-1e.06.c4",
+      "type": "cloze",
+      "front": "When you sprout or wrap, the new code is tested but the {{c1::code that calls it}} usually isn't, so you aren't testing how it's used.",
+      "back": "Use these techniques with care: a wrong call site, wrong arguments or a missing call won't be caught.",
+      "keyIdeaId": "welc-1e.06.k3",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.06.c5",
+      "type": "basic",
+      "front": "What is Sprout Method?",
+      "back": "Writing new behavior as a new method, developed with test-driven development, and adding a call to it in the existing method where the behavior is needed.",
+      "keyIdeaId": "welc-1e.06.k4",
+      "tags": ["sprouting", "term"]
+    },
+    {
+      "id": "welc-1e.06.c6",
+      "type": "code",
+      "front": "You need to skip already-archived orders before shipping. How would Sprout Method add this without editing the loop's logic?\n```java\nvoid shipAll(List<Order> orders) {\n  for (Order o : orders) {\n    o.markShipped();\n  }\n  warehouse.dispatch(orders);\n}\n```",
+      "back": "Test-drive a new method, say `List<Order> notArchived(List<Order> orders)`, then call it at the top: `List<Order> toShip = notArchived(orders);` and loop over and dispatch `toShip`. The filtering is tested on its own and stays separate from the shipping logic.",
+      "keyIdeaId": "welc-1e.06.k4",
+      "tags": ["sprouting", "testing"]
+    },
+    {
+      "id": "welc-1e.06.c7",
+      "type": "basic",
+      "front": "In Sprout Method, why write the call to the new method (commented out) before writing the method itself?",
+      "back": "It shows how the call will read in context, and which local variables it needs as arguments and whether it must return a value, before you test-drive the method.",
+      "keyIdeaId": "welc-1e.06.k4",
+      "tags": ["sprouting"]
+    },
+    {
+      "id": "welc-1e.06.c8",
+      "type": "basic",
+      "front": "Why is adding a few lines inline to an existing method riskier than it looks, even for a small change?",
+      "back": "The new code isn't separated from the old, so it's hard to know you got it right, and the method now mixes two operations. A new temporary variable also becomes the natural place for the next change, so the method keeps growing.",
+      "keyIdeaId": "welc-1e.06.k5",
+      "tags": ["code-quality", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.06.c9",
+      "type": "code",
+      "front": "You want to sprout a method here, but `ReportJob` can't be constructed in a test. What can you do?\n```java\nclass ReportJob {\n  private Clock clock;\n  private Locale locale;\n  ReportJob(Db db, Mailer m, Config c) { ... }\n  void run() { ... /* add date header here */ }\n}\n```",
+      "back": "Make the sprout a public static method that takes what it needs as arguments, such as `static String header(Clock clock, Locale locale)`, and test it without an instance. Statics like this are a staging area: they can later move to a new class or back as instance methods once the class is under test.",
+      "keyIdeaId": "welc-1e.06.k6",
+      "tags": ["sprouting", "testability"]
+    },
+    {
+      "id": "welc-1e.06.c10",
+      "type": "basic",
+      "front": "Why can a group of static methods on a legacy class be a sign of a missing class?",
+      "back": "If several sprouted statics take the same variables as arguments, they likely belong together as instance methods on a new class that holds those variables.",
+      "keyIdeaId": "welc-1e.06.k6",
+      "tags": ["sprouting", "design"]
+    },
+    {
+      "id": "welc-1e.06.c11",
+      "type": "basic",
+      "front": "What is the main downside of Sprout Method?",
+      "back": "You're giving up on the source method for now: it doesn't get tested or improved, and it can look odd with one piece of work done elsewhere. That oddness at least marks work to do once the class is under test.",
+      "keyIdeaId": "welc-1e.06.k7",
+      "tags": ["sprouting"]
+    },
+    {
+      "id": "welc-1e.06.c12",
+      "type": "basic",
+      "front": "What is Sprout Class?",
+      "back": "Writing a change as a new class, developed test first, and creating and calling it from the existing code when the source class can't be brought into a test harness.",
+      "keyIdeaId": "welc-1e.06.k8",
+      "tags": ["sprouting", "term"]
+    },
+    {
+      "id": "welc-1e.06.c13",
+      "type": "compare",
+      "front": "Sprout Method vs Sprout Class: which when getting the class to even compile in a test would take a day you don't have?",
+      "back": "Sprout Class. Sprout Method needs an instance (or at least a compiling class) to test the new method on; a new class can be test-driven in isolation and just created in the old code.",
+      "keyIdeaId": "welc-1e.06.k8",
+      "tags": ["sprouting"]
+    },
+    {
+      "id": "welc-1e.06.c14",
+      "type": "basic",
+      "front": "Apart from untestable classes, what other situation leads you to Sprout Class?",
+      "back": "The change adds a new responsibility, off to the side of the class's main job, such as a date-availability check in a tax calculator. Whether it's big enough to deserve its own class is a judgment call that often looks better in hindsight.",
+      "keyIdeaId": "welc-1e.06.k8",
+      "tags": ["sprouting", "design"]
+    },
+    {
+      "id": "welc-1e.06.c15",
+      "type": "basic",
+      "front": "A sprouted class looks like pointless clutter in the design. Why keep it?",
+      "back": "Given a good name and interface, it may fit an existing concept, such as being another generator alongside the class it came from. If not, similar sprouts elsewhere often reveal a new concept over time.",
+      "keyIdeaId": "welc-1e.06.k9",
+      "tags": ["sprouting", "design"]
+    },
+    {
+      "id": "welc-1e.06.c16",
+      "type": "basic",
+      "front": "What extra benefit does Sprout Class have in C++?",
+      "back": "You don't touch any existing header: the new class's header is included only in the source class's implementation file. Over time, declarations go into the new header instead of the bloated old one, easing compilation.",
+      "keyIdeaId": "welc-1e.06.k9",
+      "tags": ["sprouting", "cpp"]
+    },
+    {
+      "id": "welc-1e.06.c17",
+      "type": "basic",
+      "front": "What is the main cost of Sprout Class?",
+      "back": "Conceptual complexity: readers know how the key classes work together, and sprouts move work out of those abstractions, sometimes only because safe change demanded it.",
+      "keyIdeaId": "welc-1e.06.k9",
+      "tags": ["sprouting", "design"]
+    },
+    {
+      "id": "welc-1e.06.c18",
+      "type": "basic",
+      "front": "What is temporal coupling, and why is it a problem?",
+      "back": "Putting code together only because it must run at the same moment. The parts aren't strongly related, so later you may need one without the other, and by then they've grown together with no seam to separate them.",
+      "keyIdeaId": "welc-1e.06.k10",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.06.c19",
+      "type": "basic",
+      "front": "What is Wrap Method?",
+      "back": "Renaming an existing method and creating a new method with the old name and signature that runs the new behavior and calls the renamed one. A variant adds a new method that calls both, leaving the original alone.",
+      "keyIdeaId": "welc-1e.06.k11",
+      "tags": ["wrapping", "term"]
+    },
+    {
+      "id": "welc-1e.06.c20",
+      "type": "code",
+      "front": "Every time `checkout` runs, an audit record must now be written. How does Wrap Method do this?\n```java\npublic void checkout() {\n  Total t = cart.total();\n  payments.charge(customer, t);\n}\n```",
+      "back": "Rename the existing method to something like `chargeCustomer()` and make it private. Add a new `checkout()` that calls a test-driven `writeAudit()` and then `chargeCustomer()`. Callers of `checkout()` don't change, and no existing method gets longer.",
+      "keyIdeaId": "welc-1e.06.k11",
+      "tags": ["wrapping"]
+    },
+    {
+      "id": "welc-1e.06.c21",
+      "type": "compare",
+      "front": "Wrap Method's two forms, replacing the old name vs adding a new method that calls both: which when only some callers need the new behavior?",
+      "back": "Add a new method, such as `checkoutWithAudit()`, that calls the new behavior and the original. Replacing the old name is for when every existing caller should get the new behavior.",
+      "keyIdeaId": "welc-1e.06.k11",
+      "tags": ["wrapping"]
+    },
+    {
+      "id": "welc-1e.06.c22",
+      "type": "basic",
+      "front": "What constraint does Wrap Method put on the new behavior?",
+      "back": "It has to run entirely before or after the old code; it can't be woven into the old logic. That's usually a good thing, since it keeps the two independent.",
+      "keyIdeaId": "welc-1e.06.k12",
+      "tags": ["wrapping"]
+    },
+    {
+      "id": "welc-1e.06.c23",
+      "type": "basic",
+      "front": "What's the main drawback of Wrap Method, and how do you fix it later?",
+      "back": "You must invent a new name for the old code, and it's often a poor one, since the old method may do several things. Once tests are in place, extract its parts into well-named methods.",
+      "keyIdeaId": "welc-1e.06.k12",
+      "tags": ["wrapping", "refactoring"]
+    },
+    {
+      "id": "welc-1e.06.c24",
+      "type": "basic",
+      "front": "What is Wrap Class?",
+      "back": "Adding behavior in a new class that takes the existing class as a constructor argument and calls it, doing the new work before or after. If the wrapped class can't be built in a test, extract an interface from it first.",
+      "keyIdeaId": "welc-1e.06.k13",
+      "tags": ["wrapping", "term"]
+    },
+    {
+      "id": "welc-1e.06.c25",
+      "type": "basic",
+      "front": "What is the Decorator pattern?",
+      "back": "A wrapper that implements the same interface as the object it wraps and delegates to it, adding behavior along the way. Since clients can't tell the difference, decorators can be nested to combine behaviors at runtime.",
+      "keyIdeaId": "welc-1e.06.k13",
+      "tags": ["design-patterns", "term"]
+    },
+    {
+      "id": "welc-1e.06.c26",
+      "type": "code",
+      "front": "What does a call to `send()` do here?\n```java\nNotifier n = new Retrying(\n    new Logging(new SmtpNotifier()));\nn.send(msg);\n```",
+      "back": "Each decorator adds its behavior and delegates inward: `Retrying` handles retries around `Logging`, which logs and calls `SmtpNotifier`, the basic class that actually sends. Every decorator chain needs at least one such basic class at the center.",
+      "keyIdeaId": "welc-1e.06.k13",
+      "tags": ["design-patterns", "wrapping"]
+    },
+    {
+      "id": "welc-1e.06.c27",
+      "type": "compare",
+      "front": "Decorator-style wrapper vs a simple wrapper class: which when new behavior is needed at only one call site?",
+      "back": "A simple wrapper that takes the object and does the extra work, created just where it's needed. A decorator is worth it when many existing callers should get the behavior transparently.",
+      "keyIdeaId": "welc-1e.06.k13",
+      "tags": ["wrapping", "design-patterns"]
+    },
+    {
+      "id": "welc-1e.06.c28",
+      "type": "basic",
+      "front": "Why use decorators sparingly?",
+      "back": "Code with decorators wrapping decorators is hard to navigate: you peel back layer after layer to find what actually happens.",
+      "keyIdeaId": "welc-1e.06.k13",
+      "tags": ["design-patterns", "code-quality"]
+    },
+    {
+      "id": "welc-1e.06.c29",
+      "type": "compare",
+      "front": "Sprout Method vs Wrap Method: how do you choose?",
+      "back": "Sprout when the existing method already reads as a clear algorithm and the new code is a step within it. Wrap when the new feature is as important as the existing work, which often leaves a clean high-level method that calls both.",
+      "keyIdeaId": "welc-1e.06.k14",
+      "tags": ["sprouting", "wrapping"]
+    },
+    {
+      "id": "welc-1e.06.c30",
+      "type": "basic",
+      "front": "When is the higher cost of Wrap Class justified?",
+      "back": "When the new behavior is completely independent and low-level enough that it would pollute the existing class, or when the class is already so large that you refuse to make it worse and wrap to mark a path for later changes.",
+      "keyIdeaId": "welc-1e.06.k14",
+      "tags": ["wrapping", "design"]
+    },
+    {
+      "id": "welc-1e.06.c31",
+      "type": "basic",
+      "front": "Why argue for wrapping a huge class to add a trivial feature, even though it looks more complicated?",
+      "back": "Ugly code convinces people that small improvements are pointless, but consistent small steps transform a system within months. The wrapper is a first step toward pulling the class's many responsibilities apart.",
+      "keyIdeaId": "welc-1e.06.k15",
+      "tags": ["legacy-code", "code-quality"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.06.q1",
+      "type": "mcq",
+      "question": "A method's current logic reads as a clear, short algorithm, and you need to add one more step in the middle. Which technique fits best?",
+      "options": [
+        "Sprout Method",
+        "Wrap Method",
+        "Wrap Class",
+        "Add the code inline"
+      ],
+      "answer": "Sprout Method",
+      "explanation": "Sprout Method keeps the existing algorithm readable with one new call, and the step itself is tested. Wrap Method can't put behavior in the middle, and inline code mixes concerns without tests."
+    },
+    {
+      "id": "welc-1e.06.q2",
+      "type": "mcq",
+      "question": "Every existing caller of `save()` must now also publish an event, and you can't test the class. Which approach changes no callers and doesn't lengthen `save()`?",
+      "options": [
+        "Wrap Method, giving the old body a new name",
+        "Sprout Method called from inside save()",
+        "Sprout Class called from inside save()",
+        "Adding a new saveAndPublish() method"
+      ],
+      "answer": "Wrap Method, giving the old body a new name",
+      "explanation": "Renaming the old body and giving `save()` to a new method that publishes and delegates reaches every caller. Sprouting adds a line to the old method, and a new method reaches only callers that switch to it."
+    },
+    {
+      "id": "welc-1e.06.q3",
+      "type": "short",
+      "question": "You sprouted a well-tested method into an untested class. What risk remains?",
+      "answer": "The call site isn't tested: you may call it in the wrong place, with the wrong arguments, or use its result incorrectly, and nothing will catch it.",
+      "explanation": "These techniques add tested code but don't test how it's used, so they reduce risk rather than remove it."
+    },
+    {
+      "id": "welc-1e.06.q4",
+      "type": "short",
+      "question": "Why might Sprout Class be the right move even if the new class seems too small to be a real concept?",
+      "answer": "It lets you test-drive the change when the source class can't get into a harness, and over time the class often fits an existing concept or reveals a new one.",
+      "explanation": "The first motivation is escaping a dependency problem, but the design benefit tends to show up later as similar sprouts appear."
+    },
+    {
+      "id": "welc-1e.06.q5",
+      "type": "mcq",
+      "question": "Why might you choose to sprout a public static method?",
+      "options": [
+        "The class is too hard to construct in a test",
+        "Static methods run faster",
+        "It prevents subclasses from overriding it",
+        "It avoids the need for tests"
+      ],
+      "answer": "The class is too hard to construct in a test",
+      "explanation": "A static method can be tested without an instance, as long as you pass in the fields it needs. It's a staging area until the logic finds a better home."
+    },
+    {
+      "id": "welc-1e.06.q6",
+      "type": "short",
+      "question": "What's wrong with adding new logging to a payment method just because it needs to happen whenever payment happens?",
+      "answer": "That's temporal coupling: logging and payment are only related by timing, so later you may need one without the other and find them tangled. Wrapping keeps them separate.",
+      "explanation": "Wrap Method or Wrap Class gives you the same timing without mixing the code."
+    }
+  ],
+  "applyPrompts": [
+    "Think of the last feature you added to an untested class. Which of sprout method, sprout class, wrap method or wrap class would have fit, and what would its tests have looked like?",
+    "Find a method in your codebase that does two things only because they happen at the same time. How would you wrap it to separate them?",
+    "Look for a class too big to get under test quickly. What small feature could you add to it next as a sprouted or wrapped class, and how would you explain the choice to your team?"
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.06.t1",
+      "title": "Adding a feature to code you can't test yet",
+      "columns": ["Best when", "Old code changes", "Main cost"],
+      "rows": [
+        { "label": "Sprout Method", "cells": ["Change is one distinct step in a clear method", "One added call", "Source method left untested"] },
+        { "label": "Sprout Class", "cells": ["Class can't get into a harness, or it's a new responsibility", "Create and call the new class", "More concepts to learn"] },
+        { "label": "Wrap Method", "cells": ["New behavior runs before or after, for all callers", "Renamed, not lengthened", "A new, often poor name"] },
+        { "label": "Wrap Class", "cells": ["Behavior is independent, or class is too big to grow", "Only where objects are created", "Extra class; nested decorators are hard to follow"] }
+      ]
+    }
+  ]
+}

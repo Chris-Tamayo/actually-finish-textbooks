@@ -1,0 +1,262 @@
+{
+  "chapterId": "21",
+  "weight": "supporting",
+  "preview": "When the same change has to be made in a dozen places, the instinct is to blame the architecture and live with it. This chapter takes a small pair of near-identical classes and squeezes the duplication out of them one tiny step at a time. The question it answers is whether that effort pays off, and what kind of design you end up with when you follow duplication rather than a plan.",
+  "summary": "Repeated code means every change has to be made many times, but removing duplication doesn't need a big re-architecture. It can be done in small steps during ordinary work, with tests run after each one.\n\nThe chapter works through two message classes that build and write a framed byte stream. The approach is to start with the tiniest repeated piece, such as writing a value followed by a terminator, because small extractions make larger patterns visible. Where several groupings are possible, the choice is reversible, so pick the one that gives the most meaningful name. When two methods look almost the same, extract what differs into its own method; the rest becomes identical and can move into a shared superclass. Data that varies per subclass becomes an abstract getter so shared code can call it.\n\nTaken all the way, the subclasses shrink to thin shells. Collapsing them further would push bookkeeping onto clients or force changes at every construction site, so leaving small classes is fine. Consistent names matter too: abbreviations, especially inconsistent ones, make people look names up and guess wrong.\n\nThe payoff is orthogonality: small methods that each do one thing, so every behavior has one place to change, override or extend. New variants become a subclass instead of a copy-paste job, which is the Open/Closed Principle showing up on its own. Most of the work is mechanical; the creative part is naming concepts that were already implicit in the code, and the design emerges from that.",
+  "preReadingQuestions": [
+    "Is removing duplication worth it when the repeated code is small?",
+    "When you see duplication everywhere, where should you start cutting?",
+    "How can two methods that are only roughly alike end up as one shared method?",
+    "What does a design shaped purely by removing duplication look like, and how flexible is it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.21.k1",
+      "text": "Removing duplication doesn't require a re-architecture: it can be done in small, tested steps as part of everyday work."
+    },
+    {
+      "id": "welc-1e.21.k2",
+      "text": "Start with the smallest pieces of duplication, because removing them makes larger patterns easier to see."
+    },
+    {
+      "id": "welc-1e.21.k3",
+      "text": "When duplication can be grouped in several ways, the choice is reversible, so pick the grouping that yields the most meaningful name."
+    },
+    {
+      "id": "welc-1e.21.k4",
+      "text": "When two methods look roughly the same, extracting their differences into separate methods makes the remainder identical, so one copy can move to a shared superclass."
+    },
+    {
+      "id": "welc-1e.21.k5",
+      "text": "Data that differs between subclasses, such as a type code, can become an abstract getter so the methods that use it can move up into the base class."
+    },
+    {
+      "id": "welc-1e.21.k6",
+      "text": "Removing duplication can leave subclasses as thin shells, and keeping them is often better than collapsing them if collapsing would burden clients or change many call sites."
+    },
+    {
+      "id": "welc-1e.21.k7",
+      "text": "Names should be consistent, and abbreviations, especially inconsistent ones, make people guess wrong and look names up."
+    },
+    {
+      "id": "welc-1e.21.k8",
+      "text": "Removing duplication produces small methods that each do one thing, giving orthogonality: each behavior has exactly one place to change."
+    },
+    {
+      "id": "welc-1e.21.k9",
+      "text": "Zealous duplication removal is mostly mechanical, and design emerges from it; the creative part is naming concepts that were already implicit in the code."
+    },
+    {
+      "id": "welc-1e.21.k10",
+      "text": "Code with its duplication removed tends to follow the Open/Closed Principle: many new features need only a subclass or an override, not edits to existing code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Orthogonality",
+      "definition": "Independence between parts of a design, so that each behavior can be changed in exactly one place."
+    },
+    {
+      "term": "Open/Closed Principle",
+      "definition": "The idea that code should be open for extension but closed to modification, so adding features rarely means editing existing code."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.21.c1",
+      "type": "basic",
+      "front": "You keep hitting the same repeated code in a legacy system but have no time for a redesign. Is removing the duplication still realistic?",
+      "back": "Yes. Duplication can be removed in small chunks as part of the work you're already doing, with tests run after each step. Over time the area improves, as long as people stop adding new copies.",
+      "keyIdeaId": "welc-1e.21.k1",
+      "tags": ["legacy-code", "duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c2",
+      "type": "basic",
+      "front": "You face a large area of duplicated code and want to plan the final class structure first. Why is it better to just start small?",
+      "back": "Planning the whole shape tends to be over-thinking. Removing tiny pieces of duplication, a few lines at a time, often makes the bigger repeated structures obvious, so the larger moves become clear later.",
+      "keyIdeaId": "welc-1e.21.k2",
+      "tags": ["duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c3",
+      "type": "cloze",
+      "front": "When removing duplication, take out the {{c1::smallest repeated pieces}} first; that often makes the larger duplication easier to see.",
+      "back": "For example, a value-then-terminator write that appears in many places is a better first extraction than trying to unify whole classes at once.",
+      "keyIdeaId": "welc-1e.21.k2",
+      "tags": ["duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c4",
+      "type": "basic",
+      "front": "A sequence of repeated calls can be grouped into helpers in two different ways. How do you choose?",
+      "back": "Structurally it barely matters: both are better than before and you can refactor one into the other later. Choose the grouping that gives the helper a name that makes the most sense in context.",
+      "keyIdeaId": "welc-1e.21.k3",
+      "tags": ["duplication", "refactoring", "naming"]
+    },
+    {
+      "id": "welc-1e.21.c5",
+      "type": "cloze",
+      "front": "When two methods look roughly the same, {{c1::extract the differences}} into their own methods so the rest becomes identical.",
+      "back": "Once the remaining bodies match exactly, one copy can move to a shared superclass and the other can be deleted.",
+      "keyIdeaId": "welc-1e.21.k4",
+      "tags": ["duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c6",
+      "type": "code",
+      "front": "How would you remove the duplication between these two classes, step by step?\n```java\nclass CsvExport {\n  String export(List<Row> rows) {\n    StringBuilder out = new StringBuilder(\"BEGIN\\n\");\n    for (Row r : rows) out.append(r.join(\",\")).append(\"\\n\");\n    return out.append(\"END\\n\").toString();\n  }\n}\nclass TsvExport {\n  String export(List<Row> rows) {\n    StringBuilder out = new StringBuilder(\"BEGIN\\n\");\n    for (Row r : rows) out.append(r.join(\"\\t\")).append(\"\\n\");\n    return out.append(\"END\\n\").toString();\n  }\n}\n```",
+      "back": "Extract the one difference, the separator, into a method such as `separator()`. The two `export` bodies are now identical, so introduce a shared superclass, pull `export` up, and declare `separator()` abstract for each subclass to override.",
+      "keyIdeaId": "welc-1e.21.k4",
+      "tags": ["duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c7",
+      "type": "basic",
+      "front": "Two subclasses now have identical methods, except that each uses its own constant, such as a message type code. How do you move the method into the base class?",
+      "back": "Replace the constant with an abstract getter on the base class, and have each subclass override it to return its value. The shared method calls the getter, so it no longer depends on subclass data.",
+      "keyIdeaId": "welc-1e.21.k5",
+      "tags": ["duplication", "refactoring"]
+    },
+    {
+      "id": "welc-1e.21.c8",
+      "type": "basic",
+      "front": "After removing all the duplication, two subclasses are nearly empty, holding just a constructor and a type code. Should you collapse them into the base class?",
+      "back": "Not necessarily. Replacing them with static send methods or a type parameter would make clients track codes or force every place that constructs them to change. Tiny classes cost little, so leaving them is often the better trade.",
+      "keyIdeaId": "welc-1e.21.k6",
+      "tags": ["duplication", "refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.21.c9",
+      "type": "basic",
+      "front": "Why are abbreviations in class and method names risky, even in a small codebase?",
+      "back": "Unless they're used with perfect consistency, people can't guess the exact name and have to look it up, or guess wrong. Picture one team abbreviating \"manager\" several different ways across class names.",
+      "keyIdeaId": "welc-1e.21.k7",
+      "tags": ["naming", "code-quality"]
+    },
+    {
+      "id": "welc-1e.21.c10",
+      "type": "basic",
+      "front": "What is orthogonality in a design?",
+      "back": "Independence: each behavior lives in exactly one place, so changing it means editing one method rather than hunting down every copy.",
+      "keyIdeaId": "welc-1e.21.k8",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.21.c11",
+      "type": "code",
+      "front": "A new requirement says every field must end with two terminator bytes instead of one. What does this code make hard, and what's the fix?\n```python\ndef write_user(out, user):\n    out.write(user.name.encode()); out.write(b\"\\x00\")\n    out.write(user.email.encode()); out.write(b\"\\x00\")\n\ndef write_order(out, order):\n    out.write(order.id.encode()); out.write(b\"\\x00\")\n    out.write(order.sku.encode()); out.write(b\"\\x00\")\n```",
+      "back": "Every pair of writes is a separate place that decides how fields end, so the change touches each one and is easy to miss somewhere. Extract a `write_field(out, value)` helper and the terminator rule lives in one place.",
+      "keyIdeaId": "welc-1e.21.k8",
+      "tags": ["duplication", "refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.21.c12",
+      "type": "basic",
+      "front": "Why does removing duplication across classes tend to make code easier to change?",
+      "back": "It leaves small, focused methods that each do something no other method does. Each behavior then has one place to edit, override or extend, so changes stay local.",
+      "keyIdeaId": "welc-1e.21.k8",
+      "tags": ["duplication", "refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.21.c13",
+      "type": "code",
+      "front": "A new message type must carry other messages inside its body. Given this base class, how do you add it without touching existing code?\n```java\nabstract class Message {\n  final void write(Out out) {\n    writeHeader(out);\n    writeBody(out);\n    writeFooter(out);\n  }\n  protected void writeBody(Out out) {\n    for (String f : fields) writeField(out, f);\n  }\n}\n```",
+      "back": "Subclass `Message` and override `writeBody` to write each nested message. The framing logic stays in one place, and the new behavior is added by extension rather than by editing.",
+      "keyIdeaId": "welc-1e.21.k10",
+      "tags": ["duplication", "refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.21.c14",
+      "type": "cloze",
+      "front": "If you remove duplication zealously, a good {{c1::design emerges}} without much up-front planning.",
+      "back": "You don't have to plan most of the extension points in advance; many appear as you factor out repeated code.",
+      "keyIdeaId": "welc-1e.21.k9",
+      "tags": ["duplication", "refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.21.c15",
+      "type": "basic",
+      "front": "Removing duplication is mostly mechanical: extracting and moving methods. Where does the creative work come in?",
+      "back": "In naming. Concepts such as \"field\" or \"body\" were implicit in how the code treated certain values, and naming the extracted methods makes them explicit, moving the code closer to what it really is.",
+      "keyIdeaId": "welc-1e.21.k9",
+      "tags": ["duplication", "refactoring", "naming"]
+    },
+    {
+      "id": "welc-1e.21.c16",
+      "type": "basic",
+      "front": "What is the Open/Closed Principle?",
+      "back": "Code should be open for extension but closed to modification: in a good design, adding a feature means adding code, such as a subclass, rather than changing much existing code.",
+      "keyIdeaId": "welc-1e.21.k10",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.21.c17",
+      "type": "compare",
+      "front": "Adding a new message type: copy an existing class and edit it, or subclass the deduplicated base class. Which and why?",
+      "back": "Subclass the base and supply only what differs. Copy-paste adds yet more duplication and invites mistakes with the copied variables; after subclassing, remove any new duplication that crept in.",
+      "keyIdeaId": "welc-1e.21.k10",
+      "tags": ["duplication", "refactoring", "design"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.21.q1",
+      "type": "mcq",
+      "question": "Two methods are identical except for a two-line calculation in the middle. What's the most direct route to removing the duplication?",
+      "options": [
+        "Merge them into one method with a boolean flag",
+        "Extract the differing calculation into its own method in each class, then move the now-identical method into a shared superclass",
+        "Leave them, since they differ",
+        "Copy the shared lines into a static utility and call it from both"
+      ],
+      "answer": "Extract the differing calculation into its own method in each class, then move the now-identical method into a shared superclass",
+      "explanation": "Pulling the difference out makes the remaining bodies identical, so one copy can live in the base class with the difference supplied by an override."
+    },
+    {
+      "id": "welc-1e.21.q2",
+      "type": "mcq",
+      "question": "Which change request best shows a design is orthogonal?",
+      "options": [
+        "Changing how fields are terminated means editing one method",
+        "Every class has an interface",
+        "Each class is under 100 lines",
+        "All constants are in one file"
+      ],
+      "answer": "Changing how fields are terminated means editing one method",
+      "explanation": "Orthogonality means one place per behavior. Size limits and interfaces don't guarantee it; duplicated logic breaks it."
+    },
+    {
+      "id": "welc-1e.21.q3",
+      "type": "short",
+      "question": "A teammate argues that the duplication between two small classes isn't worth removing because there's so little code. What would you point to?",
+      "answer": "Even small duplication means each behavior has several places to change, and adding a variant invites more copy-paste. Removing it step by step leaves focused methods with one place per behavior and makes new variants a matter of subclassing.",
+      "explanation": "The chapter's example looks too small to matter, yet the deduplicated version handles new terminators, new field types and nested messages with little or no editing."
+    },
+    {
+      "id": "welc-1e.21.q4",
+      "type": "mcq",
+      "question": "After deduplication, two subclasses contain only a constructor and a type-code getter. Which is the best reason to keep them?",
+      "options": [
+        "Deep hierarchies are always better",
+        "Removing them would force clients to manage type codes or change every place that creates these objects",
+        "Subclasses run faster than static methods",
+        "Empty classes improve test coverage"
+      ],
+      "answer": "Removing them would force clients to manage type codes or change every place that creates these objects",
+      "explanation": "Thin classes cost little. The alternatives push work onto callers or ripple through existing code."
+    },
+    {
+      "id": "welc-1e.21.q5",
+      "type": "short",
+      "question": "Why does code with its duplication removed tend to satisfy the Open/Closed Principle without anyone aiming for it?",
+      "answer": "Removing duplication puts each behavior in one small method, and those methods become natural extension points. New features can often be added by subclassing and overriding one of them instead of editing existing code.",
+      "explanation": "Extension points appear where variation already existed, which is often where future variation will come too."
+    }
+  ],
+  "applyPrompts": [
+    "Find a change you made recently that had to be repeated in several places. What is the smallest piece of that duplication you could extract first?",
+    "Pick two classes in your codebase that look alike. What, exactly, differs between their similar methods, and could those differences become overridable methods?",
+    "Think of a behavior in a system you work on that is decided in several places. What would it take to give it one place to change?"
+  ]
+}

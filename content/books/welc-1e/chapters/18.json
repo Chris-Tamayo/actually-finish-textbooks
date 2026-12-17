@@ -1,0 +1,177 @@
+{
+  "chapterId": "18",
+  "weight": "light",
+  "preview": "Once you start writing tests, test code piles up fast, and it can start to feel like clutter you trip over in your own project. This short chapter is about keeping that from happening with a few habits: how to name test classes and test helpers, and where to put test code. The common thread is ergonomics: how easily you can move between code and its tests.",
+  "summary": "As tests accumulate, it gets easy to lose track of which code is production and which is test. A few conventions keep the project navigable.\n\nName each test class as a variation of the class it tests, with Test as a prefix or suffix. Which one doesn't really matter, though a suffix puts each class right next to its test in an alphabetical listing. Give fakes of collaborators a shared prefix such as Fake, and testing subclasses (the subclasses written for Subclass and Override Method) a prefix such as Testing, so each kind of helper groups together and stays out of the way of production classes. The specific scheme is less important than how easy it makes moving back and forth between code and tests.\n\nKeeping tests in the same directories as the code is usually simplest. The main reason to separate them is deployment size, for example software shipped to customers' machines rather than a server you control. If you do separate them, check what it does to navigation: some setups, like a Java package split across a source tree and a test tree, cost nothing, but in many environments hopping between distant directories is a constant tax, and people quietly stop writing tests. Another option is to keep tests next to the code and strip them out of the deployment with build settings, which works well with good naming. Separating tests just because mixing them looks untidy is a poor reason; living with tests beside the code soon feels normal.",
+  "preReadingQuestions": [
+    "Why would the name of a test class affect how often people write tests?",
+    "What naming scheme keeps fakes and test-only subclasses from cluttering a package?",
+    "When is it actually worth putting test code in a separate directory tree?",
+    "How can you keep tests beside the code and still ship a lean deployment?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.18.k1",
+      "text": "Naming each test class as a variation of the class it tests, such as a Test suffix, keeps every class next to its tests in alphabetical listings."
+    },
+    {
+      "id": "welc-1e.18.k2",
+      "text": "Giving fakes and testing subclasses their own consistent prefixes groups each kind of test helper together and away from the production classes."
+    },
+    {
+      "id": "welc-1e.18.k3",
+      "text": "The point of any convention is ergonomics: how easily you can move between code and its tests matters more than which scheme you pick."
+    },
+    {
+      "id": "welc-1e.18.k4",
+      "text": "Keeping tests in the same directories as the code is usually easiest; deployment size, as with software shipped to someone else's machine, is the main reason to separate them."
+    },
+    {
+      "id": "welc-1e.18.k5",
+      "text": "If tests live far from the code they test, navigation becomes a tax and people stop writing tests, so separate them only for a real reason, or keep them together and strip them from the deployment at build time."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Testing subclass",
+      "definition": "A subclass written only so a class can be tested, overriding methods whose dependencies you want to cut out; the subclass you create in Subclass and Override Method."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.18.c1",
+      "type": "basic",
+      "front": "Why might you prefer a Test suffix (`InvoiceTest`) over a Test prefix (`TestInvoice`) for test class names?",
+      "back": "Either works, but with a suffix an alphabetical class list puts each class directly beside its test, which makes moving between them easier.",
+      "keyIdeaId": "welc-1e.18.k1",
+      "tags": [
+        "testing",
+        "naming-conventions"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c2",
+      "type": "cloze",
+      "front": "A good test class naming convention makes the test's name a {{c1::variation of the name of the class it tests}}.",
+      "back": "You usually have at least one test class per class you work on, so deriving the name keeps the pairing obvious.",
+      "keyIdeaId": "welc-1e.18.k1",
+      "tags": [
+        "testing",
+        "naming-conventions"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c3",
+      "type": "code",
+      "front": "A package listing looks like this. What convention is at work, and what does it buy you?\n```text\nCart\nCartTest\nFakePaymentGateway\nFakeStockService\nOrder\nOrderTest\nTestingCart\nTestingOrder\n```",
+      "back": "Test suffix for test classes, Fake prefix for fake collaborators, Testing prefix for test-only subclasses. Each class sits next to its test, while fakes and testing subclasses cluster in their own groups instead of mixing with production code.",
+      "keyIdeaId": "welc-1e.18.k2",
+      "tags": [
+        "testing",
+        "naming-conventions",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c4",
+      "type": "basic",
+      "front": "What is a testing subclass?",
+      "back": "A subclass you write only so you can test a class, overriding methods that pull in dependencies you want to cut. It's what you create when using Subclass and Override Method.",
+      "keyIdeaId": "welc-1e.18.k2",
+      "tags": [
+        "testing",
+        "test-doubles",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c5",
+      "type": "basic",
+      "front": "A teammate wants to enforce a strict layout for test files across the codebase. What should actually decide the convention?",
+      "back": "Ergonomics: how easy it is to get from a class to its tests and back. Exact schemes can vary with the project; the cost of navigation is what matters.",
+      "keyIdeaId": "welc-1e.18.k3",
+      "tags": [
+        "testing",
+        "project-structure"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c6",
+      "type": "basic",
+      "front": "When is it worth keeping test code out of the same directories as production code?",
+      "back": "Mainly when deployment size matters, such as a product installed on customers' machines. For a server you control, shipping roughly twice the binaries is usually fine, and keeping tests beside the code is simpler.",
+      "keyIdeaId": "welc-1e.18.k4",
+      "tags": [
+        "testing",
+        "project-structure"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c7",
+      "type": "basic",
+      "front": "Why can placing tests in a distant directory tree reduce how many tests get written?",
+      "back": "Every jump between code and its test costs effort. That constant small tax adds up, people stop bothering to write tests, and work slows down.",
+      "keyIdeaId": "welc-1e.18.k5",
+      "tags": [
+        "testing",
+        "project-structure"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c8",
+      "type": "compare",
+      "front": "Separate test tree vs tests beside the code with a build step that strips them: which when you need a small deployment?",
+      "back": "If your environment shows both trees together (like a Java package split across source and test directories), either is fine. Otherwise, keeping tests beside the code and excluding them from the build preserves easy navigation; it works best with clear naming so scripts can tell tests apart.",
+      "keyIdeaId": "welc-1e.18.k5",
+      "tags": [
+        "testing",
+        "project-structure"
+      ]
+    },
+    {
+      "id": "welc-1e.18.c9",
+      "type": "basic",
+      "front": "Your team wants a separate test directory because mixing tests with code \"looks messy.\" What's the risk?",
+      "back": "That's an aesthetic reason, and the price is painful navigation later. Teams that keep tests next to the code usually find it feels normal after a while.",
+      "keyIdeaId": "welc-1e.18.k5",
+      "tags": [
+        "testing",
+        "project-structure"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.18.q1",
+      "type": "mcq",
+      "question": "Which project most clearly justifies keeping test code out of the deployed artifact?",
+      "options": [
+        "An internal web service on servers your team runs",
+        "A desktop product installed on customers' machines",
+        "A prototype nobody else uses",
+        "A library used only by your own team's build"
+      ],
+      "answer": "A desktop product installed on customers' machines",
+      "explanation": "Deployment size is the main reason to separate tests, and it matters most when the software runs on someone else's machine. Even then, stripping tests at build time can keep them beside the code."
+    },
+    {
+      "id": "welc-1e.18.q2",
+      "type": "short",
+      "question": "Why would you give fakes and testing subclasses their own name prefixes instead of naming them freely?",
+      "answer": "So each kind of helper groups together in alphabetical listings, apart from production classes, and you can tell at a glance what is test-only.",
+      "explanation": "The goal is keeping a growing body of test code from blending into the production code and getting in the way."
+    },
+    {
+      "id": "welc-1e.18.q3",
+      "type": "short",
+      "question": "A team splits tests into a separate tree, and over months fewer tests get written. What's a plausible cause, and a fix?",
+      "answer": "Moving between code and tests became tedious, a tax on every change. Put tests back beside the code, or use a layout or IDE that shows both together, and use build settings to keep tests out of the deployment if size matters.",
+      "explanation": "Navigation cost directly affects whether people keep writing tests, which is why the chapter puts ergonomics first."
+    }
+  ],
+  "applyPrompts": [
+    "Open a package in a project you work on. Can you tell at a glance which classes are tests, fakes and test-only subclasses? What naming change would make it obvious?",
+    "How many steps does it take in your editor to get from a class to its tests and back? If it's more than one or two, what is the layout costing you?",
+    "If your project keeps tests in a separate tree, what was the reason? Would a build step that strips tests from the deployment serve the same purpose?"
+  ]
+}

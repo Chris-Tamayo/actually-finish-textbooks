@@ -1,0 +1,465 @@
+{
+  "chapterId": "09",
+  "weight": "core",
+  "preview": "Most legacy changes stall at the same first step: you can't even create the class in a test. This chapter works through a series of cases, each a different reason a constructor resists testing, from awkward parameters to hidden resources, globals and header tangles. For each it shows which dependency-breaking moves fit and what each one costs, so you learn to choose rather than reach for the same tool every time.",
+  "summary": "Getting a class into a test harness usually fails for one of four reasons: its objects are hard to create, the test won't build with the class in it, the constructor has side effects you can't allow, or the constructor does work you need to observe. The first move is always the same: write a construction test that just tries to create the object, and let the compiler and runtime tell you what's in the way.\n\nAn irritating parameter, such as a live network connection, is handled by extracting an interface and passing a fake, or, in languages that fail loudly on null, by passing null for anything the test doesn't touch. Pass Null belongs in tests only; in production code a Null Object is usually better, as long as callers truly don't care whether the operation happened. A dependency hidden inside a constructor can be made explicit with Parameterize Constructor, keeping the old signature as a convenience constructor so callers don't change. When the constructor builds a tangle of objects, swapping one in afterwards with a setter (Supersede Instance Variable) works but risks resource bugs.\n\nGlobals, often disguised as singletons, are handled with a static setter that lets tests install their own instance, which means relaxing the singleton rule; often the singleton exists only to avoid passing a variable around. Severe C++ include tangles can be cut with fake definitions in a separate test build, a heavy tool for huge classes. Deeply nested constructor arguments are approached by faking only the nearest dependency. And when an interface would ripple through a whole class hierarchy, subclassing to override just the troublesome method cuts only the connection you need to cut.",
+  "preReadingQuestions": [
+    "What's the fastest way to find out why a class is hard to construct in a test?",
+    "When is it reasonable to pass null to a constructor, and where is it never reasonable?",
+    "How can you add a constructor parameter without editing every caller?",
+    "Why do singletons fight testability, and does a system really need them to be singletons?",
+    "When is extracting an interface the wrong way to break a dependency?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.09.k1",
+      "text": "Classes resist test harnesses for four main reasons: objects are hard to create, the test won't build with the class, the constructor has side effects, or the constructor does work that must be sensed."
+    },
+    {
+      "id": "welc-1e.09.k2",
+      "text": "The quickest way to learn what blocks construction is a construction test: try to create the object and let the compiler and runtime list what's missing."
+    },
+    {
+      "id": "welc-1e.09.k3",
+      "text": "A parameter with bad side effects, such as a live server connection, can be replaced by extracting an interface from its class and passing a fake implementation."
+    },
+    {
+      "id": "welc-1e.09.k4",
+      "text": "Test code can relax production rules, such as encapsulation, to make testing easy, but it must still be clean and free of duplication."
+    },
+    {
+      "id": "welc-1e.09.k5",
+      "text": "Passing null for a hard-to-build argument is a fast probe in tests in languages that fail loudly on null, but it is unsafe where null dereferences go undetected and doesn't belong in production code."
+    },
+    {
+      "id": "welc-1e.09.k6",
+      "text": "A Null Object removes null checks from callers, but only works where the caller genuinely doesn't care whether the operation did anything."
+    },
+    {
+      "id": "welc-1e.09.k7",
+      "text": "Parameterize Constructor makes a dependency created inside a constructor explicit, and keeping the old signature as a constructor that supplies the real object means existing callers don't change."
+    },
+    {
+      "id": "welc-1e.09.k8",
+      "text": "When a constructor builds a web of objects, replacing one after construction with a setter (Supersede Instance Variable) works but risks resource-management bugs, so it is a last resort."
+    },
+    {
+      "id": "welc-1e.09.k9",
+      "text": "Overriding a factory method called from a constructor isn't possible in C++ and is risky elsewhere, because the override may run before the subclass's fields are initialized."
+    },
+    {
+      "id": "welc-1e.09.k10",
+      "text": "Singletons are hard to fake because they forbid a second instance, so tests need a static setter or reset hook, which means deliberately relaxing the singleton property."
+    },
+    {
+      "id": "welc-1e.09.k11",
+      "text": "Many singletons exist only as a convenient global variable, so the single-instance rule can often be relaxed and enforced by convention or checks instead of by the language."
+    },
+    {
+      "id": "welc-1e.09.k12",
+      "text": "Global variables hurt understanding because you can't tell from a call site what code might read or change, and most globals are actually used in only a few places."
+    },
+    {
+      "id": "welc-1e.09.k13",
+      "text": "Severe C++ header dependencies can be cut by giving fake definitions of troublesome functions in a separate test build, but the fakes must be maintained and the production code doesn't get cleaner."
+    },
+    {
+      "id": "welc-1e.09.k14",
+      "text": "When a constructor needs objects that need other objects, fake only the nearest dependency, or pass null if the test doesn't use it."
+    },
+    {
+      "id": "welc-1e.09.k15",
+      "text": "When extracting interfaces would mean shadowing a whole class hierarchy, Subclass and Override Method lets you cut only the troublesome behavior, such as a database call, instead of the whole class."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Construction test",
+      "definition": "A test with no assertions that only tries to create an object, used to discover what stops the class from being built in a harness."
+    },
+    {
+      "term": "Pass Null",
+      "definition": "Passing null in a test for a constructor or method argument that's hard to build, relying on the runtime to fail loudly if the code actually uses it."
+    },
+    {
+      "term": "Null Object",
+      "definition": "An object that stands in for \"nothing\" by responding to the expected methods with harmless do-nothing behavior, so callers don't need null checks."
+    },
+    {
+      "term": "Extract Interface",
+      "definition": "Creating an interface from the methods a class's clients use, so tests can substitute a fake implementation."
+    },
+    {
+      "term": "Parameterize Constructor",
+      "definition": "Moving an object that a constructor creates internally into a constructor parameter, so callers (and tests) can supply it."
+    },
+    {
+      "term": "Supersede Instance Variable",
+      "definition": "Adding a method that replaces an object a constructor created, so a test can swap in a fake after construction."
+    },
+    {
+      "term": "Introduce Static Setter",
+      "definition": "Adding a static method to a singleton (or other global) that replaces its instance, so tests can install a fake."
+    },
+    {
+      "term": "Subclass and Override Method",
+      "definition": "Creating a test subclass that overrides a method with unwanted behavior, leaving the rest of the class intact."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.09.c1",
+      "type": "basic",
+      "front": "What are the four common reasons a class won't go into a test harness?",
+      "back": "Its objects are hard to create; the test won't build with the class in it; the constructor has side effects you can't allow; or the constructor does important work you need to observe.",
+      "keyIdeaId": "welc-1e.09.k1",
+      "tags": ["legacy-code", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c2",
+      "type": "basic",
+      "front": "You suspect a class will be hard to create in a test. What's the cheapest way to find out what's in the way?",
+      "back": "Write a construction test that just tries to create it, then compile and run. The compiler and runtime list the missing arguments and dependencies faster than analysis would.",
+      "keyIdeaId": "welc-1e.09.k2",
+      "tags": ["legacy-code", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c3",
+      "type": "basic",
+      "front": "What is a construction test, and what happens to it later?",
+      "back": "A test, usually with no assertions, that only tries to create an object, to reveal what blocks construction. Once the object builds, you delete it or rename it and turn it into a real test.",
+      "keyIdeaId": "welc-1e.09.k2",
+      "tags": ["testability", "term"]
+    },
+    {
+      "id": "welc-1e.09.c4",
+      "type": "code",
+      "front": "You need to test `discountFor`, but constructing `PriceService` opens a socket to a pricing server. What's a good way in?\n```java\nclass PriceService {\n  PriceService(QuoteFeed feed, Catalog catalog) { ... }\n  double discountFor(Customer c) { ... }\n}\nclass QuoteFeed {\n  QuoteFeed(String host, int port) { /* connects */ }\n  Quote latest(String sku) { ... }\n}\n```",
+      "back": "Extract an interface from `QuoteFeed` with the methods `PriceService` uses, have the real class implement it, and change the constructor to take the interface. A test then passes a small fake that returns canned quotes, with no network.",
+      "keyIdeaId": "welc-1e.09.k3",
+      "tags": ["dependency-breaking", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.09.c5",
+      "type": "basic",
+      "front": "What is Extract Interface, as a dependency-breaking move?",
+      "back": "Creating an interface from the methods clients use on a class, having the class implement it, and changing clients to depend on the interface, so a test can pass in a fake implementation.",
+      "keyIdeaId": "welc-1e.09.k3",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.09.c6",
+      "type": "basic",
+      "front": "A reviewer objects that your test fake has a public field and empty methods. Why is that acceptable?",
+      "back": "Code that exists only to make testing possible never runs in production, so rules like encapsulation can bend if it makes tests easier. The test code should still be easy to read and change, with duplication pulled into shared setup.",
+      "keyIdeaId": "welc-1e.09.k4",
+      "tags": ["testing", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.09.c7",
+      "type": "cloze",
+      "front": "Test code can be held to looser rules than production code on things like {{c1::encapsulation}}, but it still has to be clean.",
+      "back": "Public fields on a fake are fine; copy-pasted setup across tests is not. Extract shared setup into a common method.",
+      "keyIdeaId": "welc-1e.09.k4",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.09.c8",
+      "type": "basic",
+      "front": "What is Pass Null?",
+      "back": "In a test, passing null for an argument that's hard to build. If the code under test actually uses it, the runtime throws and the harness reports it, so you learn whether you need a real or fake object.",
+      "keyIdeaId": "welc-1e.09.k5",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.09.c9",
+      "type": "basic",
+      "front": "Why is Pass Null dangerous in C or C++ tests?",
+      "back": "Unless the runtime detects null dereferences, using the null won't fail cleanly. Tests may crash mysteriously or, worse, corrupt memory and pass while being wrong. It suits languages like Java and C# that throw on null use.",
+      "keyIdeaId": "welc-1e.09.k5",
+      "tags": ["dependency-breaking", "testing"]
+    },
+    {
+      "id": "welc-1e.09.c10",
+      "type": "cloze",
+      "front": "Passing null to get past a hard-to-build argument is fine in tests, but in {{c1::production code}} you should look for a different protocol, such as a Null Object.",
+      "back": "Nulls passed and returned in production spread null checks and conditional code through the system.",
+      "keyIdeaId": "welc-1e.09.k5",
+      "tags": ["dependency-breaking", "code-quality"]
+    },
+    {
+      "id": "welc-1e.09.c11",
+      "type": "basic",
+      "front": "What is a Null Object?",
+      "back": "An object that represents \"nothing\" by implementing the expected interface with harmless do-nothing behavior, so callers can use it without checking for null.",
+      "keyIdeaId": "welc-1e.09.k6",
+      "tags": ["design-patterns", "term"]
+    },
+    {
+      "id": "welc-1e.09.c12",
+      "type": "code",
+      "front": "`findUser` returns a `NullUser` whose `notify()` does nothing when the id is unknown. What's wrong here?\n```java\nint notified = 0;\nfor (UserId id : ids) {\n  User u = directory.findUser(id);\n  u.notify(message);\n  notified++;\n}\n```",
+      "back": "The count includes unknown ids, because the Null Object hides the failure. Null Objects only fit when the caller truly doesn't care whether the operation happened; here it does.",
+      "keyIdeaId": "welc-1e.09.k6",
+      "tags": ["design-patterns"]
+    },
+    {
+      "id": "welc-1e.09.c13",
+      "type": "basic",
+      "front": "What is Parameterize Constructor?",
+      "back": "Changing a constructor so that an object it used to create internally is passed in instead, letting tests supply a fake.",
+      "keyIdeaId": "welc-1e.09.k7",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.09.c14",
+      "type": "code",
+      "front": "You parameterized this constructor so tests can pass a fake mailer. How do you avoid changing the dozens of existing callers?\n```java\nclass Newsletter {\n  private final Mailer mailer;\n  Newsletter(Mailer mailer) {\n    this.mailer = mailer;\n    mailer.connect();\n  }\n}\n```",
+      "back": "Keep a constructor with the old signature that delegates: `Newsletter() { this(new SmtpMailer()); }`. Existing callers keep using it; tests call the parameterized one. In languages without constructor chaining, move the body into an `initialize` method that both constructors call.",
+      "keyIdeaId": "welc-1e.09.k7",
+      "tags": ["dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.09.c15",
+      "type": "basic",
+      "front": "Why do people hesitate to use Parameterize Constructor, and why is the worry usually unfounded?",
+      "back": "They assume every caller must change to pass the new argument. Keeping the old constructor as one that creates the real object and delegates means callers don't change at all.",
+      "keyIdeaId": "welc-1e.09.k7",
+      "tags": ["dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.09.c16",
+      "type": "basic",
+      "front": "What is Supersede Instance Variable?",
+      "back": "Adding a method that replaces an object the constructor already created, so a test can swap in a fake after construction.",
+      "keyIdeaId": "welc-1e.09.k8",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.09.c17",
+      "type": "compare",
+      "front": "Parameterize Constructor vs Supersede Instance Variable: which do you try first when a constructor creates something you need to fake?",
+      "back": "Parameterize Constructor, when the object is simple to pass in. Use Supersede Instance Variable when the constructor builds a web of objects from each other, so pulling one out would mean a huge parameter list. It's riskier: the replaced object may hold resources, and in C++ you must delete it correctly.",
+      "keyIdeaId": "welc-1e.09.k8",
+      "tags": ["dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.09.c18",
+      "type": "basic",
+      "front": "Why should a superseding setter never be called from production code?",
+      "back": "Swapping out an object that manages resources, such as connections or handles, can leak or double-free them. The setter exists only so tests can install a fake.",
+      "keyIdeaId": "welc-1e.09.k8",
+      "tags": ["dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.09.c19",
+      "type": "basic",
+      "front": "Why can't you fake an object built in a C++ constructor by overriding a factory method it calls?",
+      "back": "In C++, virtual calls made during a base class constructor don't dispatch to derived-class overrides. In languages that do dispatch, it's still risky: the override can run before the subclass's own fields are set up.",
+      "keyIdeaId": "welc-1e.09.k9",
+      "tags": ["dependency-breaking", "cpp"]
+    },
+    {
+      "id": "welc-1e.09.c20",
+      "type": "basic",
+      "front": "Why are singletons especially hard to replace with fakes in tests?",
+      "back": "The pattern exists to prevent a second instance, usually with a private constructor and a static accessor, but tests need their own isolated instance each time. Each test should act like its own small application.",
+      "keyIdeaId": "welc-1e.09.k10",
+      "tags": ["singletons", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c21",
+      "type": "code",
+      "front": "What does this change make possible, and what does it give up?\n```java\nclass FeatureFlags {\n  private static FeatureFlags instance;\n  protected FeatureFlags() {}\n  static void setTestingInstance(FeatureFlags f) {\n    instance = f;\n  }\n  static FeatureFlags get() { ... }\n}\n```",
+      "back": "Tests can install a subclass or fake as the global instance (Introduce Static Setter). The price is that the class no longer strictly guarantees a single instance; that becomes a team rule, a build check that only tests call the setter, or a runtime alarm.",
+      "keyIdeaId": "welc-1e.09.k10",
+      "tags": ["singletons", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.09.c22",
+      "type": "basic",
+      "front": "What is Introduce Static Setter?",
+      "back": "Adding a static method to a singleton or other global that replaces the stored instance, so a test can install a fake before exercising code that uses it.",
+      "keyIdeaId": "welc-1e.09.k10",
+      "tags": ["singletons", "term"]
+    },
+    {
+      "id": "welc-1e.09.c23",
+      "type": "compare",
+      "front": "Static setter vs a reset-for-testing method on a singleton: when is the reset enough?",
+      "back": "A reset that clears the instance, called in setup and teardown, is enough when the singleton's public methods let you put it in any state you need. If they don't, or it touches external resources, use a static setter to install a test subclass instead.",
+      "keyIdeaId": "welc-1e.09.k10",
+      "tags": ["singletons", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c24",
+      "type": "basic",
+      "front": "A teammate insists a class must stay a strict singleton. What question should you ask first?",
+      "back": "Why only one? Real reasons are that the thing being modeled is unique, two instances would be dangerous, or two would waste resources. Often the true reason is just to have a global without passing it around, and then nothing is lost by relaxing the rule.",
+      "keyIdeaId": "welc-1e.09.k11",
+      "tags": ["singletons", "design"]
+    },
+    {
+      "id": "welc-1e.09.c25",
+      "type": "cloze",
+      "front": "Many singletons exist not to guarantee one instance but to provide a convenient {{c1::global variable}}.",
+      "back": "When that's the reason, making the constructor public or protected costs nothing real and makes the class testable.",
+      "keyIdeaId": "welc-1e.09.k11",
+      "tags": ["singletons"]
+    },
+    {
+      "id": "welc-1e.09.c26",
+      "type": "basic",
+      "front": "Why do global variables make code harder to understand, even when they work?",
+      "back": "Normally you can tell what a few lines might affect by looking at what's passed in and returned. With globals, any call might read or change state declared somewhere else, so you can't reason locally.",
+      "keyIdeaId": "welc-1e.09.k12",
+      "tags": ["global-state", "design"]
+    },
+    {
+      "id": "welc-1e.09.c27",
+      "type": "basic",
+      "front": "You want to get rid of a global. What do you usually find when you search for its uses, and what does it suggest?",
+      "back": "It's globally accessible but used in only a few places. That suggests you could pass it to just those objects, often after separating responsibilities. If it truly is used everywhere, the code has no layering.",
+      "keyIdeaId": "welc-1e.09.k12",
+      "tags": ["global-state", "design"]
+    },
+    {
+      "id": "welc-1e.09.c28",
+      "type": "code",
+      "front": "This test file defines an empty body for a function the `Scheduler` constructor calls. What technique is this, and what does it cost?\n```cpp\n#include \"Scheduler.h\"\n\nvoid AuditLog::record(const std::string&) {}\n\nTEST(create, Scheduler) {\n  Scheduler s(\"ana\");\n}\n```",
+      "back": "A link-time fake: replacing a troublesome definition in a test-only build. It needs a separate test program, the fake definitions must be maintained, and the production code doesn't get any cleaner. Save it for huge classes with severe dependencies.",
+      "keyIdeaId": "welc-1e.09.k13",
+      "tags": ["dependency-breaking", "cpp"]
+    },
+    {
+      "id": "welc-1e.09.c29",
+      "type": "basic",
+      "front": "When getting a C++ class to compile in a test, why add includes one at a time instead of copying all of them from its source file?",
+      "back": "Copying everything can drag in long chains of transitive dependencies, including things that are hard to use in a harness. Adding one at a time lets you decide which dependencies you really need and fake the rest.",
+      "keyIdeaId": "welc-1e.09.k13",
+      "tags": ["cpp", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c30",
+      "type": "basic",
+      "front": "To build the object you want to test, you need an object that needs two more objects, each needing others. Where do you cut?",
+      "back": "At the nearest dependency. Ask what the test actually needs from it: if nothing, pass null; if a little behavior, extract an interface from that one class and pass a fake. The layers beneath it disappear.",
+      "keyIdeaId": "welc-1e.09.k14",
+      "tags": ["dependency-breaking", "testability"]
+    },
+    {
+      "id": "welc-1e.09.c31",
+      "type": "basic",
+      "front": "Why might extracting an interface for a constructor parameter force interfaces for a whole class hierarchy?",
+      "back": "If the parameter is stored in a field typed as its base class, an interface for the subclass won't fit that field. You end up extracting interfaces for the base classes too, nearly one per class, which clutters the design.",
+      "keyIdeaId": "welc-1e.09.k15",
+      "tags": ["dependency-breaking", "design"]
+    },
+    {
+      "id": "welc-1e.09.c32",
+      "type": "code",
+      "front": "`ShipmentPolicy` is hard to fake with an interface, and only `validate()` is a problem because it queries a database. How might you test `Warehouse`?\n```java\nclass ShipmentPolicy extends Policy {\n  void validate() { /* queries DB, sets flag */ }\n}\nclass Warehouse {\n  Warehouse(ShipmentPolicy p) { p.validate(); ... }\n}\n```",
+      "back": "Subclass and Override Method: create a test subclass, even an inline one, that overrides `validate()` to just set the flag, and pass it in. Only the database connection is cut; the rest of the class behaves normally.",
+      "keyIdeaId": "welc-1e.09.k15",
+      "tags": ["dependency-breaking", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.09.c33",
+      "type": "basic",
+      "front": "What is Subclass and Override Method?",
+      "back": "Making a subclass for tests that overrides a method with unwanted behavior, such as a database or network call, while keeping the rest of the class's behavior.",
+      "keyIdeaId": "welc-1e.09.k15",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.09.c34",
+      "type": "compare",
+      "front": "Extract Interface vs Subclass and Override Method: which when only one method of a dependency is a problem?",
+      "back": "Subclass and Override Method. Extracting an interface severs the whole class; overriding cuts just the troublesome piece. It works only if that behavior is already isolated in a method, otherwise extract the method first, and you must not override the behavior you're trying to test.",
+      "keyIdeaId": "welc-1e.09.k15",
+      "tags": ["dependency-breaking"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.09.q1",
+      "type": "mcq",
+      "question": "In Java, a constructor takes three arguments, and you're fairly sure the method you want to test uses only one of them. What's the quickest reasonable first step?",
+      "options": [
+        "Build real instances of all three arguments",
+        "Pass null for the two you think are unused and see if the test runs",
+        "Extract interfaces for all three argument types",
+        "Make the method static so no constructor is needed"
+      ],
+      "answer": "Pass null for the two you think are unused and see if the test runs",
+      "explanation": "Java throws on null use and the harness reports it, so Pass Null tells you quickly whether those arguments matter. Build or fake them only once you know they're needed."
+    },
+    {
+      "id": "welc-1e.09.q2",
+      "type": "mcq",
+      "question": "A constructor calls `new PaymentGateway()` and immediately connects with it. Twenty classes create this object. Which approach changes the fewest callers?",
+      "options": [
+        "Parameterize Constructor, keeping the old no-argument constructor delegating to the new one",
+        "Parameterize Constructor and update all twenty callers",
+        "Supersede Instance Variable",
+        "Pass Null"
+      ],
+      "answer": "Parameterize Constructor, keeping the old no-argument constructor delegating to the new one",
+      "explanation": "Tests use the new constructor; existing callers keep the old signature, which creates the real gateway. Supersede wouldn't help because the connection already happened during construction."
+    },
+    {
+      "id": "welc-1e.09.q3",
+      "type": "short",
+      "question": "Why does the book treat Supersede Instance Variable as a last resort, yet still use it sometimes in C++?",
+      "answer": "Replacing an object after construction risks resource-management bugs, such as leaks or deleting something still in use. In C++ the usual alternative, overriding a factory method called from the constructor, doesn't work because constructors don't dispatch virtual calls to subclasses.",
+      "explanation": "The choice of technique depends on what the language allows, not just on the code's shape."
+    },
+    {
+      "id": "welc-1e.09.q4",
+      "type": "short",
+      "question": "A colleague says adding a static setter to a singleton \"breaks the design.\" How would you respond?",
+      "answer": "Ask why it must be a singleton. If it's only a convenient global, nothing real is lost. If a second instance would truly be harmful, protect it in other ways, such as a build check that only tests call the setter, a runtime alarm, or a team rule, while gaining isolated, testable code.",
+      "explanation": "The book weighs the single-instance guarantee against testability and notes many safe systems were built in languages that couldn't enforce it at all."
+    },
+    {
+      "id": "welc-1e.09.q5",
+      "type": "mcq",
+      "question": "Your Null Object `NullAccount` silently ignores `charge()`. Where would using it cause a bug?",
+      "options": [
+        "A loop that charges every account for a monthly fee",
+        "A loop that charges accounts and counts how many were charged",
+        "A method that charges an account and then logs nothing",
+        "A test that passes a NullAccount to code that never calls charge()"
+      ],
+      "answer": "A loop that charges accounts and counts how many were charged",
+      "explanation": "The count would include accounts that were never really charged. A Null Object fits only when the caller doesn't care whether the operation happened."
+    },
+    {
+      "id": "welc-1e.09.q6",
+      "type": "short",
+      "question": "When would you choose fake definitions in a separate C++ test build over breaking dependencies in the code itself?",
+      "answer": "For a very large class with severe, tangled dependencies, where you need a testing point to support breaking it up over time. Otherwise prefer language-level techniques, because the fakes must be maintained and the code doesn't get cleaner.",
+      "explanation": "It's mechanical and effective, but it's scaffolding, meant to go away as smaller classes get extracted and tested."
+    }
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.09.t1",
+      "title": "Getting past a troublesome constructor dependency",
+      "columns": ["Best when", "Callers change?", "Main cost"],
+      "rows": [
+        { "label": "Extract Interface + fake", "cells": ["A parameter has side effects or is slow", "Only the parameter's type", "One more interface"] },
+        { "label": "Pass Null", "cells": ["The test doesn't use the argument", "No", "Tests only; unsafe without null checks"] },
+        { "label": "Parameterize Constructor", "cells": ["Constructor creates a simple object", "No, if the old constructor stays", "An extra constructor"] },
+        { "label": "Supersede Instance Variable", "cells": ["Constructor builds a web of objects", "No", "Resource bugs if misused"] },
+        { "label": "Introduce Static Setter", "cells": ["A singleton or global is used", "No", "Weakens the single-instance guarantee"] },
+        { "label": "Subclass and Override Method", "cells": ["Only one method is the problem", "No", "Must not override what you're testing"] }
+      ]
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class in your codebase with no tests. Write a construction test for it. Which of the four problems stopped you, and which technique from this chapter fits?",
+    "Find a singleton in a system you work on. Which of the reasons for a single instance actually applies to it? What would it take to let tests install their own?",
+    "Search for one global or static instance and count where it's used. Could those few places receive it as a parameter instead?"
+  ]
+}

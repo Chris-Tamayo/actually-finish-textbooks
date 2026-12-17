@@ -1,0 +1,290 @@
+{
+  "chapterId": "23",
+  "weight": "core",
+  "preview": "Code doesn't wear out; it breaks only when someone edits it, which makes every edit the moment of risk. This chapter looks at the habits that keep that risk low, especially when you have to change code before tests exist. Some are mechanical ways to make fewer mistakes, others are about how you pace and focus your own work.",
+  "summary": "Unlike physical materials, code doesn't fatigue: left alone it keeps running the same way, so faults come from edits, and a single stray character can break it. The chapter collects ways to make editing safer, which matters most when breaking dependencies to get tests in place.\n\nHyperaware editing means knowing whether each keystroke changes behavior or not. Fast tests make that practical by giving feedback in seconds, and pairing helps too. It's a focused flow state, less tiring than working blind and holding everything in your head. Single-goal editing means doing one thing at a time: when you notice another change is needed, write it down and finish the current one. Chasing several changes at once leads to thrashing and long debugging, and judgment counts for more than holding lots of detail in memory.\n\nThe first refactorings in untested code have to be conservative, so don't mix design improvements into them. Preserve Signatures keeps method signatures exactly as they are when you extract or move code, copying whole parameter lists, which leaves little room for mistakes. Lean on the Compiler means changing a declaration on purpose and letting the compile errors list the places to update, such as wrapping globals in a class or changing a variable's type to an interface. Know its limits: inheritance can hide errors, since removing an override silently falls back to the superclass method, and slow builds may make searching faster. Finally, pair when doing this work, because a second person catches mistakes you can't see.",
+  "preReadingQuestions": [
+    "If code doesn't wear out, where do all its faults come from?",
+    "Is it possible to know, keystroke by keystroke, whether you're changing behavior?",
+    "Why might the fastest pair in the room be the one doing less at once?",
+    "How can a compiler help you find every place a change is needed, and when will it mislead you?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.23.k1",
+      "text": "Code doesn't wear out with use; faults come only from edits, so editing is where the risk lies."
+    },
+    {
+      "id": "welc-1e.23.k2",
+      "text": "Hyperaware editing means knowing whether each keystroke changes behavior, and fast tests and pairing provide the feedback that makes it practical."
+    },
+    {
+      "id": "welc-1e.23.k3",
+      "text": "Working with fast feedback is less exhausting than working without it, which forces you to hold every change in your head and worry about silent breakage."
+    },
+    {
+      "id": "welc-1e.23.k4",
+      "text": "Single-goal editing means doing one thing at a time and writing down other needed changes instead of chasing them, which avoids thrashing."
+    },
+    {
+      "id": "welc-1e.23.k5",
+      "text": "Judgment matters more than the ability to hold a whole system's details in your head."
+    },
+    {
+      "id": "welc-1e.23.k6",
+      "text": "Refactorings done without tests to break dependencies must be conservative, so design improvements should wait until tests are in place."
+    },
+    {
+      "id": "welc-1e.23.k7",
+      "text": "Preserve Signatures means copying method signatures and parameter lists unchanged when extracting or moving code, which leaves little room for mistakes."
+    },
+    {
+      "id": "welc-1e.23.k8",
+      "text": "Lean on the Compiler means changing a declaration on purpose so compile errors point to every place that needs updating."
+    },
+    {
+      "id": "welc-1e.23.k9",
+      "text": "Leaning on the compiler can mislead you: inheritance can hide errors, such as a removed override falling back silently to a superclass method, and slow builds can make searching more practical."
+    },
+    {
+      "id": "welc-1e.23.k10",
+      "text": "Pairing while breaking dependencies catches mistakes that one person working alone can't see."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Hyperaware editing",
+      "definition": "Editing while knowing, for each change you type, whether it alters the program's behavior."
+    },
+    {
+      "term": "Single-goal editing",
+      "definition": "Working on exactly one change at a time and noting other needed changes for later."
+    },
+    {
+      "term": "Preserve Signatures",
+      "definition": "Keeping method signatures exactly as they are, copying whole parameter lists, when extracting or moving code without tests."
+    },
+    {
+      "term": "Lean on the Compiler",
+      "definition": "Deliberately changing a declaration so compile errors identify every place that has to change."
+    },
+    {
+      "term": "Pair programming",
+      "definition": "Two people working together at one machine, so one can catch mistakes and question the direction while the other types."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.23.c1",
+      "type": "basic",
+      "front": "Machines wear out with use. Why doesn't code, and what does that imply about where bugs come from?",
+      "back": "Run the same code repeatedly and it behaves the same; it doesn't fatigue. Faults appear only when someone edits it, so every edit is the point of risk, and even one stray character can break things.",
+      "keyIdeaId": "welc-1e.23.k1",
+      "tags": ["code-quality", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.23.c2",
+      "type": "basic",
+      "front": "What is hyperaware editing?",
+      "back": "Editing while knowing, keystroke by keystroke, whether what you type changes the software's behavior or not.",
+      "keyIdeaId": "welc-1e.23.k2",
+      "tags": ["behavior-preservation", "term"]
+    },
+    {
+      "id": "welc-1e.23.c3",
+      "type": "code",
+      "front": "Which of these edits changes behavior?\n```python\ndef label(n):\n    # was: show count\n    return f\"{n} items\"\n```\n1. Editing the comment.\n2. Changing `\"items\"` to `\"files\"`.\n3. Adding a function nobody calls yet.",
+      "back": "Only 2. Comments don't affect behavior, and new code doesn't change anything until something calls it. Changing a literal that live code uses is a functional change, not a refactoring.",
+      "keyIdeaId": "welc-1e.23.k2",
+      "tags": ["behavior-preservation", "refactoring"]
+    },
+    {
+      "id": "welc-1e.23.c4",
+      "type": "basic",
+      "front": "Why do fast unit tests make hyperaware editing practical?",
+      "back": "If the code runs in a harness and tests finish in under a second, you can run them after every small change and actually know what each edit did, instead of guessing.",
+      "keyIdeaId": "welc-1e.23.k2",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.23.c5",
+      "type": "basic",
+      "front": "Doesn't checking the effect of every edit sound exhausting? Why is it often the opposite?",
+      "back": "With fast feedback it becomes a focused flow state. What's tiring is working without feedback: holding every change in your head, worrying about breaking things silently, and wondering how you'll ever convince yourself it's right.",
+      "keyIdeaId": "welc-1e.23.k3",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.23.c6",
+      "type": "basic",
+      "front": "What is single-goal editing?",
+      "back": "Doing one change at a time. When you notice something else that needs changing, note it down and come back to it after the current change is done and the tests pass.",
+      "keyIdeaId": "welc-1e.23.k4",
+      "tags": ["code-quality", "term"]
+    },
+    {
+      "id": "welc-1e.23.c7",
+      "type": "cloze",
+      "front": "A useful mantra while coding: programming is the art of doing {{c1::one thing at a time}}.",
+      "back": "When pairing, ask each other \"What are you doing?\" If the answer names more than one thing, pick one.",
+      "keyIdeaId": "welc-1e.23.k4",
+      "tags": ["code-quality"]
+    },
+    {
+      "id": "welc-1e.23.c8",
+      "type": "basic",
+      "front": "Midway through a change you notice another method looks messy and may need changing. What should you do?",
+      "back": "Write it down and finish the current change first, run the tests, then look at the other method. Switching mid-edit leaves several changes half-done and often ends in long stretches spent fixing what got broken.",
+      "keyIdeaId": "welc-1e.23.k4",
+      "tags": ["code-quality"]
+    },
+    {
+      "id": "welc-1e.23.c9",
+      "type": "basic",
+      "front": "Why is judgment more valuable than the ability to keep a whole system in your head?",
+      "back": "Holding lots of state mentally doesn't make your decisions better, and trying to work that way leads to taking on too much at once. Knowing what to do next, and doing just that, beats memorizing every detail.",
+      "keyIdeaId": "welc-1e.23.k5",
+      "tags": ["code-quality"]
+    },
+    {
+      "id": "welc-1e.23.c10",
+      "type": "basic",
+      "front": "You're extracting a method body to break a dependency, with no tests yet. Why not also clean up the design while you're there?",
+      "back": "These first refactorings have nothing checking them, so each extra change is a chance for an unnoticed mistake. Keep them minimal and mechanical; improve the design once tests are in place.",
+      "keyIdeaId": "welc-1e.23.k6",
+      "tags": ["dependency-breaking", "refactoring"]
+    },
+    {
+      "id": "welc-1e.23.c11",
+      "type": "basic",
+      "front": "What is Preserve Signatures?",
+      "back": "When you extract or move code without tests, keep method signatures exactly as they are: copy whole parameter lists into the new declaration rather than retyping or reshaping them.",
+      "keyIdeaId": "welc-1e.23.k7",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.23.c12",
+      "type": "code",
+      "front": "You're extracting this method's body into a static method to break a dependency. Following Preserve Signatures, what should the result look like?\n```java\nvoid bill(Account acct, List<Charge> items, Date cutoff) {\n  // long body\n}\n```",
+      "back": "Copy the parameter list exactly into the new method, then call it by deleting the types:\n```java\nvoid bill(Account acct, List<Charge> items, Date cutoff) {\n  billAll(acct, items, cutoff);\n}\nstatic void billAll(Account acct, List<Charge> items, Date cutoff) {\n  // long body\n}\n```\nNo new parameter objects or helper classes yet.",
+      "keyIdeaId": "welc-1e.23.k7",
+      "tags": ["dependency-breaking", "refactoring"]
+    },
+    {
+      "id": "welc-1e.23.c13",
+      "type": "basic",
+      "front": "What is Lean on the Compiler?",
+      "back": "Changing a declaration on purpose so that the compiler reports every place affected, then working through those errors to make the needed edits.",
+      "keyIdeaId": "welc-1e.23.k8",
+      "tags": ["refactoring", "term"]
+    },
+    {
+      "id": "welc-1e.23.c14",
+      "type": "code",
+      "front": "You wrap two globals in a struct so tests can replace them. How does the compiler help you finish the change?\n```cpp\n// before\ndouble tax_rate;\ndouble fee_rate;\n// after\nstruct Rates { double tax_rate; double fee_rate; };\nRates rates;\n```",
+      "back": "Compile: every use of the bare globals now fails because they no longer exist. Each error marks a place to change, such as `tax_rate` to `rates.tax_rate`. That's Lean on the Compiler, here used for Encapsulate Global References.",
+      "keyIdeaId": "welc-1e.23.k8",
+      "tags": ["global-state", "cpp"]
+    },
+    {
+      "id": "welc-1e.23.c15",
+      "type": "basic",
+      "front": "How can leaning on the compiler help you decide what methods an extracted interface needs?",
+      "back": "Change the type of a variable from the class to the new, empty interface and compile. Each error shows a method the code calls, which must go on the interface.",
+      "keyIdeaId": "welc-1e.23.k8",
+      "tags": ["dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.23.c16",
+      "type": "code",
+      "front": "To find all callers of `discount()`, you comment it out and compile. There are no errors. Is it safe to conclude nobody calls it?\n```java\nclass Base { double discount() { return 0; } }\nclass Gold extends Base {\n  // double discount() { return 0.1; }\n}\n```",
+      "back": "No. The calls still compile because they now resolve to `Base.discount()`, so behavior silently changed. Inheritance can hide exactly the errors you were leaning on the compiler to find; the same goes for fields.",
+      "keyIdeaId": "welc-1e.23.k9",
+      "tags": ["refactoring", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.23.c17",
+      "type": "basic",
+      "front": "When is leaning on the compiler a poor choice?",
+      "back": "When builds are slow, searching for the affected places may be faster. And whenever inheritance or similar features could make code still compile with a different meaning, so you must know what the compiler will and won't catch.",
+      "keyIdeaId": "welc-1e.23.k9",
+      "tags": ["refactoring"]
+    },
+    {
+      "id": "welc-1e.23.c18",
+      "type": "basic",
+      "front": "Why is pairing especially valuable when applying dependency-breaking techniques?",
+      "back": "Those changes are made with little or no test coverage, and it's easy to break the software without noticing. A second person watching is another safety check.",
+      "keyIdeaId": "welc-1e.23.k10",
+      "tags": ["dependency-breaking", "pair-programming"]
+    },
+    {
+      "id": "welc-1e.23.c19",
+      "type": "basic",
+      "front": "What is pair programming?",
+      "back": "Two developers working together on the same code at one machine. It improves quality and spreads knowledge across the team.",
+      "keyIdeaId": "welc-1e.23.k10",
+      "tags": ["pair-programming", "term"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.23.q1",
+      "type": "mcq",
+      "question": "Which edit is a functional change rather than a micro-refactoring?",
+      "options": [
+        "Reformatting indentation",
+        "Rewording a comment",
+        "Changing a numeric literal used in a live calculation",
+        "Adding a method that nothing calls yet"
+      ],
+      "answer": "Changing a numeric literal used in a live calculation",
+      "explanation": "Formatting, comments and unreferenced code don't alter behavior. A literal in code that runs does."
+    },
+    {
+      "id": "welc-1e.23.q2",
+      "type": "short",
+      "question": "Two pairs work on similar tasks. One chases every change it notices; the other writes side tasks on paper and finishes one change at a time. Why does the second pair usually finish first?",
+      "answer": "Juggling several half-finished changes means more breakage and long stretches spent debugging and failing integration. Doing one thing, running the tests and then moving on keeps each step known to work.",
+      "explanation": "Single-goal editing trades the feeling of speed for steady, verified progress."
+    },
+    {
+      "id": "welc-1e.23.q3",
+      "type": "mcq",
+      "question": "You're making a dependency-breaking change with no tests. Which practice most directly reduces the chance of typos and type errors in the new method?",
+      "options": [
+        "Introduce a parameter object at the same time",
+        "Preserve Signatures by copying the parameter list unchanged",
+        "Rename parameters to clearer names",
+        "Convert the parameters to more general types"
+      ],
+      "answer": "Preserve Signatures by copying the parameter list unchanged",
+      "explanation": "Copying whole signatures avoids retyping and reshaping, where mistakes creep in. Improvements can wait for tests."
+    },
+    {
+      "id": "welc-1e.23.q4",
+      "type": "short",
+      "question": "You remove a method from a subclass to see where it's called, and everything compiles. What might have happened, and what should you check?",
+      "answer": "A superclass may define a method with the same signature, so callers now silently use that one. Check the inheritance hierarchy before trusting a clean compile.",
+      "explanation": "Lean on the Compiler only finds what produces errors; inheritance can turn a removal into a quiet behavior change."
+    },
+    {
+      "id": "welc-1e.23.q5",
+      "type": "mcq",
+      "question": "Your build takes 40 minutes. What's the most sensible way to find all uses of a global you're encapsulating?",
+      "options": [
+        "Lean on the compiler anyway",
+        "Search the code for the global's name",
+        "Skip finding them and fix bugs as reported",
+        "Make the global private and wait for test failures"
+      ],
+      "answer": "Search the code for the global's name",
+      "explanation": "Leaning on the compiler is efficient only when builds are fast; with slow builds, searching gets you the same list sooner."
+    }
+  ],
+  "applyPrompts": [
+    "Think of the last bug you introduced while editing. Did you know, at the time, that the keystroke changed behavior? What feedback would have told you?",
+    "Next time you pair, ask each other \"What are you doing?\" whenever focus seems to drift. How often does the answer name more than one thing?",
+    "Pick a refactoring you need to do in a statically typed codebase. Which declaration could you change so the compiler lists every place to update, and what might it miss?"
+  ]
+}

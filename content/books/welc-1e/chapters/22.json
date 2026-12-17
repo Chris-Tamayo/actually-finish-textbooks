@@ -1,0 +1,422 @@
+{
+  "chapterId": "22",
+  "weight": "core",
+  "preview": "Some methods are so long and tangled that nobody wants to touch them, yet the change you need is somewhere inside. This chapter is about breaking such a method down safely, both when a tool can extract methods for you and when you have to do it by hand with few or no tests. It gives a set of small, low-risk moves and a few strategies for deciding what to pull out and where to put it.",
+  "summary": "Long methods make every change slow, and monster methods are so large and complex that people avoid them. They come in two broad shapes, usually mixed: bulleted methods, a flat run of chunks that often share temporaries, and snarled methods, dominated by deep nesting that makes behavior hard to pin down with tests.\n\nWith a tool that extracts methods safely, use only the tool for a stretch, with no hand edits, not even reordering statements, so safe changes stay separate from risky ones. Aim to separate logic from awkward dependencies and to create seams for tests. Awkward names are fine for now.\n\nBy hand, extraction can go wrong in a few typical ways: forgetting to pass a variable, hiding a base-class method with the new name, or getting parameters, return values or types wrong. Several techniques reduce the risk. Introduce Sensing Variable adds a temporary field to observe a condition deep inside the method. Extract What You Know pulls out tiny chunks with a low coupling count, the number of values passing in and out, and tests them afterwards. Gleaning Dependencies tests the critical logic and extracts the less important code around it. Break Out Method Object moves the whole method into its own class so locals become fields you can sense through.\n\nStrategy matters too. Skeletonizing, extracting conditions and bodies separately, suits snarls whose control flow needs rework; finding sequences, extracting them together, suits bulleted methods. Extract into the current class first, take small pieces, and be ready to undo and re-extract as insight grows.",
+  "preReadingQuestions": [
+    "What makes a monster method harder than a merely long one, and do they all look alike?",
+    "If your IDE can extract methods safely, why should you avoid making any other edits for a while?",
+    "How can you check a refactoring deep inside a method when its effects aren't visible from outside?",
+    "Which extractions are safest to make with no tests at all?",
+    "Should a chunk of code that obviously belongs on another class go straight there?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.22.k1",
+      "text": "Bulleted methods are flat sequences of chunks that look easy to extract but often share temporary variables across chunks."
+    },
+    {
+      "id": "welc-1e.22.k2",
+      "text": "Snarled methods are dominated by deep nesting, which makes their behavior hard to pin down with tests; most real monsters mix both shapes."
+    },
+    {
+      "id": "welc-1e.22.k3",
+      "text": "With a tool that extracts methods safely, make a series of tool-only changes with no manual edits, not even reordering statements, so safe changes stay separate from risky ones."
+    },
+    {
+      "id": "welc-1e.22.k4",
+      "text": "Early extractions should aim to separate logic from awkward dependencies and to introduce seams for tests, even if the names are rough."
+    },
+    {
+      "id": "welc-1e.22.k5",
+      "text": "Manual extraction typically goes wrong by forgetting to pass a variable, by hiding or overriding a base-class method with the new name, or by getting parameters, return values or types wrong."
+    },
+    {
+      "id": "welc-1e.22.k6",
+      "text": "A sensing variable is a temporary field that lets tests observe a condition deep inside a method during refactoring, and is removed once the session is over."
+    },
+    {
+      "id": "welc-1e.22.k7",
+      "text": "Extract What You Know means pulling out tiny chunks with a low coupling count, safest at zero values in or out, and writing tests for them afterwards."
+    },
+    {
+      "id": "welc-1e.22.k8",
+      "text": "Gleaning Dependencies means covering the critical behavior with tests, then extracting the less important code around it, which would show obvious symptoms if broken."
+    },
+    {
+      "id": "welc-1e.22.k9",
+      "text": "Break Out Method Object moves a monster method into its own class, turning local variables into fields you can sense through, and the tests you write are worth keeping."
+    },
+    {
+      "id": "welc-1e.22.k10",
+      "text": "Skeletonizing (extracting a condition and its body separately) suits control flow that will need rework, while finding sequences (extracting them together) suits code that is really a series of steps."
+    },
+    {
+      "id": "welc-1e.22.k11",
+      "text": "Extract code into the current class first, even under an awkward name, and move it to the class it belongs to later, once the direction is clear."
+    },
+    {
+      "id": "welc-1e.22.k12",
+      "text": "Extract small pieces first and be ready to undo and redo extractions, since early extractions mostly buy insight into a better structure."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Monster method",
+      "definition": "A method so long and complex that people are uncomfortable changing it."
+    },
+    {
+      "term": "Bulleted method",
+      "definition": "A long method with little indentation, made of a sequence of chunks like items in a bulleted list."
+    },
+    {
+      "term": "Snarled method",
+      "definition": "A long method dominated by one large, deeply nested section."
+    },
+    {
+      "term": "Introduce Sensing Variable",
+      "definition": "Adding a temporary variable to a class so tests can observe a condition inside a method while you refactor it."
+    },
+    {
+      "term": "Coupling count",
+      "definition": "How many values a chunk of code you want to extract takes in and hands back."
+    },
+    {
+      "term": "Extract What You Know",
+      "definition": "Extracting small chunks of code you understand well, with a low coupling count, then adding tests for them."
+    },
+    {
+      "term": "Gleaning Dependencies",
+      "definition": "Writing tests for the critical behavior of a method, then extracting the secondary code that those tests don't cover."
+    },
+    {
+      "term": "Break Out Method Object",
+      "definition": "Moving a long method into a new class whose constructor takes the method's parameters and whose single method runs the original code."
+    },
+    {
+      "term": "Skeletonize Methods",
+      "definition": "Extracting a conditional's condition and body into separate methods, leaving the original method as bare control structure plus calls."
+    },
+    {
+      "term": "Find Sequences",
+      "definition": "Extracting a conditional's condition and body together, to reveal the method as a sequence of operations."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.22.c1",
+      "type": "basic",
+      "front": "What is a monster method, as opposed to a merely long one?",
+      "back": "A method so long and complex, often hundreds of lines with heavy indentation, that people don't feel comfortable touching it at all.",
+      "keyIdeaId": "welc-1e.22.k1",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c2",
+      "type": "basic",
+      "front": "What is a bulleted method?",
+      "back": "A long method with little indentation: a run of chunks of code, one after another, like items in a bulleted list.",
+      "keyIdeaId": "welc-1e.22.k1",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c3",
+      "type": "basic",
+      "front": "A bulleted method has blank lines and comments between its chunks. Why is extracting each chunk into a method often harder than it looks?",
+      "back": "Temporary variables are often declared in one chunk and used in later ones, so the chunks aren't independent and can't simply be cut out.",
+      "keyIdeaId": "welc-1e.22.k1",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c4",
+      "type": "basic",
+      "front": "What is a snarled method?",
+      "back": "A long method dominated by one large indented section, typically several levels of nested conditionals and loops.",
+      "keyIdeaId": "welc-1e.22.k2",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c5",
+      "type": "basic",
+      "front": "Why are snarled methods harder to put under test than bulleted ones?",
+      "back": "Code buried deep in nesting can be reached only through specific combinations of conditions, so pinning down its behavior from outside is difficult. Even straightforward sequences hidden in the nesting are hard to test.",
+      "keyIdeaId": "welc-1e.22.k2",
+      "tags": ["refactoring", "legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.22.c6",
+      "type": "basic",
+      "front": "Your IDE can extract methods safely, but you have no tests. Why should you avoid all other edits, even reordering two statements, for a while?",
+      "back": "Tool-only changes are known to be safe; hand edits aren't, and no tool checks whether reordering preserves behavior. Keeping them apart means you know which changes could have broken something. Once extractions create seams, get tests in place and then do the manual work.",
+      "keyIdeaId": "welc-1e.22.k3",
+      "tags": ["refactoring", "legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.22.c7",
+      "type": "cloze",
+      "front": "When refactoring a monster method without tests, a stretch of {{c1::tool-only}} changes keeps known-safe edits separate from risky manual ones.",
+      "back": "Avoid even renames and splitting expressions by hand until tests exist, unless the tool does them.",
+      "keyIdeaId": "welc-1e.22.k3",
+      "tags": ["refactoring", "legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.22.c8",
+      "type": "basic",
+      "front": "When you extract methods from a monster with tool support, what should the first round of extractions aim for?",
+      "back": "Separating logic from awkward dependencies, such as display code, and creating seams so tests can go in before deeper refactoring. Rough names are fine at this stage.",
+      "keyIdeaId": "welc-1e.22.k4",
+      "tags": ["refactoring", "legacy-code", "testability"]
+    },
+    {
+      "id": "welc-1e.22.c9",
+      "type": "code",
+      "front": "After a few tool-driven extractions, a UI panel's method looks like this. What has it gained, even though its shape barely changed?\n```java\nvoid refresh() {\n  if (filterChanged()) {\n    clearList();\n    for (Item i : matchingItems()) showItem(i);\n  }\n}\n```",
+      "back": "It now reads at a higher level, and the display calls are seams: a test subclass can override `clearList` and `showItem` to sense what would be shown. With tests in place, the filtering logic can later move to its own class, leaving display on the panel.",
+      "keyIdeaId": "welc-1e.22.k4",
+      "tags": ["refactoring", "legacy-code", "testability", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.22.c10",
+      "type": "basic",
+      "front": "You're extracting a method by hand and the compiler raises no error about a missing variable. Why might you still have a bug?",
+      "back": "The variable may share a name with an instance variable, so the extracted code silently uses the field. Or you may have redeclared it as a local in the new method, thinking it was one, instead of passing it in.",
+      "keyIdeaId": "welc-1e.22.k5",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c11",
+      "type": "basic",
+      "front": "Why should you check the base classes before naming a method you extract by hand?",
+      "back": "The new name could hide or override a method with the same signature in a superclass, quietly changing which code runs.",
+      "keyIdeaId": "welc-1e.22.k5",
+      "tags": ["refactoring", "legacy-code", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.22.c12",
+      "type": "basic",
+      "front": "What is Introduce Sensing Variable?",
+      "back": "Adding a temporary variable, usually a field, that a method sets when a particular condition or path runs, so tests can check it while you refactor. Remove it when the refactoring session ends.",
+      "keyIdeaId": "welc-1e.22.k6",
+      "tags": ["refactoring", "legacy-code", "testing", "term"]
+    },
+    {
+      "id": "welc-1e.22.c13",
+      "type": "code",
+      "front": "You want to extract the body of this `if`, but its effect is hard to observe from outside. How do you check the extraction kept it on the code path?\n```java\nvoid process(Node n) {\n  // ... lots of code ...\n  if (n.kind() == Kind.HEADER && !n.isEmpty()) {\n    headers.add(wrap(n));\n  }\n  // ... lots more ...\n}\n```",
+      "back": "Add a sensing field such as `boolean headerAdded`, set it inside the `if`, and write tests that feed a header node (expect true) and another kind (expect false). Extract the body; the tests should still pass. Delete the field and those tests afterwards, or retarget them at the new method.",
+      "keyIdeaId": "welc-1e.22.k6",
+      "tags": ["refactoring", "legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.22.c14",
+      "type": "basic",
+      "front": "Why keep sensing variables around for a whole refactoring session instead of deleting each as soon as it's used?",
+      "back": "You can see all the tests you wrote for the extractions and easily undo and redo an extraction differently. At the end you delete them, or turn the tests into tests of the extracted methods.",
+      "keyIdeaId": "welc-1e.22.k6",
+      "tags": ["refactoring", "legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.22.c15",
+      "type": "basic",
+      "front": "How can sensing variables help untangle a snarled method?",
+      "back": "They let you check extractions of nested conditionals or their bodies deep inside the method, one step at a time, and then do the same on the new methods until the nesting is gone.",
+      "keyIdeaId": "welc-1e.22.k6",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c16",
+      "type": "basic",
+      "front": "What is the coupling count of a chunk you're about to extract?",
+      "back": "The number of values passing into and out of it: parameters plus return values. Reads and writes of instance variables don't count, since they move along with the code.",
+      "keyIdeaId": "welc-1e.22.k7",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c17",
+      "type": "code",
+      "front": "What is the coupling count if you extract the marked lines into a method?\n```java\nint score(Player p) {\n  int a = p.wins();\n  int b = p.draws();\n  // extract from here\n  int best = a > b ? a : b;\n  // to here\n  return best * multiplier;\n}\n```",
+      "back": "Three: `a` and `b` go in and `best` comes out. `multiplier` isn't used in the chunk. Low counts like this are relatively safe to extract by hand.",
+      "keyIdeaId": "welc-1e.22.k7",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c18",
+      "type": "basic",
+      "front": "Why are extractions with a coupling count of zero the safest kind?",
+      "back": "Nothing passes in or out, so there's no parameter or return value to get wrong, and type conversion errors, the main danger in extraction, can't happen. They're commands that act on the object's state.",
+      "keyIdeaId": "welc-1e.22.k7",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c19",
+      "type": "basic",
+      "front": "What is Extract What You Know?",
+      "back": "Extracting small chunks, a few lines that are easy to name, that you understand well and that have a low coupling count, then writing tests for the extracted methods.",
+      "keyIdeaId": "welc-1e.22.k7",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c20",
+      "type": "cloze",
+      "front": "Without a refactoring tool, extracting methods with a coupling count of {{c1::zero}} first is a good way to get a sense of a monster method's structure.",
+      "back": "Naming each chunk often gives insight into what it does to the object and suggests further moves.",
+      "keyIdeaId": "welc-1e.22.k7",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c21",
+      "type": "basic",
+      "front": "What is Gleaning Dependencies?",
+      "back": "Writing tests for the behavior of a method that you can't afford to break, then extracting the other code around it, which those tests don't cover.",
+      "keyIdeaId": "welc-1e.22.k8",
+      "tags": ["refactoring", "legacy-code", "testing", "term"]
+    },
+    {
+      "id": "welc-1e.22.c22",
+      "type": "basic",
+      "front": "A method mixes critical business logic with display code. You only have time to test one. Which, and why is that acceptable?",
+      "back": "Test the business logic. A broken display is noticed quickly, while a logic error can stay hidden for a long time. Not all behaviors are equally important, so protecting the critical ones lets you edit the rest with acceptable risk.",
+      "keyIdeaId": "welc-1e.22.k8",
+      "tags": ["refactoring", "legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.22.c23",
+      "type": "basic",
+      "front": "What is Break Out Method Object?",
+      "back": "Moving a long method into a new class: its parameters become constructor parameters, and its body becomes a single method such as `run`. Local variables can then become fields.",
+      "keyIdeaId": "welc-1e.22.k9",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c24",
+      "type": "compare",
+      "front": "Sensing variable vs Break Out Method Object: which when the values you'd like to sense are already local variables in the monster method?",
+      "back": "Break Out Method Object. Turning locals into fields on the original class muddles its state, but on a dedicated class they belong there, so you can sense through them. The tests you write are worth keeping, unlike tests built on throwaway sensing variables.",
+      "keyIdeaId": "welc-1e.22.k9",
+      "tags": ["refactoring", "legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.22.c25",
+      "type": "basic",
+      "front": "What does skeletonizing a method mean?",
+      "back": "Extracting each condition and its body into separate methods, so the original method is left with only its control structure and calls to the extracted methods.",
+      "keyIdeaId": "welc-1e.22.k10",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c26",
+      "type": "basic",
+      "front": "What does finding sequences mean when breaking up a method?",
+      "back": "Extracting a condition and its body together into one method, so the original method reads as a sequence of operations.",
+      "keyIdeaId": "welc-1e.22.k10",
+      "tags": ["refactoring", "legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.22.c27",
+      "type": "code",
+      "front": "Two ways to extract from this snippet. Which is skeletonizing, which is finding sequences, and when would you pick each?\n```java\n// A\nif (isOverdue(inv)) { sendReminder(inv); }\n// B\nremindIfOverdue(inv);\n```",
+      "back": "A extracts the condition and body separately: skeletonizing, good when the control structure itself will need reorganizing. B extracts them together: finding sequences, good when the method is really a series of steps. Snarls lean toward A, bulleted methods toward B.",
+      "keyIdeaId": "welc-1e.22.k10",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c28",
+      "type": "basic",
+      "front": "While extracting, you're tempted to name a chunk after one of its variables, such as `recalculateInvoice`. What does that suggest, and what should you do now?",
+      "back": "The code probably belongs on that variable's class. Still, extract it into the current class first under the awkward name; that's easy to undo. Move it to the other class later, once the right direction is clear.",
+      "keyIdeaId": "welc-1e.22.k11",
+      "tags": ["refactoring", "legacy-code", "design"]
+    },
+    {
+      "id": "welc-1e.22.c29",
+      "type": "cloze",
+      "front": "When extracting from a monster method, extract to the {{c1::current class}} first, even when the code clearly belongs elsewhere.",
+      "back": "Moving straight to another class is more error-prone and harder to undo; the move can come later.",
+      "keyIdeaId": "welc-1e.22.k11",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c30",
+      "type": "basic",
+      "front": "Why extract small pieces from a monster method rather than carving it into a few big chunks?",
+      "back": "Big chunks are harder and riskier to extract than they look, and details that make the code work get missed. Small extractions gradually change how you see the method, revealing sequences or structures you can then move toward.",
+      "keyIdeaId": "welc-1e.22.k12",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.22.c31",
+      "type": "basic",
+      "front": "After several extractions you see a better way to break the method up. Was the earlier work wasted if you undo it?",
+      "back": "No. Undoing and re-extracting is normal. The first extractions gave you insight into the old design and a better way forward.",
+      "keyIdeaId": "welc-1e.22.k12",
+      "tags": ["refactoring", "legacy-code"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.22.q1",
+      "type": "mcq",
+      "question": "You have an IDE with safe Extract Method but no tests for a 600-line method. Which plan best follows the chapter?",
+      "options": [
+        "Reorder statements to group related code, then extract",
+        "Do a series of tool-only extractions, then add tests through the new seams before any hand edits",
+        "Rewrite the method from scratch",
+        "Extract by hand so you understand every line"
+      ],
+      "answer": "Do a series of tool-only extractions, then add tests through the new seams before any hand edits",
+      "explanation": "Tool extractions are checked for safety; reordering isn't. Once extractions create seams, tests can cover the manual edits that follow."
+    },
+    {
+      "id": "welc-1e.22.q2",
+      "type": "mcq",
+      "question": "Without a refactoring tool, which candidate extraction is safest?",
+      "options": [
+        "A 40-line block that reads four locals and returns two values",
+        "A 3-line block that touches only instance variables",
+        "A 10-line block that reads two locals and returns one",
+        "The whole body of the outer loop"
+      ],
+      "answer": "A 3-line block that touches only instance variables",
+      "explanation": "It is small and has a coupling count of zero, since instance-variable access doesn't cross the method boundary. No parameters or return types can be gotten wrong."
+    },
+    {
+      "id": "welc-1e.22.q3",
+      "type": "short",
+      "question": "When would you choose Gleaning Dependencies over trying to test a whole monster method?",
+      "answer": "When critical logic is tangled with secondary code, such as display or logging, that would show obvious symptoms if broken. Test the critical behavior thoroughly, then extract the secondary code without full coverage.",
+      "explanation": "It accepts some unprotected editing in exchange for strong protection where errors would be costly and slow to find."
+    },
+    {
+      "id": "welc-1e.22.q4",
+      "type": "short",
+      "question": "Why might a hand extraction compile cleanly yet change behavior? Give two reasons.",
+      "answer": "A variable you forgot to pass might share a name with an instance variable, so the new method silently uses the field. Or the new method's name might hide or override a base-class method with the same signature. Wrong return values or types are a third risk.",
+      "explanation": "The compiler catches only some extraction mistakes, which is why sensing variables, low coupling counts and small steps matter."
+    },
+    {
+      "id": "welc-1e.22.q5",
+      "type": "mcq",
+      "question": "A snarled method's control flow will clearly need reorganizing once you understand it. Which extraction style fits?",
+      "options": [
+        "Finding sequences",
+        "Skeletonizing",
+        "Extracting straight into another class",
+        "Inlining all helper methods"
+      ],
+      "answer": "Skeletonizing",
+      "explanation": "Extracting conditions and bodies separately leaves the bare control structure in place, ready to be rearranged."
+    },
+    {
+      "id": "welc-1e.22.q6",
+      "type": "short",
+      "question": "What does Break Out Method Object give you that Introduce Sensing Variable doesn't?",
+      "answer": "The locals become fields of a class that exists only to run that method, so sensing through them doesn't clutter the original class's state, and the variables are real production code. Tests written against them can be kept rather than thrown away.",
+      "explanation": "It's a bigger move, but it turns temporary scaffolding into a lasting abstraction."
+    }
+  ],
+  "applyPrompts": [
+    "Find the longest method in a system you work on. Is it bulleted, snarled, or a mix? Where would you make the first zero-coupling extraction?",
+    "Think of a method where critical logic sits alongside display or logging code. Which behavior would you cover with tests before extracting the rest?",
+    "Next time you extract by hand, count the values going in and out before you start. Did a high count predict where the mistakes would be?"
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "preview": "There are two broad ways to change existing code: change it carefully and hope, or put tests around it first and let them tell you what happened. This chapter argues for the second, explains why the tests that help most are small and fast rather than broad and slow, and faces the catch that makes legacy work hard: getting tests in often requires changing the code first. It ends with a step-by-step routine for any legacy change.",
+  "summary": "Most teams change code by Edit and Pray: plan carefully, make the change, then poke around to check nothing broke. Care matters, but it isn't the same as safety. Cover and Modify puts tests around the code first, so every change gets quick feedback on whether it did harm. Here tests are used not to prove correctness but to detect change, the idea behind regression testing. Tests that pin existing behavior act like a vise: most behavior is held fixed while you change one piece.\n\nRegression testing usually happens at the application level, often overnight, which makes feedback slow and failures hard to trace. Small unit tests fix that. Large tests localize errors poorly, run slowly so people stop running them, and make it hard to connect code to the inputs that exercise it. A good unit test runs fast and helps you pinpoint a problem; a test that talks to a database, the network or the file system, or needs special environment setup, isn't a unit test, though it may still be worth having. Higher-level tests have a place too, pinning down behavior across several classes at once.\n\nThe catch is the legacy code dilemma: to change code safely you need tests, and to add tests you often have to change code, because classes depend on things that are hard to use in a test. The way out is to break dependencies with very conservative refactorings, accepting some temporary ugliness, like a surgical scar, that can heal later once the area is covered. The legacy code change algorithm sums it up: identify change points, find test points, break dependencies, write tests, then make changes and refactor. Each change should leave more of the system under test.",
+  "preReadingQuestions": [
+    "Why isn't working very carefully enough to make a change safe?",
+    "What's the difference between testing to show code is correct and testing to detect change?",
+    "If a test uses a real database but runs quickly, is it a unit test?",
+    "How do you add tests to code that can't be tested without first changing it?",
+    "What steps should every change to legacy code follow?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.02.k1",
+      "text": "Edit and Pray relies on care and manual checking after a change, while Cover and Modify puts tests around code first so each change gets quick feedback; care without that feedback doesn't make a change safe."
+    },
+    {
+      "id": "welc-1e.02.k2",
+      "text": "Tests can be used to detect change rather than to show correctness, holding existing behavior fixed like a vise so you know you are changing only what you intend."
+    },
+    {
+      "id": "welc-1e.02.k3",
+      "text": "Regression testing done only at the application level gives slow, hard-to-trace feedback; the same idea applied with fine-grained tests lets you check every small step within minutes."
+    },
+    {
+      "id": "welc-1e.02.k4",
+      "text": "Large tests suffer from poor error localization, long execution times and weak connection between code and the inputs that exercise it, and slow tests end up not being run."
+    },
+    {
+      "id": "welc-1e.02.k5",
+      "text": "A good unit test runs fast and helps localize problems; a test that touches a database, the network or the file system, or needs special environment setup, is not a unit test even if it is worth keeping."
+    },
+    {
+      "id": "welc-1e.02.k6",
+      "text": "Running fast tests after every small change localizes errors for free: if they passed before and fail now, the cause is the last change."
+    },
+    {
+      "id": "welc-1e.02.k7",
+      "text": "Higher-level tests that cover several classes together can pin down behavior first and make it easier to write tests for the individual classes."
+    },
+    {
+      "id": "welc-1e.02.k8",
+      "text": "The legacy code dilemma: changing code safely needs tests, but adding tests often needs code changes, because classes depend on things that are hard to use in a test."
+    },
+    {
+      "id": "welc-1e.02.k9",
+      "text": "The first dependency-breaking refactorings, done before tests exist, should be very conservative, even if they leave the design temporarily worse, since the scar can be healed once the area is covered."
+    },
+    {
+      "id": "welc-1e.02.k10",
+      "text": "The legacy code change algorithm is: identify change points, find test points, break dependencies, write tests, then make changes and refactor, so each change leaves more of the system under test."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Edit and Pray",
+      "definition": "Changing code by planning carefully, making the edit, and then checking by hand that nothing broke, with no automated safety net."
+    },
+    {
+      "term": "Cover and Modify",
+      "definition": "Changing code only after surrounding it with tests, so each change gets fast feedback on whether it broke existing behavior."
+    },
+    {
+      "term": "Regression testing",
+      "definition": "Running tests that check known good behavior to find out whether software still works the way it did before a change."
+    },
+    {
+      "term": "Software vise",
+      "definition": "A set of tests that holds a piece of code's existing behavior fixed, so you can change one thing and know nothing else moved."
+    },
+    {
+      "term": "Unit test",
+      "definition": "A test that exercises a small unit of software, such as a class or function, in isolation, runs fast and helps pinpoint failures."
+    },
+    {
+      "term": "Test harness",
+      "definition": "The test code written to exercise a piece of software, plus whatever code is needed to run it."
+    },
+    {
+      "term": "Change point",
+      "definition": "A place in the code where you need to make a change."
+    },
+    {
+      "term": "Test point",
+      "definition": "A place where you can write tests to detect the effects of a change."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.02.c1",
+      "type": "compare",
+      "front": "Edit and Pray vs Cover and Modify: what's the deciding difference?",
+      "back": "Where the confidence comes from. Edit and Pray relies on care before the change and manual checking after it. Cover and Modify puts tests around the code first, so you learn within minutes whether a change did harm.",
+      "keyIdeaId": "welc-1e.02.k1",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.02.c2",
+      "type": "basic",
+      "front": "A teammate says a risky change is fine because they'll be extra careful. Why isn't that enough?",
+      "back": "Care isn't the same as safety. Without a way to see the effects of the change, being careful doesn't tell you what you broke; the right tools and feedback do. You still take care, but tests let you check it.",
+      "keyIdeaId": "welc-1e.02.k1",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.02.c3",
+      "type": "basic",
+      "front": "What is Edit and Pray?",
+      "back": "Changing code by planning carefully, making the edit, then running the system and poking around to check that nothing broke, with no automated safety net.",
+      "keyIdeaId": "welc-1e.02.k1",
+      "tags": ["legacy-code", "term"]
+    },
+    {
+      "id": "welc-1e.02.c4",
+      "type": "basic",
+      "front": "What is Cover and Modify?",
+      "back": "Surrounding code with tests before changing it, so each change gets fast feedback on whether it altered existing behavior.",
+      "keyIdeaId": "welc-1e.02.k1",
+      "tags": ["legacy-code", "testing", "term"]
+    },
+    {
+      "id": "welc-1e.02.c5",
+      "type": "compare",
+      "front": "Testing to show correctness vs testing to detect change: what is each for?",
+      "back": "Testing for correctness checks code against a specification, traditionally after development. Testing to detect change checks that known good behavior still holds, so you notice the moment a change disturbs it. Legacy work leans on the second.",
+      "keyIdeaId": "welc-1e.02.k2",
+      "tags": ["testing", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.02.c6",
+      "type": "cloze",
+      "front": "Tests around the code you're changing act as a {{c1::software vise}}: existing behavior is clamped in place while you change one piece.",
+      "back": "With behavior held fixed, you know you're changing only what you intend, one piece at a time.",
+      "keyIdeaId": "welc-1e.02.k2",
+      "tags": ["testing", "behavior-preservation", "term"]
+    },
+    {
+      "id": "welc-1e.02.c7",
+      "type": "basic",
+      "front": "What is regression testing?",
+      "back": "Periodically running tests that check known good behavior to find out whether the software still works the way it did before.",
+      "keyIdeaId": "welc-1e.02.k2",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "welc-1e.02.c8",
+      "type": "basic",
+      "front": "You make a change, the QA group runs its regression suite overnight, and two tests fail. Why is this a poor way to get feedback?",
+      "back": "It's slow, and the failures are hard to trace: many people's changes went into the same run, so you have to debug to find out whether yours caused it. Fine-grained tests would have told you within a minute, right after the change.",
+      "keyIdeaId": "welc-1e.02.k3",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.02.c9",
+      "type": "cloze",
+      "front": "Regression testing is usually done at the {{c1::application}} level, but its feedback is far more useful when the tests are fine-grained.",
+      "back": "Whole-application tests through a GUI, web page or command line are slow and point vaguely at the cause; small tests run in seconds and point at one unit.",
+      "keyIdeaId": "welc-1e.02.k3",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c10",
+      "type": "basic",
+      "front": "Why does a test failure get harder to interpret the further the test is from the code it exercises?",
+      "back": "You have to trace the whole path from the test's inputs to the failing output to find where things went wrong. With a test close to the code, that work is usually trivial. This is the error localization problem.",
+      "keyIdeaId": "welc-1e.02.k4",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c11",
+      "type": "basic",
+      "front": "Why do slow test suites tend to make code less safe, not just waste time?",
+      "back": "Tests that take too long end up not being run, or run rarely, so problems pile up between runs and you lose track of which change caused which failure.",
+      "keyIdeaId": "welc-1e.02.k4",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c12",
+      "type": "basic",
+      "front": "You add a small new branch deep in a module. Why is it awkward to cover with only high-level tests?",
+      "back": "It's hard to see which top-level inputs reach that code, so you may need a lot of work to build a scenario that exercises it. A unit test can call it directly.",
+      "keyIdeaId": "welc-1e.02.k4",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c13",
+      "type": "basic",
+      "front": "People argue over whether a test that uses a second production class is still a unit test. What two questions settle it?",
+      "back": "Does it run fast, and does it help you localize errors quickly? Those qualities matter more than how many classes it touches.",
+      "keyIdeaId": "welc-1e.02.k5",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c14",
+      "type": "code",
+      "front": "This test passes in a few milliseconds. Is it a unit test?\n```java\n@Test\nvoid savesDraft() {\n  Path dir = Files.createTempDirectory(\"drafts\");\n  DraftStore store = new DraftStore(dir);\n  store.save(new Draft(\"hello\"));\n  assertTrue(Files.exists(dir.resolve(\"draft-1.txt\")));\n}\n```",
+      "back": "No: it touches the file system. It can still be worth keeping, and it may live in the same harness, but keep it apart from true unit tests so the fast suite stays fast to run after every change.",
+      "keyIdeaId": "welc-1e.02.k5",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c15",
+      "type": "basic",
+      "front": "Which kinds of tests masquerade as unit tests?",
+      "back": "Tests that talk to a database, communicate across a network, touch the file system, or need special environment setup such as edited config files to run.",
+      "keyIdeaId": "welc-1e.02.k5",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c16",
+      "type": "basic",
+      "front": "Why does a unit test that takes a tenth of a second count as slow?",
+      "back": "Tests add up. A large project can have tens of thousands, and at that speed the full run takes close to an hour, too long to run after every change. At a hundredth of a second it drops to minutes.",
+      "keyIdeaId": "welc-1e.02.k5",
+      "tags": ["testing"]
+    },
+    {
+      "id": "welc-1e.02.c17",
+      "type": "basic",
+      "front": "What is a unit test?",
+      "back": "A test that exercises a small unit, usually a class or function, in isolation. It runs fast and helps you pinpoint what broke.",
+      "keyIdeaId": "welc-1e.02.k5",
+      "tags": ["testing", "term"]
+    },
+    {
+      "id": "welc-1e.02.c18",
+      "type": "basic",
+      "front": "Your tests passed, you made a small change, and now one fails. Why don't you need to debug to find the cause?",
+      "back": "The cause must be in that last small change, so you can look there or roll it back and try again. This only works if tests are fast enough to run after every step.",
+      "keyIdeaId": "welc-1e.02.k6",
+      "tags": ["testing", "refactoring"]
+    },
+    {
+      "id": "welc-1e.02.c19",
+      "type": "basic",
+      "front": "When does a higher-level test, covering several classes at once, help with legacy code?",
+      "back": "When it pins down behavior for a group of classes that are hard to test one by one. With that behavior held, it's often easier to then write tests for the individual classes.",
+      "keyIdeaId": "welc-1e.02.k7",
+      "tags": ["testing", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.02.c20",
+      "type": "cloze",
+      "front": "The {{c1::legacy code dilemma}}: to change code you should have tests, but to put tests in place you often have to change code.",
+      "back": "The usual reason is dependencies: classes depend directly on things, such as a live database, that are hard to use in a test.",
+      "keyIdeaId": "welc-1e.02.k8",
+      "tags": ["legacy-code", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.02.c21",
+      "type": "code",
+      "front": "You want to test `summary()`. What stops you, and what two changes would help?\n```java\nclass ReportBuilder {\n  ReportBuilder(AdminServlet servlet, PgConnection db) {\n    this.ids = servlet.getSelectedIds();\n    this.db = db;\n  }\n  String summary() { ... }\n}\n```",
+      "back": "Both parameters are hard to create in a test: a full servlet and a live database connection. Pass only what's needed from the servlet (the list of ids) instead of the servlet, and make the constructor take an interface for the connection so a test can pass a fake.",
+      "keyIdeaId": "welc-1e.02.k8",
+      "tags": ["dependency-breaking", "testability"]
+    },
+    {
+      "id": "welc-1e.02.c22",
+      "type": "basic",
+      "front": "Why are dependencies central to legacy code work?",
+      "back": "A class wired straight to something you can't run in a test, like a database or a network service, can't be tested, so it can't be changed with confidence. Much legacy work is breaking those dependencies so tests can go in.",
+      "keyIdeaId": "welc-1e.02.k8",
+      "tags": ["dependency-breaking", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.02.c23",
+      "type": "basic",
+      "front": "You have to break a dependency before any tests exist. How should you go about it?",
+      "back": "Very conservatively: small, careful refactorings whose risk is low, even if the result looks a bit worse. Their purpose is to get tests in, which then make bigger changes safe.",
+      "keyIdeaId": "welc-1e.02.k9",
+      "tags": ["dependency-breaking", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.02.c24",
+      "type": "basic",
+      "front": "Breaking a dependency left a parameter that production doesn't really need. Why accept that, and what happens to it?",
+      "back": "It's like a surgical scar: the cost of getting tests in. Fixing the design immediately, without tests, adds risk. Once you can cover the surrounding code, you can heal the scar safely.",
+      "keyIdeaId": "welc-1e.02.k9",
+      "tags": ["dependency-breaking", "design"]
+    },
+    {
+      "id": "welc-1e.02.c25",
+      "type": "basic",
+      "front": "What are the five steps of the legacy code change algorithm?",
+      "back": "Identify change points; find test points; break dependencies; write tests; make changes and refactor.",
+      "keyIdeaId": "welc-1e.02.k10",
+      "tags": ["legacy-code"]
+    },
+    {
+      "id": "welc-1e.02.c26",
+      "type": "cloze",
+      "front": "In the legacy code change algorithm, you {{c1::break dependencies}} before writing tests, because dependencies are usually what stop tests going in.",
+      "back": "They show up as objects that are hard to create in a harness and methods that are hard to run there.",
+      "keyIdeaId": "welc-1e.02.k10",
+      "tags": ["legacy-code", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.02.c27",
+      "type": "basic",
+      "front": "At the end of a day's work on legacy code, what should you be able to point to besides the new feature?",
+      "back": "Tests for it. Each change should bring a bit more of the system under test, so tested areas grow like islands that eventually join into large covered regions where work is easier.",
+      "keyIdeaId": "welc-1e.02.k10",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.02.c28",
+      "type": "compare",
+      "front": "Change point vs test point: what's the difference?",
+      "back": "A change point is where you need to modify the code. A test point is where you can write a test to detect the change's effects. They may be in different places, and finding test points can be hard in legacy code.",
+      "keyIdeaId": "welc-1e.02.k10",
+      "tags": ["legacy-code", "testing", "term"]
+    },
+    {
+      "id": "welc-1e.02.c29",
+      "type": "basic",
+      "front": "What is a test harness?",
+      "back": "The test code you write to exercise a piece of software, together with whatever code is needed to run it. A testing framework is one kind.",
+      "keyIdeaId": "welc-1e.02.k10",
+      "tags": ["testing", "term"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.02.q1",
+      "type": "mcq",
+      "question": "You're refactoring a long function that has a small, fast unit test suite. What's the most effective way to use it?",
+      "options": [
+        "Run it once at the end of the refactoring",
+        "Run it after every small step",
+        "Run it only before committing",
+        "Skip it and rely on the overnight regression run"
+      ],
+      "answer": "Run it after every small step",
+      "explanation": "If the suite passed before a step and fails after it, the cause is that step, so mistakes like an inverted condition are caught and fixed in a minute."
+    },
+    {
+      "id": "welc-1e.02.q2",
+      "type": "mcq",
+      "question": "Which of these is a unit test by the chapter's definition?",
+      "options": [
+        "A fast test that reads a fixture file from disk",
+        "A test that calls a staging web service",
+        "A test of one class with an in-memory fake collaborator",
+        "A test that requires editing a config file before it runs"
+      ],
+      "answer": "A test of one class with an in-memory fake collaborator",
+      "explanation": "Touching the file system or network, or needing environment changes, disqualifies a test even if it is fast. The others may be useful but belong apart from the fast suite."
+    },
+    {
+      "id": "welc-1e.02.q3",
+      "type": "short",
+      "question": "Why isn't relying on large end-to-end tests enough when changing legacy code?",
+      "answer": "Their failures are hard to localize, they run slowly so they get run rarely, and it's hard to reach specific code with them. Fast unit tests give quick, precise feedback after each small change.",
+      "explanation": "Large tests remain valuable, but they can't provide the minute-by-minute feedback that makes refactoring safe."
+    },
+    {
+      "id": "welc-1e.02.q4",
+      "type": "short",
+      "question": "Explain the legacy code dilemma and the general way out of it.",
+      "answer": "Safe changes need tests, but adding tests often needs code changes, because of dependencies on things that are hard to use in a test. The way out is to break those dependencies first with small, conservative refactorings, then write tests, then make the real change.",
+      "explanation": "The initial refactorings carry some risk without tests, so they are kept as simple and mechanical as possible."
+    },
+    {
+      "id": "welc-1e.02.q5",
+      "type": "mcq",
+      "question": "To get a class under test, you add a parameter that production code doesn't really need. What does the chapter recommend?",
+      "options": [
+        "Revert it; never make the design worse for tests",
+        "Accept it for now and clean it up once the area is covered by tests",
+        "Immediately redesign the class to remove it",
+        "Hide it behind a global so nobody sees it"
+      ],
+      "answer": "Accept it for now and clean it up once the area is covered by tests",
+      "explanation": "Dependency breaking can leave scars. Fixing them right away without tests adds risk; once tests surround the code, the scar can be healed safely."
+    },
+    {
+      "id": "welc-1e.02.q6",
+      "type": "mcq",
+      "question": "In the legacy code change algorithm, what comes immediately before writing tests?",
+      "options": ["Identify change points", "Find test points", "Break dependencies", "Refactor"],
+      "answer": "Break dependencies",
+      "explanation": "The order is identify change points, find test points, break dependencies, write tests, then change and refactor. Dependencies are usually what keeps tests out."
+    }
+  ],
+  "applyPrompts": [
+    "Think of the last change you made in a system you've worked on. Was it Edit and Pray or Cover and Modify? What feedback did you have, and how long did it take to arrive?",
+    "Time your project's test suite. Which tests would fail the chapter's unit test definition, and could you separate them so a fast suite runs on every change?",
+    "Pick a class you'd like to change. Walk through the five steps of the legacy code change algorithm for it: where are the change points, test points and blocking dependencies?"
+  ]
+}
