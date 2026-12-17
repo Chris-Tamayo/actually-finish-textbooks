@@ -1,0 +1,682 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "preview": "Projects rarely fail in one dramatic moment; far more often they quietly stop moving. This chapter treats a stalled project as something to diagnose: is it waiting on someone, has it lost its way, or has the team stopped too early, believing it's finished? For each kind of stop it offers a way to get moving again, and it ends with the stops you choose on purpose, from walking away from a doomed idea to declaring real victory.",
+  "summary": "Projects stall in three broad ways, and a staff engineer can restart other people's projects as well as their own, provided they choose where their help matters and still protect their own work.\n\nThe first is getting blocked: by another team, an unmade decision, an approval that's \"just a button click\", one person who isn't doing the work, work nobody owns, or a migration that needs every team to act. Assume there's a reason, then apply the same four moves: understand the blockage and explain it, shrink what you need from others, get organizational support (escalation means a calm request for help, not a complaint), and make alternative plans when the block won't move. Unowned work is an organizational problem that more technical effort can't fix. Migrations move when the migrating team does most of the work and the new way becomes the default.\n\nThe second is being lost. With no agreed destination, a big group falls into analysis paralysis; name a decider, choose a strategy or simply one real problem or stakeholder, since any deliberate direction beats being frozen. When the way is hard, restate the problem, question assumptions, give it focused time and ask for help. When you don't know whether the project still matters, ask directly, make your role official and rebuild the team's energy.\n\nThe third is stopping short: code complete isn't done, an unmarketed tool goes unused, and \"temporary\" hacks stay forever. Define done, celebrate what users can actually use, and keep quality standards high.\n\nFinally, some stops are right: a project can be done enough, worth killing early despite sunk costs, or canceled from above. Handle each deliberately: tell the team directly, clean up, protect people's careers, and celebrate and run a retrospective when you truly arrive.",
+  "preReadingQuestions": [
+    "A team you depend on has gone silent a month before your launch. What's the most likely explanation, and what would you do first?",
+    "Why might pouring more design work into a problem nobody owns be a waste of time?",
+    "Your migration has been at 70% for two quarters. Whose job is it to finish it, and how?",
+    "An engineer tells you a feature is \"done\". What questions would you ask before believing them?",
+    "When is killing your own project the most successful thing you can do?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.06.k1",
+      "text": "A staff engineer can restart stalled projects, including ones they don't lead, by understanding and explaining the blockage, making the work easier, getting organizational support and making alternative plans, but should choose where that help is most valuable and still protect their own work."
+    },
+    {
+      "id": "staffeng-1e.06.k2",
+      "text": "A team that isn't delivering what you depend on almost always has a reason, usually a misunderstanding, a misadventure or different priorities, so find out first, ask for less, and escalate calmly only if your work genuinely matters more."
+    },
+    {
+      "id": "staffeng-1e.06.k3",
+      "text": "A decision you're waiting on is rarely easier for the person who has to make it, so help them get there by reframing the question in their terms, and if it stays unmade, either keep your options open or guess deliberately and document the risk."
+    },
+    {
+      "id": "staffeng-1e.06.k4",
+      "text": "A request that looks like one quick click competes with many others and may hand the approver accountability, so use the team's process, make the request easy to say yes to, and apologize and thank them when you need to skip the queue."
+    },
+    {
+      "id": "staffeng-1e.06.k5",
+      "text": "When one person isn't doing the work, the stated reasons may hide intimidation, overload or conflicting priorities, so dig deeper, spell out exactly what you need, help them start without taking over, and escalate to their manager as a request for help."
+    },
+    {
+      "id": "staffeng-1e.06.k6",
+      "text": "Work that everyone agrees is needed but nobody owns is an organizational gap that more technical effort can't close, so make the situation explicit in writing and spend your energy on getting an owning team."
+    },
+    {
+      "id": "staffeng-1e.06.k7",
+      "text": "A half-finished migration slows everyone, and it moves when the migrating team tells both sides' stories, does as much of the work as possible, makes the new way the default and shows progress."
+    },
+    {
+      "id": "staffeng-1e.06.k8",
+      "text": "A big group with a vague goal stalls in analysis paralysis until a clear decider picks a destination, and any deliberate direction, even one problem or one stakeholder, beats staying frozen."
+    },
+    {
+      "id": "staffeng-1e.06.k9",
+      "text": "When you know the goal but not the way, restate the problem precisely, question your assumptions, give it focused time and fresh angles, start smaller and ask for help."
+    },
+    {
+      "id": "staffeng-1e.06.k10",
+      "text": "If you're unsure your project still has support, ask directly rather than guessing, make your leadership role official, ask for the visibility you need and deliberately rebuild the team's energy."
+    },
+    {
+      "id": "staffeng-1e.06.k11",
+      "text": "A project isn't finished when the code is: it's finished when users can actually use it, know it exists, and it doesn't rest on hacks that will need heroic cleanup later."
+    },
+    {
+      "id": "staffeng-1e.06.k12",
+      "text": "Ending a project on purpose, because it's done enough, doomed or canceled, can be the right outcome, and handling the ending well means resisting sunk costs, cleaning up, protecting the team and learning from it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Escalation",
+      "definition": "Bringing a problem to someone with the power to help solve it, as a calm, factual request rather than a complaint about the people involved."
+    },
+    {
+      "term": "Go/no-go deadline",
+      "definition": "An agreed date, set earlier than the real deadline, after which both sides accept the work won't be ready and switch to an alternative plan."
+    },
+    {
+      "term": "Three Bullets and a Call to Action",
+      "definition": "A request format for busy people: at most three short points describing the issue and exactly one clear ask, compact enough to be forwarded."
+    },
+    {
+      "term": "Rollup",
+      "definition": "A single written summary that gathers the scattered facts of a messy situation and states the conclusions they lead to, so everyone can react to the same picture."
+    },
+    {
+      "term": "Half-migration",
+      "definition": "The state where some users have moved to a new system and others remain on the old one, so both must be supported and newcomers don't know which to use."
+    },
+    {
+      "term": "Analysis paralysis",
+      "definition": "A group agreeing that something must change but endlessly debating options without ever committing to a direction."
+    },
+    {
+      "term": "Vertical slice",
+      "definition": "A piece of work that delivers something complete and usable for one stakeholder, rather than one layer of a broad change for everyone."
+    },
+    {
+      "term": "Definition of done",
+      "definition": "The agreed criteria that must all be true before a feature or project can be declared finished."
+    },
+    {
+      "term": "User acceptance testing",
+      "definition": "Having the intended users try the tasks they need a feature for and agree that it works for them."
+    },
+    {
+      "term": "Dogfooding",
+      "definition": "Regularly using the product you're building yourself, so you share your customers' experience of it."
+    },
+    {
+      "term": "\"Beware of the Leopard\" project",
+      "definition": "A solution whose documentation technically exists but is so hidden or badly named that the people who need it will never find it."
+    },
+    {
+      "term": "Sunk cost fallacy",
+      "definition": "The tendency to keep investing in something because of what you've already put into it, even when continuing is no longer a good idea."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.06.c1",
+      "type": "basic",
+      "front": "You spot a stalled project in another org that one conversation from you could probably unstick. It's not your project. Should you help?",
+      "back": "Often yes: your relationships, wider view and experience mean a small push can have outsized impact. But be choosy, act deliberately and plan to step back, or side quests will crowd out the work you're accountable for.",
+      "keyIdeaId": "staffeng-1e.06.k1",
+      "tags": ["project-leadership", "leverage", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.06.c2",
+      "type": "cloze",
+      "front": "Whatever is blocking a project, the first move is to {{c1::understand and explain}}: debug what's really going on, then make sure everyone shares that same understanding.",
+      "back": "The other moves are making the work easier, getting organizational support and making alternative plans.",
+      "keyIdeaId": "staffeng-1e.06.k1",
+      "tags": ["navigating", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c3",
+      "type": "cloze",
+      "front": "One of the most reliable ways around a blockage is to {{c1::make the work easier}}: need less from the people you're waiting on.",
+      "back": "Ask for the one feature you truly need, structure the request so it's easy to act on, or do part of the work yourself.",
+      "keyIdeaId": "staffeng-1e.06.k1",
+      "tags": ["navigating", "dependencies"]
+    },
+    {
+      "id": "staffeng-1e.06.c4",
+      "type": "basic",
+      "front": "A month before launch, a team you depend on stops answering your emails. They know the date. What should you assume, and what do you do first?",
+      "back": "Assume there's a good reason, not that they don't care, and go find out. If messages aren't working, get a live conversation (yes, a meeting) or use a contact you've built on or near that team.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["dependencies", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.06.c5",
+      "type": "compare",
+      "front": "A dependency isn't delivering. Misadventure vs misalignment: how does the cause change your response?",
+      "back": "Misadventure (people leaving, illness, overload, their own blockers) means they can't, so ask for less or help clear their blockers. Misalignment means they're busy on something they rank higher, so the real question is which priority should win.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["dependencies", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.06.c6",
+      "type": "basic",
+      "front": "The team you depend on is overloaded and can't fit in everything you asked for. What should you try before escalating?",
+      "back": "Ask for something smaller, such as the single feature you can't do without. If they're blocked on their own dependencies, help unblock those; sometimes following the chain leads to one small nudge that frees everyone.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["dependencies", "navigating"]
+    },
+    {
+      "id": "staffeng-1e.06.c7",
+      "type": "basic",
+      "front": "A team tells you they can't help because they're working on something more important than your project. What's your next step?",
+      "back": "Find out politely whether they're right, and if priorities are unclear, ask leadership to decide which wins. If your work is the lower priority, leave them alone; if it's genuinely higher, that's a case for escalation.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["prioritization", "escalation"]
+    },
+    {
+      "id": "staffeng-1e.06.c8",
+      "type": "cloze",
+      "front": "{{c1::Escalation}} means a calm, constructive request to someone with the authority to fix the problem, not raising a fuss about the other team.",
+      "back": "Bring unemotional facts: what you need, why it matters and what isn't happening. Consider talking to your sponsor or manager first; they may have alternatives or make the case for you.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["escalation", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c9",
+      "type": "basic",
+      "front": "It's clear the team you need won't be available in time. What do you owe your stakeholders?",
+      "back": "A new plan (rescope, change direction or ship later) and a clear explanation of any date change and what you're blocked on. Your sponsor may also see a way around the block that you didn't.",
+      "keyIdeaId": "staffeng-1e.06.k2",
+      "tags": ["sponsors", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c10",
+      "type": "basic",
+      "front": "Engineers on your team keep asking, \"Why won't product just decide what they want?\" What's wrong with that framing?",
+      "back": "It assumes deciding is the easy part. The decision is as hard from their side as building is from yours, and they may be waiting on someone else too. \"Just\" usually hides complexity.",
+      "keyIdeaId": "staffeng-1e.06.k3",
+      "tags": ["decision-making", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.06.c11",
+      "type": "basic",
+      "front": "You ask a nonengineering stakeholder, \"Do you want X or Y?\" and they reply, \"Yes, that sounds great!\" What's happening, and what do you do?",
+      "back": "In their domain language the two options don't look different, so they can't make an informed choice. Imagine how the question sounds to them and reframe it with pictures, user stories or examples, tied to things they care about.",
+      "keyIdeaId": "staffeng-1e.06.k3",
+      "tags": ["decision-making", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c12",
+      "type": "basic",
+      "front": "The decision you need is stuck because stakeholders disagree, or because your decider has to convince their own bosses. How can you help?",
+      "back": "Mediate: help each side understand the other and find an option that works for both. For a decider who reports upward, give them the information in the form they need, with talking points, and say which parts are expensive to reverse and which barely matter.",
+      "keyIdeaId": "staffeng-1e.06.k3",
+      "tags": ["decision-making", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.06.c13",
+      "type": "compare",
+      "front": "A key decision stays unmade. Keep your options open vs make your best guess: what's the trade-off?",
+      "back": "Keeping options open is safer but more expensive and less elegant. Guessing is cheaper but risky, so document the trade-offs and the choice, make sure the decider knows you're guessing, and mitigate the worst case. If decisions keep stalling, ask your sponsor whether to proceed at all.",
+      "keyIdeaId": "staffeng-1e.06.k3",
+      "tags": ["decision-making", "risk"]
+    },
+    {
+      "id": "staffeng-1e.06.c14",
+      "type": "basic",
+      "front": "You're launching tomorrow and ask the platform team to make a ten-minute config change today. They say no and point to their notice period. Why might that be reasonable?",
+      "back": "Your request is one small block among many on their time. Teams like this batch changes and plan their weeks so they're not constantly interrupted. (Context: the author's load-balancing team asked for a week's notice for work that took about half an hour.)",
+      "keyIdeaId": "staffeng-1e.06.k4",
+      "tags": ["dependencies", "approvals"]
+    },
+    {
+      "id": "staffeng-1e.06.c15",
+      "type": "basic",
+      "front": "Why isn't asking the security team to \"just approve\" your launch a trivial request?",
+      "back": "Approving means sharing, or even owning, the responsibility if something goes wrong. A team shouldn't take that on lightly, however small the click looks.",
+      "keyIdeaId": "staffeng-1e.06.k4",
+      "tags": ["approvals", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.06.c16",
+      "type": "basic",
+      "front": "You skipped a team's standard request process and now have a real deadline. How do you ask them to jump the queue?",
+      "back": "Ask politely and apologize rather than demand. If they help, thank them visibly: a peer bonus, a small gift, credit in the launch email. You'll be remembered for building bridges, not for the last-minute ask.",
+      "keyIdeaId": "staffeng-1e.06.k4",
+      "tags": ["approvals", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.06.c17",
+      "type": "basic",
+      "front": "A colleague's small task has slipped for weeks, each time with a plausible excuse. What might really be going on?",
+      "back": "The stated reasons may not be the real ones: they could be intimidated, stuck, overloaded, stressed at home, told by their leadership it's low priority, or too embarrassed to ask again. From outside, all of these look the same. (Context: one such colleague was new to writing code and didn't believe he could.)",
+      "keyIdeaId": "staffeng-1e.06.k5",
+      "tags": ["relationships", "navigating"]
+    },
+    {
+      "id": "staffeng-1e.06.c18",
+      "type": "cloze",
+      "front": "When a busy colleague might not deliver, agree a {{c1::go/no-go deadline}} ahead of the real one, after which you both accept they won't make it and you switch to plan B.",
+      "back": "It gives you time to find an alternative and lets them say no without a confrontation at the last minute.",
+      "keyIdeaId": "staffeng-1e.06.k5",
+      "tags": ["planning", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c19",
+      "type": "basic",
+      "front": "What is \"Three Bullets and a Call to Action\", and why does it work?",
+      "back": "A request with at most three short points describing the issue and exactly one ask, small enough to forward. With several asks, busy readers answer the one you care least about, or nothing.",
+      "keyIdeaId": "staffeng-1e.06.k5",
+      "tags": ["writing", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c20",
+      "type": "basic",
+      "front": "A less experienced colleague is willing to do the work but can't get started. How do you help without taking it over?",
+      "back": "Reassure them it's hard but learnable, break it down, ask and answer questions, and pair to get through the intimidating first steps. Have them take each step themselves even when it is slow; if you do it for them, they learn nothing.",
+      "keyIdeaId": "staffeng-1e.06.k5",
+      "tags": ["mentoring", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.06.c21",
+      "type": "basic",
+      "front": "You've tried everything with a colleague who's blocking your project, and going to their manager feels like snitching. Why might you still need to?",
+      "back": "Someone not doing their job is a people-management problem, and ignoring it when it will sink the project means you're not doing yours. Frame it as asking for help; if their manager set other priorities, only the manager can change them.",
+      "keyIdeaId": "staffeng-1e.06.k5",
+      "tags": ["escalation", "management"]
+    },
+    {
+      "id": "staffeng-1e.06.c22",
+      "type": "basic",
+      "front": "Several teams care about a crucial piece of shared work and debate every design for it, but none will commit code. Why won't a better design help?",
+      "back": "The block is organizational: the work is too big for a side project and needs an owning team. Until someone owns it, debating approaches is like arguing over which path to take when every path ends at the same impassable ridge.",
+      "keyIdeaId": "staffeng-1e.06.k6",
+      "tags": ["ownership", "unowned-work"]
+    },
+    {
+      "id": "staffeng-1e.06.c23",
+      "type": "basic",
+      "front": "You've been chasing an unowned problem for weeks, and others now treat you as its owner. What should you do first?",
+      "back": "Have lots of conversations to work out exactly what's going on, then write down clear, explicit conclusions. Wrong is better than vague: ambiguity hides misunderstandings.",
+      "keyIdeaId": "staffeng-1e.06.k6",
+      "tags": ["unowned-work", "writing"]
+    },
+    {
+      "id": "staffeng-1e.06.c24",
+      "type": "basic",
+      "front": "What is a rollup, and what's the most valuable thing it can contain?",
+      "back": "One summary of a messy situation's scattered facts and threads. Its best content is the conclusions nobody has stated yet, such as \"the library gives us authentication\" plus \"we can't upgrade it until later\" meaning \"no authentication until later\".",
+      "keyIdeaId": "staffeng-1e.06.k6",
+      "tags": ["writing", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c25",
+      "type": "basic",
+      "front": "Staffing for the unowned work you've championed is always promised \"next quarter\", with no detail on where people will come from. What does that tell you?",
+      "back": "That the work isn't a real priority for the organization, and the project should probably be postponed. A credible promise deserves patience, though: managers are rightly deliberate about moving people.",
+      "keyIdeaId": "staffeng-1e.06.k6",
+      "tags": ["unowned-work", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.06.c26",
+      "type": "basic",
+      "front": "What is a half-migration, and why is it bad for everyone?",
+      "back": "Some users are on the new system and some on the old, so teams support both and newcomers must work out which to use. It's worse if the migration stalls and looks likely to be canceled.",
+      "keyIdeaId": "staffeng-1e.06.k7",
+      "tags": ["migrations", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c27",
+      "type": "basic",
+      "front": "During a stalled migration, product teams say \"infra just wants new toys\" and infra says \"product doesn't care about tech debt\". What can a staff engineer do?",
+      "back": "Be a bridge: learn each side's real situation (a hard compliance need, a quarter already lost to other migrations) and tell both stories, showing why the work matters and why it's hard.",
+      "keyIdeaId": "staffeng-1e.06.k7",
+      "tags": ["migrations", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c28",
+      "type": "basic",
+      "front": "In a migration, who should do the extra work: the team running it or every team that has to move?",
+      "back": "As far as possible the migrating team. Automate every step you can, tell each team exactly what to change (which files), make sure the new way works without hoops, and pair with or migrate for teams that can't.",
+      "keyIdeaId": "staffeng-1e.06.k7",
+      "tags": ["migrations", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.06.c29",
+      "type": "cloze",
+      "front": "To stop a migration from growing backwards, make the new way the {{c1::default}}: update the docs, code and processes that still point people to the old path.",
+      "back": "With organizational support you can go further: an allow-list for existing users, or friction such as requiring a config flag admitting the old way is unsupported.",
+      "keyIdeaId": "staffeng-1e.06.k7",
+      "tags": ["migrations"]
+    },
+    {
+      "id": "staffeng-1e.06.c30",
+      "type": "basic",
+      "front": "Your migration has a mandate, but the last few teams still won't move. What options are left?",
+      "back": "With strong organizational support, withdraw support for the old way or add friction (slowness, scheduled outages), never in ways that hurt customers. Or make the holdouts the old system's sole owners. If leadership won't back the migration at all, question whether it's worth your time now.",
+      "keyIdeaId": "staffeng-1e.06.k7",
+      "tags": ["migrations", "escalation"]
+    },
+    {
+      "id": "staffeng-1e.06.c31",
+      "type": "basic",
+      "front": "You lead a dedicated team on a mandate to \"modernize the architecture\" shared by dozens of teams. Every faction pushes its favorite fix and months pass with no progress. What's the underlying problem?",
+      "back": "Analysis paralysis: everyone agrees something must change but nobody has chosen what. There's no destination, only a pile of good ideas, so there's no project to steer yet.",
+      "keyIdeaId": "staffeng-1e.06.k8",
+      "tags": ["decision-making", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c32",
+      "type": "basic",
+      "front": "You're leading a very large group with strong opinions. How should you set expectations about who decides?",
+      "back": "Say you want to hear from everyone but aren't aiming for full agreement: you'll make the call. If you can't credibly name yourself decider, get your sponsor to back you publicly; without that backing the role may be unwinnable.",
+      "keyIdeaId": "staffeng-1e.06.k8",
+      "tags": ["roles", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.06.c33",
+      "type": "basic",
+      "front": "Why ban implementation discussion until the group agrees on exactly what problem it's solving?",
+      "back": "It keeps people out of the weeds while you choose a strategy. Make clear any strategy trades off and leaves some real problems unsolved for now, so it can't please everyone.",
+      "keyIdeaId": "staffeng-1e.06.k8",
+      "tags": ["strategy", "goals"]
+    },
+    {
+      "id": "staffeng-1e.06.c34",
+      "type": "basic",
+      "front": "Your engineers are eager to code, and there's no time to rank every problem in a full strategy. What do you do?",
+      "back": "Pick one real problem and commit to it, promising to come back to the others. Any deliberate direction beats staying frozen.",
+      "keyIdeaId": "staffeng-1e.06.k8",
+      "tags": ["strategy", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.06.c35",
+      "type": "cloze",
+      "front": "Rather than fixing \"the whole architecture\", pick one stakeholder to make happy and deliver in {{c1::vertical slices}}: finish something for one team, then the next.",
+      "back": "Visible progress breaks the deadlock and clarifies the next step. Once you have results, revisit the big-picture strategy.",
+      "keyIdeaId": "staffeng-1e.06.k8",
+      "tags": ["milestones", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c36",
+      "type": "basic",
+      "front": "You know exactly where the project is going but can't see how to solve the next hard problem. Why start by writing a precise statement of it?",
+      "back": "Struggling to state it exposes vagueness about who or what is involved, and what's happening versus what should happen. Saying it aloud or talking it through with anyone willing sharpens it further.",
+      "keyIdeaId": "staffeng-1e.06.k9",
+      "tags": ["problem-solving", "writing"]
+    },
+    {
+      "id": "staffeng-1e.06.c37",
+      "type": "basic",
+      "front": "You're convinced a problem can't be solved. Which assumptions should you check?",
+      "back": "Whether you've already fixed on one solution, whether you're demanding a win on every axis when a trade-off would do, and whether you've dismissed options as \"too easy\". Explaining why it's impossible often reveals constraints that can move.",
+      "keyIdeaId": "staffeng-1e.06.k9",
+      "tags": ["problem-solving"]
+    },
+    {
+      "id": "staffeng-1e.06.c38",
+      "type": "basic",
+      "front": "Why does trying to crack a hard problem in the gaps between meetings tend to fail?",
+      "back": "Short gaps limit the ideas you can have; clearing the noise alone can take hours. Book dedicated time with your best brain (rested, fed, comfortable), and remember that sleep or days away often bring the answer.",
+      "keyIdeaId": "staffeng-1e.06.k9",
+      "tags": ["problem-solving", "focus-time"]
+    },
+    {
+      "id": "staffeng-1e.06.c39",
+      "type": "basic",
+      "front": "You're stuck on a technical problem. How can looking from a different angle help?",
+      "back": "Ask how you'd solve it organizationally instead, or who you'd pay to solve it if you outsourced it, or how a colleague would approach it if it were reassigned. Also look for prior art, including in other fields such as aviation or medicine.",
+      "keyIdeaId": "staffeng-1e.06.k9",
+      "tags": ["problem-solving", "learning"]
+    },
+    {
+      "id": "staffeng-1e.06.c40",
+      "type": "basic",
+      "front": "A huge project has so many tasks that nothing is clearly first, and you keep avoiding it. How do you get moving?",
+      "back": "Solve one small piece to feel progress, or ask whether it needs solving well right now: a hacky or even terrible first version beats a blank page and can be iterated on.",
+      "keyIdeaId": "staffeng-1e.06.k9",
+      "tags": ["overwhelm", "problem-solving"]
+    },
+    {
+      "id": "staffeng-1e.06.c41",
+      "type": "compare",
+      "front": "Your sponsor has stopped checking in on your project. Fading support vs a project going well: how do you tell which it is?",
+      "back": "Both look the same: a new leader or shifted priorities can quietly sideline a project, but a project humming along also gets ignored while fires burn elsewhere. Don't guess; ask your manager or sponsor directly whether it's meant to continue.",
+      "keyIdeaId": "staffeng-1e.06.k10",
+      "tags": ["sponsors", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.06.c42",
+      "type": "basic",
+      "front": "You've been asked to run a project as its \"unofficial lead\". What's the problem, and what fixes it?",
+      "back": "If nobody knows you're the lead, you aren't, and the role sets you up to fail. Formalize it with a responsibility matrix or a role description, and ask for visibility such as an all-hands mention or a place on the org's goals.",
+      "keyIdeaId": "staffeng-1e.06.k10",
+      "tags": ["roles", "credibility"]
+    },
+    {
+      "id": "staffeng-1e.06.c43",
+      "type": "basic",
+      "front": "Your team feels nobody cares about the project anymore, and energy is low. What can you do?",
+      "back": "Refuel deliberately: new deadlines, a new charter, a fresh kickoff or off-site framed as a new phase, or a couple of enthusiastic new members. A reset motivates more than promising things will be different this time.",
+      "keyIdeaId": "staffeng-1e.06.k10",
+      "tags": ["motivation", "kickoff"]
+    },
+    {
+      "id": "staffeng-1e.06.c44",
+      "type": "basic",
+      "front": "An engineer says a feature is done, but it runs only in staging, has hardcoded credentials and a PR still in review. What's the underlying mistake?",
+      "back": "Treating the job as writing code. Deploying, monitoring, approvals, documentation and running it for real are part of the work. If users can't do what they came to do, the software may as well not exist.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["definition-of-done", "customers"]
+    },
+    {
+      "id": "staffeng-1e.06.c45",
+      "type": "basic",
+      "front": "What's a definition of done, and when should you agree on it?",
+      "back": "The criteria that must all be true before work can be called finished, from a general checklist (such as how a change was tested) to project-specific conditions. Agree on it before the work starts.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["definition-of-done", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c46",
+      "type": "basic",
+      "front": "What is user acceptance testing, and does it apply to internal tools?",
+      "back": "The intended users try the tasks they need and agree the feature works for them. Yes: internal software has users too, and until they're happy nobody gets to call it done.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["definition-of-done", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c47",
+      "type": "cloze",
+      "front": "Regularly using the thing you're building, so you share your customers' experience, is called {{c1::dogfooding}}.",
+      "back": "It isn't always possible, but when it is, it catches the gaps between \"the tasks are done\" and \"it works for users\".",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["customers", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c48",
+      "type": "compare",
+      "front": "Celebrating launches vs celebrating landings: which should a team celebrate, and what does that mean for a migration?",
+      "back": "Landings: celebrate when users are happily using the thing, not at internal milestones. For a migration, celebrate turning the old system off, not launching the new one.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["celebration", "migrations"]
+    },
+    {
+      "id": "staffeng-1e.06.c49",
+      "type": "basic",
+      "front": "A platform team spends months on a genuinely better tool, launches it, celebrates, and then nobody adopts it. What did they likely skip?",
+      "back": "Marketing. They gave it a cute name and perhaps a doc, then stopped, so the people who'd love it don't know it exists or can't tell what it does. Like a farmer who grows a crop and leaves it in the field.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["adoption", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c50",
+      "type": "basic",
+      "front": "What's a \"Beware of the Leopard\" project?",
+      "back": "One whose documentation technically exists, so a milestone got marked green, but is so hidden or badly named that nobody who doesn't already know about it will find it. (The name comes from a scene in The Hitchhiker's Guide to the Galaxy.)",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["adoption", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c51",
+      "type": "basic",
+      "front": "How do you get people to adopt an internal tool you've built?",
+      "back": "Keep telling them until they tell each other: emails, road shows, all-hands slots, testimonials, white-glove help for likely advocates, addressing known doubts. And make it discoverable: link it wherever users look, and set up shortlinks for likely names and misspellings.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["adoption", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c52",
+      "type": "basic",
+      "front": "A hacked-together MVP is in production and working, and product wants to move on. Why should the engineers push back?",
+      "back": "Temporary fixes rarely stay temporary: a hack tends to live as long as the system it is in, and cleaning it up later takes extraordinary effort. Shipping fast can be right, but the cost lands on your future selves unless the team returns to fix it.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["technical-debt", "quality"]
+    },
+    {
+      "id": "staffeng-1e.06.c53",
+      "type": "cloze",
+      "front": "Engineering culture follows the most senior engineers, so be the one who always asks, \"How will we {{c1::monitor}} this?\"",
+      "back": "Likewise always ask for tests and doc updates with the change, then scale those reminders with templates and style guides.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["quality", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.06.c54",
+      "type": "basic",
+      "front": "Your organization treats cleanup as optional. How can you get foundational work scheduled?",
+      "back": "Put it in the project's user stories and tie it to customers: flaky products disappoint, and it lays the ground for the next feature. Use bug reports and outage action items as evidence, or negotiate engineer-led time such as fix-it weeks or a rotation.",
+      "keyIdeaId": "staffeng-1e.06.k11",
+      "tags": ["technical-debt", "customers"]
+    },
+    {
+      "id": "staffeng-1e.06.c55",
+      "type": "basic",
+      "front": "Your team keeps polishing a product that already works well. When is it right to declare it \"done enough\"?",
+      "back": "When more investment isn't worth it compared with more important work elsewhere (a local maximum). First check you're not leaving unhappy users, stopping when only the code is done, or abandoning a half-migration.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["prioritization", "project-leadership"]
+    },
+    {
+      "id": "staffeng-1e.06.c56",
+      "type": "basic",
+      "front": "What is the sunk cost fallacy, and how does it trap project leads?",
+      "back": "Sticking with something because of what you've already invested, even when continuing is a bad idea. It keeps leads pushing a doomed project, postponing the inevitable and blocking more useful work.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["decision-making", "term"]
+    },
+    {
+      "id": "staffeng-1e.06.c57",
+      "type": "basic",
+      "front": "Months into building a new storage system that other teams are waiting for, your team realizes it won't work at scale. Is killing it a failure?",
+      "back": "No. You couldn't have learned it without exploring; pushing on regardless would be the failure. Stop early and write a retrospective: openly saying \"that didn't work, here's what we learned\" builds psychological safety.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["cancellation", "retrospectives"]
+    },
+    {
+      "id": "staffeng-1e.06.c58",
+      "type": "basic",
+      "front": "Leadership has just canceled your project, and you're angry about it. How should you tell your team?",
+      "back": "Work through your own feelings first with your manager or sounding board and try to understand the bigger picture. Then tell the team yourself, leading with why, give them time to react, and accept they may be angry at you. Never let them hear it from gossip, a mass email or the all-hands.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["cancellation", "communication"]
+    },
+    {
+      "id": "staffeng-1e.06.c59",
+      "type": "basic",
+      "front": "After a project is canceled, how do you protect the team members' careers?",
+      "back": "Cancellations can unfairly derail promotions. Showcase everyone's work, tell their new managers about their successes, offer peer reviews, and flag anyone close to promotion so they don't start from scratch.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["cancellation", "career"]
+    },
+    {
+      "id": "staffeng-1e.06.c60",
+      "type": "basic",
+      "front": "Your project hit its last milestone. What should you check before declaring victory, and what should you do after?",
+      "back": "Check the measurable goals show the results you wanted, users can really use it, and the foundations are solid. Then celebrate, give people visibility, and run a retrospective: successes teach as much as failures. Highlight the behaviors you want more of.",
+      "keyIdeaId": "staffeng-1e.06.k12",
+      "tags": ["celebration", "retrospectives"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.06.q1",
+      "type": "mcq",
+      "question": "A team you depend on says your request is lower on their list than another project. What should you do first?",
+      "options": [
+        "Escalate to your VP so they're told to prioritize your work",
+        "Find out whether their priority is right, and ask leadership to decide if it's unclear",
+        "Write the code yourself and merge it into their repository",
+        "Wait quietly and tell stakeholders the launch is at risk"
+      ],
+      "answer": "Find out whether their priority is right, and ask leadership to decide if it's unclear",
+      "explanation": "Misaligned priorities are a reasonable cause of a stuck dependency. If your work is lower priority, leave them alone; escalate only if it's genuinely more important, and then as a calm request for help."
+    },
+    {
+      "id": "staffeng-1e.06.q2",
+      "type": "short",
+      "question": "Several teams agree that some foundational work is needed, attend every meeting about it, but none will build it. Why is producing a better design not the answer, and what is?",
+      "answer": "The blocker is organizational, not technical: nobody owns the work. The lead should write down the situation and its conclusions clearly and spend their effort finding a sponsor and an owning team, or postpone if staffing never comes.",
+      "explanation": "Effort on adjacent technical work feels productive but can't get past a missing owner."
+    },
+    {
+      "id": "staffeng-1e.06.q3",
+      "type": "mcq",
+      "question": "A migration has stalled at the half-way point. Which approach does the chapter favor?",
+      "options": [
+        "Email every remaining team monthly until they comply",
+        "Have the migrating team automate and do as much of the work as possible, and make the new way the default",
+        "Turn the old system off immediately to force the issue",
+        "Leave both systems running indefinitely to avoid conflict"
+      ],
+      "answer": "Have the migrating team automate and do as much of the work as possible, and make the new way the default",
+      "explanation": "People do what's easy. Adding friction or turning off the old way is a last resort that needs strong organizational support and must never hurt customers, and a lingering half-migration costs everyone."
+    },
+    {
+      "id": "staffeng-1e.06.q4",
+      "type": "short",
+      "question": "You've been put in charge of a vague, company-wide modernization effort with many opinionated stakeholders and no progress after months. Give two things you'd do.",
+      "answer": "Any two, such as: make clear you'll hear everyone but you decide, backed by your sponsor; agree the problem before discussing implementation and write a strategy that makes trade-offs; pick any one real problem to start; or pick one stakeholder and deliver vertical slices.",
+      "explanation": "The group is stuck in analysis paralysis. Choosing a destination, even an imperfect one, beats staying frozen."
+    },
+    {
+      "id": "staffeng-1e.06.q5",
+      "type": "mcq",
+      "question": "When a decision you need stays unmade and you choose to guess, what should you also do?",
+      "options": [
+        "Keep the guess quiet so the decider doesn't feel pressured",
+        "Design for maximum flexibility to cover every outcome",
+        "Document the trade-offs, make sure the decider knows you're guessing, and mitigate the worst case",
+        "Wait until the decider responds before writing anything"
+      ],
+      "answer": "Document the trade-offs, make sure the decider knows you're guessing, and mitigate the worst case",
+      "explanation": "A deliberate guess can be fine, but only if it's visible and its risks are managed. Maximum flexibility is the alternative strategy, and it's expensive."
+    },
+    {
+      "id": "staffeng-1e.06.q6",
+      "type": "short",
+      "question": "An engineer reports that a new internal service is complete. What would make you doubt the project is really done?",
+      "answer": "Any of: it isn't running in production, monitored, approved and documented; users haven't accepted it or can't do their task with it; nobody knows it exists or can find it; or it's a hack that will need major cleanup later.",
+      "explanation": "Code complete is one milestone. Done means users can use it, know about it, and it stands on solid foundations."
+    },
+    {
+      "id": "staffeng-1e.06.q7",
+      "type": "mcq",
+      "question": "Your sponsor has gone quiet and your project was missing from a list of company priorities. What's the best next step?",
+      "options": [
+        "Keep working as before; silence probably means things are going well",
+        "Quietly reduce the team's effort in case it's canceled",
+        "Ask your manager or sponsor directly whether the project is meant to continue",
+        "Start a replacement project so the team has something to do"
+      ],
+      "answer": "Ask your manager or sponsor directly whether the project is meant to continue",
+      "explanation": "Silence could mean either fading support or a project going smoothly. Carrying on without knowing is stressful and may waste your time, so find out, even if you might not like the answer."
+    },
+    {
+      "id": "staffeng-1e.06.q8",
+      "type": "short",
+      "question": "Why can killing a project before it ships count as a success?",
+      "answer": "If exploring revealed the idea can't work, stopping early frees people for more useful work, while pushing on would only postpone the inevitable because of sunk costs. A shared retrospective turns it into learning and builds psychological safety.",
+      "explanation": "Recognizing when to stop is part of good judgment, not a failure of it."
+    }
+  ],
+  "applyPrompts": [
+    "Think of a project you're on or near that's stalled. Which kind of stop is it (blocked, lost or stopped too early), and which of the four moves have you not tried yet?",
+    "Pick a recent \"done\" project you worked on. Can its users actually use it, do they know it exists, and what hacks did it leave behind?",
+    "Write a short rollup for a messy situation in your organization: the facts, then the conclusions nobody has stated yet. Who would be surprised by it?"
+  ]
+}

@@ -1,0 +1,589 @@
+{
+  "chapterId": "20",
+  "weight": "core",
+  "preview": "Big classes rarely start big: they grow one convenient tweak at a time until nobody can see what a change will affect. This chapter is about stopping that growth and then shrinking the class safely. It gives a set of practical ways to see the responsibilities buried in an existing class, and then a strategy and step-by-step tactics for pulling them out, even when you can't get good tests in place.",
+  "summary": "Adding code to an existing class is the easiest way to add a feature, and repeated often enough it produces huge classes. They confuse, because with dozens of methods and fields you can't tell what a change will affect; they cause scheduling conflicts, because many responsibilities mean many reasons to change; and they're hard to test, because they hide so much that you can't sense effects. To stop making things worse, put new code in a Sprout Class, or at least a Sprout Method, which names one more thing the class does.\n\nThe remedy is refactoring toward the Single Responsibility Principle: each class has one purpose and one reason to change. The hard part is seeing responsibilities, the same design skill used for new code. Heuristics help: group methods by name and purpose; treat many private methods as a class trying to get out; extract methods around hard-coded decisions; draw a feature sketch of which methods use which fields and look for clusters joined by a pinch point; try to state the class's job in one sentence; scratch refactor when stuck; and notice the responsibility your current change exposes.\n\nSRP can be violated at the interface or the implementation level. The implementation level matters most: a class that delegates to small classes is a manageable facade. Fixing the interface means segregating client-specific interfaces and changing clients, which needs tests around them.\n\nAvoid refactoring binges, which tend to destabilize a system. Agree on the responsibilities as a team and extract classes as changes require. Without tests, extract cautiously: copy method bodies into prefixed new methods, move fields only after a text search for uses, since shadowing fools the compiler, and never move overriding methods. Don't chase the ideal design: the existing structure works, so just move it in a better direction.",
+  "preReadingQuestions": [
+    "What exactly goes wrong when a class gets too big, beyond it being hard to read?",
+    "What does \"one responsibility\" mean if every method could be called a responsibility?",
+    "How can you find the responsibilities hiding inside a class you didn't write?",
+    "Should you clean up all your big classes in one focused push?",
+    "How can you extract a class safely when you can't get tests around it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.20.k1",
+      "text": "Adding code to existing classes is the easy path, and it produces big classes that confuse readers, collect many reasons to change that collide in team work, and are hard to test."
+    },
+    {
+      "id": "welc-1e.20.k2",
+      "text": "Big classes hide too much: when you can't sense the effects of a change, people fall back on editing and hoping, which slows changes or raises the bug count."
+    },
+    {
+      "id": "welc-1e.20.k3",
+      "text": "To avoid making a big class worse, put new code in a Sprout Class; a Sprout Method grows the class but names one more of its responsibilities, which hints at how to split it later."
+    },
+    {
+      "id": "welc-1e.20.k4",
+      "text": "The Single Responsibility Principle says a class should have one purpose and one reason to change; a responsibility means the class's main purpose, not each method."
+    },
+    {
+      "id": "welc-1e.20.k5",
+      "text": "A clean from-scratch decomposition of a legacy class is hypothetical; in real code you identify responsibilities and move toward them incrementally."
+    },
+    {
+      "id": "welc-1e.20.k6",
+      "text": "Seeing responsibilities in existing code is the same design skill as designing new code, and you're discovering what's there, not inventing it."
+    },
+    {
+      "id": "welc-1e.20.k7",
+      "text": "Grouping methods by name and purpose reveals side responsibilities, and you can wait until you need to change one of those methods before extracting a class for them."
+    },
+    {
+      "id": "welc-1e.20.k8",
+      "text": "Many private methods suggest a class trying to get out: if you want to test a private method, it probably belongs as a public method on another class, which doesn't weaken encapsulation."
+    },
+    {
+      "id": "welc-1e.20.k9",
+      "text": "Method names hide work at several levels of abstraction, so extracting methods around hard-coded decisions, such as a particular API or database, makes grouping easier and can isolate a resource."
+    },
+    {
+      "id": "welc-1e.20.k10",
+      "text": "A feature sketch maps which methods use which fields and methods; clusters suggest candidate classes, and a few lines joining clusters (a pinch point) suggest where to cut."
+    },
+    {
+      "id": "welc-1e.20.k11",
+      "text": "SRP can be violated at the interface or the implementation level, and the implementation level matters most: a class that delegates to small classes is a manageable facade."
+    },
+    {
+      "id": "welc-1e.20.k12",
+      "text": "Fixing SRP at the interface level means giving each group of clients its own interface (the Interface Segregation Principle) and moving clients to new classes, which is harder and needs tests around those clients."
+    },
+    {
+      "id": "welc-1e.20.k13",
+      "text": "When responsibilities are hard to see, scratch refactoring helps explore, and the change you're making right now often marks a responsibility worth extracting."
+    },
+    {
+      "id": "welc-1e.20.k14",
+      "text": "Refactoring binges tend to destabilize systems; the better strategy is to agree on responsibilities as a team and break classes down as changes require, starting with extract-and-delegate at the implementation level."
+    },
+    {
+      "id": "welc-1e.20.k15",
+      "text": "Extracting a class without tests is possible if you copy method bodies into prefixed new methods, search the text for field uses instead of leaning on the compiler, and avoid moving methods that override others."
+    },
+    {
+      "id": "welc-1e.20.k16",
+      "text": "After extracting classes, resist chasing the ideal design: the existing structure works, so aim for a better direction rather than the full redesign."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Single Responsibility Principle",
+      "definition": "The principle that a class should have a single purpose in the system and only one reason to change."
+    },
+    {
+      "term": "Interface Segregation Principle",
+      "definition": "The principle that a large class should expose separate interfaces for the different groups of clients that use it, so each client depends only on what it needs."
+    },
+    {
+      "term": "Sprout Class",
+      "definition": "Writing new behavior in a new class and calling it from the existing code, instead of adding it to the existing class."
+    },
+    {
+      "term": "Sprout Method",
+      "definition": "Writing new behavior in a new method and calling it from the existing code, instead of adding lines inside an existing method."
+    },
+    {
+      "term": "Method grouping",
+      "definition": "Listing a class's methods with their access levels and grouping those that share a reason for being there, to reveal its responsibilities."
+    },
+    {
+      "term": "Feature sketch",
+      "definition": "A quick, disposable diagram of a class with a circle per field and method and lines showing which methods use which fields and other methods."
+    },
+    {
+      "term": "Pinch point",
+      "definition": "A narrow place in the structure where a few connections join larger clusters, making it a good spot to cut or to test through."
+    },
+    {
+      "term": "Scratch refactoring",
+      "definition": "Refactoring freely to understand code, with the intention of throwing the changes away afterward."
+    },
+    {
+      "term": "Shadowing",
+      "definition": "A subclass declaring a variable with the same name as one in its base class, hiding the base class's variable from code in the subclass."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.20.c1",
+      "type": "basic",
+      "front": "Why does the easy way of adding small features tend to create big classes?",
+      "back": "The new code usually needs data an existing class already has, so the quickest move is to add it there. Repeated across many tweaks, that grows long methods and huge classes.",
+      "keyIdeaId": "welc-1e.20.k1",
+      "tags": [
+        "code-quality",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c2",
+      "type": "basic",
+      "front": "How does a class with many responsibilities cause problems for a team, beyond being hard to read?",
+      "back": "Many responsibilities mean many reasons to change, so several people may need to edit it in the same iteration, and concurrent changes collide.",
+      "keyIdeaId": "welc-1e.20.k1",
+      "tags": [
+        "class-design",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c3",
+      "type": "basic",
+      "front": "Encapsulation is meant to help. How does it hurt in a very big class?",
+      "back": "The class hides so much that you can't sense the effects of a change, so people resort to editing and hoping. Changes then take longer or bring more bugs.",
+      "keyIdeaId": "welc-1e.20.k2",
+      "tags": [
+        "class-design",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c4",
+      "type": "compare",
+      "front": "Sprout Class vs Sprout Method: which when a change must go into a class that's already far too big?",
+      "back": "Sprout Class, when you can: new code in a new class barely grows the old one, which only delegates. Sprout Method still adds to the class but at least names another thing it does, and those names can hint at future splits.",
+      "keyIdeaId": "welc-1e.20.k3",
+      "tags": [
+        "class-design",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c5",
+      "type": "basic",
+      "front": "What is Sprout Class?",
+      "back": "Writing new behavior as a new class and calling it from the existing code, rather than adding it to the existing class.",
+      "keyIdeaId": "welc-1e.20.k3",
+      "tags": [
+        "legacy-code",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c6",
+      "type": "basic",
+      "front": "What is Sprout Method?",
+      "back": "Writing new behavior as a new method and calling it from existing code, rather than inserting lines into an existing method.",
+      "keyIdeaId": "welc-1e.20.k3",
+      "tags": [
+        "legacy-code",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c7",
+      "type": "basic",
+      "front": "What is the Single Responsibility Principle?",
+      "back": "A class should have a single purpose in the system and only one reason to change.",
+      "keyIdeaId": "welc-1e.20.k4",
+      "tags": [
+        "single-responsibility",
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c8",
+      "type": "basic",
+      "front": "Does the Single Responsibility Principle mean each class should have just one method?",
+      "back": "No. Methods can be seen as small responsibilities, but SRP is about the class's main purpose. A class can have many methods that all serve one purpose.",
+      "keyIdeaId": "welc-1e.20.k4",
+      "tags": [
+        "single-responsibility",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c9",
+      "type": "basic",
+      "front": "You've sketched an elegant multi-class redesign of a big legacy class. Why isn't that the plan?",
+      "back": "Unless you're rewriting that part of the system, the design is hypothetical. The useful work is identifying the responsibilities and moving incrementally toward more focused classes.",
+      "keyIdeaId": "welc-1e.20.k5",
+      "tags": [
+        "refactoring",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c10",
+      "type": "basic",
+      "front": "Why is finding responsibilities in legacy code good design practice rather than a distraction from design?",
+      "back": "It's the same skill as designing new code, and the context is real: you can see the code that a change would affect, which makes trade-offs easier to judge. You're discovering responsibilities that already exist, not inventing them.",
+      "keyIdeaId": "welc-1e.20.k6",
+      "tags": [
+        "design",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c11",
+      "type": "basic",
+      "front": "What is method grouping?",
+      "back": "Writing down all of a class's methods with their access levels and grouping those that share a reason for being there, to reveal the class's responsibilities.",
+      "keyIdeaId": "welc-1e.20.k7",
+      "tags": [
+        "single-responsibility",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c12",
+      "type": "basic",
+      "front": "Method grouping shows a cluster of methods off to the side of a class's main job. Should you extract them now?",
+      "back": "Not necessarily. You don't have to categorize everything; the cluster gives the code a direction. Wait until you need to change one of those methods, then decide whether to extract a class.",
+      "keyIdeaId": "welc-1e.20.k7",
+      "tags": [
+        "single-responsibility",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c13",
+      "type": "basic",
+      "front": "A colleague asks how to test a private method. What does the urge usually signal?",
+      "back": "That the method shouldn't be private, and if making it public feels wrong, it likely belongs to a separate responsibility: a public method on another class that the original uses privately.",
+      "keyIdeaId": "welc-1e.20.k8",
+      "tags": [
+        "single-responsibility",
+        "testability"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c14",
+      "type": "code",
+      "front": "Only `process` is public. What do the private methods suggest, and does acting on it weaken encapsulation?\n```java\nclass OrderImporter {\n  public void process(String file) { ... }\n  private boolean hasNextRecord() { ... }\n  private String[] nextRecord() { ... }\n  private void skipHeader() { ... }\n  private Order toOrder(String[] fields) { ... }\n}\n```",
+      "back": "The record-reading methods look like a separate class, say `RecordReader`, with those as public methods. `OrderImporter` would hold it privately, so its own clients see no more than before, and the reader becomes testable directly.",
+      "keyIdeaId": "welc-1e.20.k8",
+      "tags": [
+        "single-responsibility",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c15",
+      "type": "cloze",
+      "front": "A class with many private and protected methods often has {{c1::another class inside it}} trying to get out.",
+      "back": "Hidden methods frequently serve a responsibility apart from the class's main one.",
+      "keyIdeaId": "welc-1e.20.k8",
+      "tags": [
+        "single-responsibility",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c16",
+      "type": "code",
+      "front": "This method's name says little about what it does. What should you do before deciding which classes to extract?\n```java\nvoid refreshDashboard() {\n  ResultSet rs = conn.createStatement()\n      .executeQuery(\"select ... from sales\");\n  // 30 lines building rows from rs\n  // 20 lines formatting text\n  // 15 lines pushing to three widgets\n}\n```",
+      "back": "Extract methods named for what they mean at a high level, such as `fetchSalesTotals`, especially around hard-coded choices like this database query. More, better-named methods make grouping easier, and the database may end up hidden behind a few methods you can extract as a class.",
+      "keyIdeaId": "welc-1e.20.k9",
+      "tags": [
+        "refactoring",
+        "single-responsibility"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c17",
+      "type": "basic",
+      "front": "When hunting for responsibilities, why look for decisions already baked into the code?",
+      "back": "Hard-coded choices, such as always using one API or one database, are places that could change. Extracting methods around them names the intent, and once a resource sits behind a few methods, extracting a class for them breaks a dependency on low-level details.",
+      "keyIdeaId": "welc-1e.20.k9",
+      "tags": [
+        "design",
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c18",
+      "type": "basic",
+      "front": "What is a feature sketch?",
+      "back": "A quick diagram of a class: a circle for each field and method, with lines from each method to the fields and methods it uses. It shows clusters inside the class. It's drawn in minutes and thrown away.",
+      "keyIdeaId": "welc-1e.20.k10",
+      "tags": [
+        "feature-sketches",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c19",
+      "type": "code",
+      "front": "Sketch which methods use which fields. What split does it suggest?\n```java\nclass Membership {\n  private LocalDate start;\n  private int months;\n  private List<Visit> visits = new ArrayList<>();\n\n  void renew(int m) { months += m; }\n  LocalDate expiry() { return start.plusMonths(months); }\n  void logVisit(Visit v) { visits.add(v); }\n  int visitsThisMonth() { /* filters visits */ }\n  boolean canEnter(LocalDate d) { return !d.isAfter(expiry()); }\n}\n```",
+      "back": "Two clusters: `start`, `months`, `renew`, `expiry` and `canEnter` are about the membership term; `visits`, `logVisit` and `visitsThisMonth` are about attendance. Nothing links them, so an attendance class could be extracted cleanly.",
+      "keyIdeaId": "welc-1e.20.k10",
+      "tags": [
+        "feature-sketches",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c20",
+      "type": "basic",
+      "front": "What is a pinch point in a feature sketch?",
+      "back": "A spot where only a few lines connect larger clusters of methods and fields. It suggests where the class could be cut with little disruption.",
+      "keyIdeaId": "welc-1e.20.k10",
+      "tags": [
+        "feature-sketches",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c21",
+      "type": "compare",
+      "front": "Feature sketch vs effect sketch: which for which job?",
+      "back": "A feature sketch maps a class's internal structure, with arrows to what each method uses, so it's for finding classes to extract. An effect sketch points arrows toward what's affected, so it's for reasoning forward from a change.",
+      "keyIdeaId": "welc-1e.20.k10",
+      "tags": [
+        "feature-sketches"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c22",
+      "type": "basic",
+      "front": "When circling groups in a feature sketch, what do the lines you cross tell you?",
+      "back": "They suggest the interface of the new class: the calls and data that would have to pass between it and the rest. Naming each circled group as a class is also good naming practice.",
+      "keyIdeaId": "welc-1e.20.k10",
+      "tags": [
+        "feature-sketches",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c23",
+      "type": "basic",
+      "front": "How can a single sentence help you find a class's key responsibility?",
+      "back": "Try to describe what the class does in one sentence, adding clauses for what clients expect. If one clause stands out as most important, that's probably the main responsibility; the others are candidates to move out.",
+      "keyIdeaId": "welc-1e.20.k11",
+      "tags": [
+        "single-responsibility"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c24",
+      "type": "compare",
+      "front": "SRP violated at the interface level vs the implementation level: which matters most, and why?",
+      "back": "The implementation level. A class with a sprawling interface that delegates to small classes is just a facade and is manageable. A class that actually does all that work itself is the monolith that hurts.",
+      "keyIdeaId": "welc-1e.20.k11",
+      "tags": [
+        "single-responsibility",
+        "class-design"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c25",
+      "type": "basic",
+      "front": "What is the Interface Segregation Principle?",
+      "back": "When different groups of clients use different parts of a large class, give each group its own interface that the class implements, so each client depends only on what it uses.",
+      "keyIdeaId": "welc-1e.20.k12",
+      "tags": [
+        "interface-segregation",
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c26",
+      "type": "basic",
+      "front": "Besides hiding methods, what does giving a big class client-specific interfaces buy you?",
+      "back": "It reduces dependency: clients see only their interface, so they no longer need to recompile whenever the big class changes. It also opens a path to moving that code into a new class that wraps the original.",
+      "keyIdeaId": "welc-1e.20.k12",
+      "tags": [
+        "interface-segregation",
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c27",
+      "type": "basic",
+      "front": "Why is fixing SRP at the interface level harder than at the implementation level?",
+      "back": "Clients must change to use the new classes, which needs tests around those clients, and the original class often has to expose more methods so the new class can do its work.",
+      "keyIdeaId": "welc-1e.20.k12",
+      "tags": [
+        "interface-segregation",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c28",
+      "type": "basic",
+      "front": "What is scratch refactoring, and what's the caveat when using it to find responsibilities?",
+      "back": "Refactoring freely to understand code, then throwing the changes away. What you see while scratching isn't necessarily what you'll end up with when you refactor for real.",
+      "keyIdeaId": "welc-1e.20.k13",
+      "tags": [
+        "refactoring",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c29",
+      "type": "basic",
+      "front": "You're overwhelmed by how many responsibilities a class seems to have. What should guide which one you separate?",
+      "back": "The change you're making now. If you're adding a different way of doing something, that variation is a responsibility worth extracting so it can be substituted.",
+      "keyIdeaId": "welc-1e.20.k13",
+      "tags": [
+        "single-responsibility",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c30",
+      "type": "basic",
+      "front": "Your team proposes a two-week sprint to break up every big class. What's the risk, and what's the alternative?",
+      "back": "Large refactoring pushes tend to destabilize the system for a while, even with care and tests. Instead, identify the responsibilities, make sure the team understands them, and break classes down as changes require, spreading the risk out.",
+      "keyIdeaId": "welc-1e.20.k14",
+      "tags": [
+        "refactoring",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c31",
+      "type": "cloze",
+      "front": "In most legacy systems, the first realistic step toward SRP is at the {{c1::implementation level}}: extract classes and have the big class delegate to them.",
+      "back": "Clients don't change, and it makes fixing the interface level easier later.",
+      "keyIdeaId": "welc-1e.20.k14",
+      "tags": [
+        "single-responsibility",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c32",
+      "type": "basic",
+      "front": "You want to move two private methods into a new class, but you can't test them directly. How can you get coverage first?",
+      "back": "Test them through the class's public methods, for example by feeding inputs that exercise them, then move them safely.",
+      "keyIdeaId": "welc-1e.20.k14",
+      "tags": [
+        "testing",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c33",
+      "type": "basic",
+      "front": "Extracting a class without tests, why copy each method's body into a new prefixed method instead of moving the original?",
+      "back": "Moving an original method can change behavior if it overrides a base-class method: callers would silently get the base version. Extracting a new method with a unique prefix avoids that and guarantees no name clashes before the move.",
+      "keyIdeaId": "welc-1e.20.k15",
+      "tags": [
+        "refactoring",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c34",
+      "type": "basic",
+      "front": "What is shadowing?",
+      "back": "A subclass declaring a variable with the same name as one in its base class, which hides the base class's variable within the subclass.",
+      "keyIdeaId": "welc-1e.20.k15",
+      "tags": [
+        "refactoring",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c35",
+      "type": "basic",
+      "front": "When moving fields to an extracted class without tests, why search the text for their uses instead of commenting out the declaration and letting the compiler find them?",
+      "back": "If a field shadows one in a base class, commenting it out just makes the hidden field visible, so the compiler reports nothing and remaining uses silently change meaning. Search the class and its subclasses, ideally with a partner.",
+      "keyIdeaId": "welc-1e.20.k15",
+      "tags": [
+        "refactoring",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.20.c36",
+      "type": "basic",
+      "front": "After extracting classes, why not keep going until the class matches your ideal design?",
+      "back": "The current structure works and supports the features; it just isn't tuned for change. Overambition is the main danger, so use the ideal view to see what's possible and then move in a better direction.",
+      "keyIdeaId": "welc-1e.20.k16",
+      "tags": [
+        "refactoring",
+        "legacy-code"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.20.q1",
+      "type": "mcq",
+      "question": "You must add a feature to a 4,000-line class with no tests. Which approach best avoids making the class worse?",
+      "options": [
+        "Add a new method to the class",
+        "Write the feature as a new class that the big class calls",
+        "Refactor the whole class first",
+        "Copy the class and change the copy"
+      ],
+      "answer": "Write the feature as a new class that the big class calls",
+      "explanation": "Sprout Class keeps the new code out of the big class, which only delegates. Sprout Method also helps a little, but it still adds to the class."
+    },
+    {
+      "id": "welc-1e.20.q2",
+      "type": "mcq",
+      "question": "A class has 40 public methods but delegates nearly all the work to five small classes. Which statement fits?",
+      "options": [
+        "It violates SRP only at the interface level, which is the less pressing problem",
+        "It's a monolith and must be split immediately",
+        "It satisfies SRP completely",
+        "It violates SRP only at the implementation level"
+      ],
+      "answer": "It violates SRP only at the interface level, which is the less pressing problem",
+      "explanation": "It's acting as a facade. The implementation-level violation, a class that really does everything itself, is what matters most."
+    },
+    {
+      "id": "welc-1e.20.q3",
+      "type": "short",
+      "question": "Your feature sketch shows two dense clusters linked by a single method call. What does that tell you, and how might you handle the link?",
+      "answer": "There's a pinch point, so the class can likely split into two classes along that line. The link can stay a call between them, or the caller can compute the value and pass it in, which removes the dependency.",
+      "explanation": "Feature sketches show dependency structure as well as responsibility, and both matter when choosing what to extract."
+    },
+    {
+      "id": "welc-1e.20.q4",
+      "type": "short",
+      "question": "Why does wanting to test a private method suggest a design change rather than a test trick?",
+      "answer": "If it's worth testing on its own, it probably belongs to a separate responsibility. Make it public on a new class that the original uses privately; the original loses no encapsulation.",
+      "explanation": "Working around access rules treats the symptom; extracting the class addresses why the method feels testable on its own."
+    },
+    {
+      "id": "welc-1e.20.q5",
+      "type": "mcq",
+      "question": "Extracting a class without tests, which step is most likely to introduce a silent bug?",
+      "options": [
+        "Moving a method that overrides a base-class method",
+        "Extracting a method body into a new prefixed method",
+        "Grouping fields to move in one part of the class",
+        "Renaming moved methods while leaning on the compiler"
+      ],
+      "answer": "Moving a method that overrides a base-class method",
+      "explanation": "Callers of the original class would quietly get the base-class version. That's why the safe procedure extracts bodies into new methods instead of moving originals."
+    },
+    {
+      "id": "welc-1e.20.q6",
+      "type": "short",
+      "question": "A manager asks whether to schedule a dedicated month to clean up all big classes. What do you recommend?",
+      "answer": "Usually not: big refactoring pushes tend to destabilize the system. Identify the responsibilities, share them with the team, and break classes down as changes touch them. A focused push can work early in a release cycle if you accept the risk and have the time.",
+      "explanation": "Spreading the work out spreads the risk and lets other work continue."
+    },
+    {
+      "id": "welc-1e.20.q7",
+      "type": "short",
+      "question": "How does the Interface Segregation Principle help you shrink a big class over time?",
+      "answer": "Give each group of clients an interface the big class implements, then move that group's behavior into a new class that wraps the original and switch the clients to it. The big class's interface gets smaller with each step.",
+      "explanation": "It's harder than it sounds: clients change and need tests, and the original may need to expose more methods to the new class."
+    }
+  ],
+  "applyPrompts": [
+    "Pick the biggest class in a system you work on and try to state its responsibility in one sentence. How many \"and\"s did you need, and which clause seems most central?",
+    "List the methods of a large class you know, with their access levels, and group them by purpose. Which group sits off to the side, and what change would justify extracting it?",
+    "Draw a feature sketch for a medium-sized class in your codebase. Do you see clusters joined by only a few lines? What would you name each cluster as a class?"
+  ]
+}

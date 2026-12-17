@@ -1,0 +1,334 @@
+{
+  "chapterId": "08",
+  "weight": "core",
+  "preview": "Working around untested code gets a feature in, but it leaves the old code as bad as it was. This chapter assumes you can get the code under test and shows two ways to add features that move the design forward: building new behavior test by test, and introducing a variation through inheritance before refactoring to something better. It also looks at the traps inheritance sets when it's used carelessly.",
+  "summary": "Sprouting and wrapping add code without improving what's there, can quietly duplicate logic hidden in untested code, and feed a team's fear of its own codebase. When you can get code under test, it's better to face it.\n\nThe strongest technique is test-driven development: write a failing test, get it to compile, make it pass, remove duplication, repeat. Writing the test first settles what the code should do; a stub returning a wrong value keeps the test failing until real code exists. Steps are usually small, and tempting generalizations wait until the current step is done. Copying a method and changing it is a fast way to add a variation, acceptable only because the remove-duplication step, protected by tests, folds the copies together. TDD keeps writing code and refactoring separate, and for legacy code you first get the class under test and avoid changing existing code while making the test pass.\n\nIn object-oriented code, programming by difference adds a feature by subclassing and overriding one method. It gets a test passing quickly, and the test then lets you move to a better design, which you'll need once a second feature must combine with the first. A variation can move from a subclass to a configuration flag to a class with real behavior, and renaming that class can reveal its true role.\n\nThe catch is the Liskov Substitution Principle: subclasses must work wherever their superclass does, and overriding concrete methods is the usual way to break that, confusing readers and causing silent errors. A normalized hierarchy, where no concrete method is overridden, keeps each behavior in one place.",
+  "preReadingQuestions": [
+    "Why might sprouting and wrapping make a codebase worse over time even though each change is tested?",
+    "Why make a new test fail before writing the code that passes it?",
+    "When is it acceptable to copy and paste a block of code?",
+    "How can inheritance be a good first step for a feature even though it's easily overused?",
+    "What makes a subclass unsafe to use in place of its parent?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.08.k1",
+      "text": "Sprouting and wrapping leave the existing code no better, risk duplicating logic hidden in untested code, and feed fear and resignation, so it's better to get code under test when you can."
+    },
+    {
+      "id": "welc-1e.08.k2",
+      "text": "Test-driven development adds features in a loop of writing a failing test, getting it to compile, making it pass and removing duplication, and writing the test first pins down what the code should do."
+    },
+    {
+      "id": "welc-1e.08.k3",
+      "text": "A new test should fail first, for example against a stub that returns an obviously wrong value, so you know it can detect the missing behavior."
+    },
+    {
+      "id": "welc-1e.08.k4",
+      "text": "TDD steps are normally small; a large jump to working code is reasonable only when you're sure of the algorithm."
+    },
+    {
+      "id": "welc-1e.08.k5",
+      "text": "While getting a test to compile or pass, put off tempting generalizations and finish the current step; you can generalize later once tests protect you."
+    },
+    {
+      "id": "welc-1e.08.k6",
+      "text": "Copying code into a new method and modifying it is a fast way to add a feature beside messy code, but only if you remove the duplication afterward, which tests make safe."
+    },
+    {
+      "id": "welc-1e.08.k7",
+      "text": "TDD separates writing new code from refactoring, and for legacy code it adds a first step, getting the class under test, and asks you to avoid changing existing code while making the test pass."
+    },
+    {
+      "id": "welc-1e.08.k8",
+      "text": "Programming by difference adds a feature by subclassing and overriding, getting a passing test fast, and then uses that test to move to a better structure."
+    },
+    {
+      "id": "welc-1e.08.k9",
+      "text": "Putting each feature in its own subclass breaks down as soon as you need two features together, so refactor before adding the second variation."
+    },
+    {
+      "id": "welc-1e.08.k10",
+      "text": "A variation can move from a subclass to a configuration flag and then into a class with real behavior, and renaming that class changes how people understand the design."
+    },
+    {
+      "id": "welc-1e.08.k11",
+      "text": "The Liskov Substitution Principle says subclass objects must work wherever the superclass is expected; overriding concrete methods is the usual way to break it, causing silent errors."
+    },
+    {
+      "id": "welc-1e.08.k12",
+      "text": "In a normalized hierarchy no class overrides a concrete method it inherits, so you can find how any behavior works by looking in one place."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Test-driven development (TDD)",
+      "definition": "Developing code by repeatedly writing a failing test, getting it to compile, making it pass, and removing duplication."
+    },
+    {
+      "term": "Programming by difference",
+      "definition": "Adding a variation of existing behavior by subclassing a class and overriding just the part that differs."
+    },
+    {
+      "term": "Liskov Substitution Principle (LSP)",
+      "definition": "Objects of a subclass should be usable anywhere objects of their superclass are, without clients needing to know the difference."
+    },
+    {
+      "term": "Normalized hierarchy",
+      "definition": "A class hierarchy in which no class overrides a concrete method it inherits, so each method has only one implementation."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.08.c1",
+      "type": "basic",
+      "front": "Sprouting and wrapping let you add code without tests on the old code. What hazards come with relying on them?",
+      "back": "The existing code doesn't get any better, new code may duplicate logic buried in untested code without you noticing, and the team slides into fear and resignation about that code.",
+      "keyIdeaId": "welc-1e.08.k1",
+      "tags": ["legacy-code", "sprouting"]
+    },
+    {
+      "id": "welc-1e.08.c2",
+      "type": "cloze",
+      "front": "When you can't get code under test, sprouts and wraps help, but in general it's better to {{c1::confront the code and get it under test}} than to work around it.",
+      "back": "Once tests are in place, you can add features in ways that also improve the code.",
+      "keyIdeaId": "welc-1e.08.k1",
+      "tags": ["legacy-code", "testing"]
+    },
+    {
+      "id": "welc-1e.08.c3",
+      "type": "basic",
+      "front": "What is test-driven development?",
+      "back": "Building code in a repeated cycle: write a failing test, get it to compile, make it pass, remove duplication. Writing the test first makes you settle what the code should do before you write it.",
+      "keyIdeaId": "welc-1e.08.k2",
+      "tags": ["tdd", "term"]
+    },
+    {
+      "id": "welc-1e.08.c4",
+      "type": "basic",
+      "front": "What do you gain by writing the test for a method before the method exists?",
+      "back": "If you can write the test, you've made your understanding of what the method should do concrete, and you have a check ready the moment the code exists.",
+      "keyIdeaId": "welc-1e.08.k2",
+      "tags": ["tdd"]
+    },
+    {
+      "id": "welc-1e.08.c5",
+      "type": "code",
+      "front": "Why return an obviously wrong value from this new method before implementing it?\n```java\ndouble averageLatency() {\n  return Double.NaN;\n}\n```",
+      "back": "It makes the code compile while keeping the test failing, so you see that the test actually detects the missing behavior before you write the real implementation.",
+      "keyIdeaId": "welc-1e.08.k3",
+      "tags": ["tdd"]
+    },
+    {
+      "id": "welc-1e.08.c6",
+      "type": "basic",
+      "front": "In TDD, how big should the step from a failing test to passing code be?",
+      "back": "Usually small. Writing a whole algorithm in one go is acceptable only when you're confident you know exactly what it should be.",
+      "keyIdeaId": "welc-1e.08.k4",
+      "tags": ["tdd"]
+    },
+    {
+      "id": "welc-1e.08.c7",
+      "type": "basic",
+      "front": "While making a new test compile, you notice the code could be generalized into a configurable method. What should you do?",
+      "back": "Note it and finish the current step. Generalizing now drags in design questions, such as what callers should be allowed to pass; once tests pass you can decide whether it's still worth it.",
+      "keyIdeaId": "welc-1e.08.k5",
+      "tags": ["tdd", "refactoring"]
+    },
+    {
+      "id": "welc-1e.08.c8",
+      "type": "code",
+      "front": "You copied `p95Latency` into a new `p99Latency` and changed one number, and both tests pass. What's the next step?\n```java\ndouble p95Latency() {\n  List<Double> s = sorted(samples);\n  return s.get((int) (s.size() * 0.95));\n}\ndouble p99Latency() {\n  List<Double> s = sorted(samples);\n  return s.get((int) (s.size() * 0.99));\n}\n```",
+      "back": "Remove the duplication: extract a private `percentile(double p)` and have both methods call it. The tests confirm nothing changed. Copying was a fine way to get there, but leaving the copy creates a maintenance burden.",
+      "keyIdeaId": "welc-1e.08.k6",
+      "tags": ["tdd", "refactoring"]
+    },
+    {
+      "id": "welc-1e.08.c9",
+      "type": "basic",
+      "front": "Why is copying and modifying a block of code a useful move in legacy code, and what makes it safe?",
+      "back": "Putting the modified copy in a new place lets you see your change side by side with the old code, and you can always discard it and try again. It's safe only if you then remove the duplication, which tests make easy.",
+      "keyIdeaId": "welc-1e.08.k6",
+      "tags": ["refactoring", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.08.c10",
+      "type": "cloze",
+      "front": "One of TDD's most valuable properties is that at any moment you're either writing new code or {{c1::refactoring}}, never both at once.",
+      "back": "In legacy code that separation lets you write new code first and then fold it in by removing duplication with the old code.",
+      "keyIdeaId": "welc-1e.08.k7",
+      "tags": ["tdd", "refactoring"]
+    },
+    {
+      "id": "welc-1e.08.c11",
+      "type": "basic",
+      "front": "How does the TDD cycle change for legacy code?",
+      "back": "Add a step zero: get the class you want to change under test. And while making the new test pass, try not to change existing code; clean up through the remove-duplication step instead.",
+      "keyIdeaId": "welc-1e.08.k7",
+      "tags": ["tdd", "legacy-code"]
+    },
+    {
+      "id": "welc-1e.08.c12",
+      "type": "basic",
+      "front": "What is programming by difference?",
+      "back": "Adding a variation of a class's behavior by subclassing it and overriding only the method that differs, often as a quick first step under test before settling on a better design.",
+      "keyIdeaId": "welc-1e.08.k8",
+      "tags": ["inheritance", "term"]
+    },
+    {
+      "id": "welc-1e.08.c13",
+      "type": "code",
+      "front": "A test needs exports to use semicolons for one customer. How does programming by difference get it passing quickly, and what comes next?\n```java\nclass CsvExporter {\n  protected String separator() { return \",\"; }\n  String export(List<Row> rows) { ... }\n}\n```",
+      "back": "Subclass it as `SemicolonCsvExporter` overriding `separator()`, and use that in the test. Once it passes, the test protects the behavior while you move to a better structure, such as passing the separator in as configuration.",
+      "keyIdeaId": "welc-1e.08.k8",
+      "tags": ["inheritance", "refactoring"]
+    },
+    {
+      "id": "welc-1e.08.c14",
+      "type": "basic",
+      "front": "Why is inheritance an acceptable first step for a new feature even though it's easily overused?",
+      "back": "You don't have to keep it. The subclass gets the test passing fast, and the test then lets you move safely to another structure if the inheritance becomes a problem.",
+      "keyIdeaId": "welc-1e.08.k8",
+      "tags": ["inheritance", "testing"]
+    },
+    {
+      "id": "welc-1e.08.c15",
+      "type": "basic",
+      "front": "You've added one feature as a subclass and now need a second feature the same way. What problem is coming?",
+      "back": "Someone will need both features at once, and separate subclasses can only give you one at a time. Stop and refactor, for example to configuration, before adding the second, using the first feature's test to preserve behavior.",
+      "keyIdeaId": "welc-1e.08.k9",
+      "tags": ["inheritance", "design"]
+    },
+    {
+      "id": "welc-1e.08.c16",
+      "type": "basic",
+      "front": "A class's variations moved from subclasses into configuration flags, and its methods are filling with conditionals on them. What's a next step?",
+      "back": "Replace the flag collection with a class, then move the decisions that depend on it into that class, so it supplies real behavior rather than just storing settings.",
+      "keyIdeaId": "welc-1e.08.k10",
+      "tags": ["design", "refactoring"]
+    },
+    {
+      "id": "welc-1e.08.c17",
+      "type": "basic",
+      "front": "Why can renaming a class be one of the most powerful refactorings?",
+      "back": "A name shapes how people think about code. When a class has grown from passive settings into something that actively shapes behavior, a better name reveals its real responsibility and suggests possibilities people missed.",
+      "keyIdeaId": "welc-1e.08.k10",
+      "tags": ["refactoring", "design"]
+    },
+    {
+      "id": "welc-1e.08.c18",
+      "type": "basic",
+      "front": "What is the Liskov Substitution Principle?",
+      "back": "Objects of a subclass should work anywhere an object of the superclass is expected, without clients needing to know which they have. If they don't, you get silent errors.",
+      "keyIdeaId": "welc-1e.08.k11",
+      "tags": ["inheritance", "term"]
+    },
+    {
+      "id": "welc-1e.08.c19",
+      "type": "code",
+      "front": "`Account.withdraw` reduces the balance. `HeldAccount extends Account` overrides it to do nothing while a hold is active. What goes wrong here?\n```java\nvoid payRent(Account a) {\n  long before = a.balance();\n  a.withdraw(rent);\n  ledger.record(before - a.balance());\n}\n```",
+      "back": "Passed a `HeldAccount`, the ledger records a payment of zero and nothing signals a problem. Code written against `Account` silently gets different behavior from the subclass, a Liskov Substitution Principle violation.",
+      "keyIdeaId": "welc-1e.08.k11",
+      "tags": ["inheritance", "design"]
+    },
+    {
+      "id": "welc-1e.08.c20",
+      "type": "basic",
+      "front": "What two rules of thumb help you avoid Liskov Substitution Principle violations?",
+      "back": "Avoid overriding concrete methods where possible. If you must, see whether the override can call the method it overrides, so it extends rather than replaces the behavior.",
+      "keyIdeaId": "welc-1e.08.k11",
+      "tags": ["inheritance", "design"]
+    },
+    {
+      "id": "welc-1e.08.c21",
+      "type": "basic",
+      "front": "Why does overriding concrete methods make code confusing, even when nothing is broken?",
+      "back": "A reader who sees a reference to the base class looks at its method and assumes that code runs, not knowing the object is a subclass doing something else.",
+      "keyIdeaId": "welc-1e.08.k11",
+      "tags": ["inheritance", "code-quality"]
+    },
+    {
+      "id": "welc-1e.08.c22",
+      "type": "basic",
+      "front": "What is a normalized hierarchy?",
+      "back": "A class hierarchy where no class overrides a concrete method it inherited, so every method has a single implementation. To learn how a class does something, you look at it: the method is there, or it's abstract and implemented in a subclass.",
+      "keyIdeaId": "welc-1e.08.k12",
+      "tags": ["inheritance", "term"]
+    },
+    {
+      "id": "welc-1e.08.c23",
+      "type": "basic",
+      "front": "How do you turn a subclass that overrides a concrete method into a normalized hierarchy?",
+      "back": "Make the base class abstract with an abstract version of that method, and give each subclass, including one for the original behavior, its own concrete implementation.",
+      "keyIdeaId": "welc-1e.08.k12",
+      "tags": ["inheritance", "refactoring"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.08.q1",
+      "type": "mcq",
+      "question": "Which is the correct order of the TDD cycle?",
+      "options": [
+        "Write a failing test, make it compile, make it pass, remove duplication",
+        "Write the code, write a test, make it pass, refactor",
+        "Write a failing test, make it pass, make it compile, remove duplication",
+        "Design the method, write the code, write tests, remove duplication"
+      ],
+      "answer": "Write a failing test, make it compile, make it pass, remove duplication",
+      "explanation": "The test comes first and must fail; compiling with a stub keeps it failing; then you make it pass, then clean up while the test protects you."
+    },
+    {
+      "id": "welc-1e.08.q2",
+      "type": "short",
+      "question": "In TDD you copied a method to build a variation. Why is the remove-duplication step not optional?",
+      "answer": "Copying is a fast, brutal way to add a feature, but leaving duplicates creates a maintenance burden. Tests are what make it safe to fold the copies together afterward.",
+      "explanation": "Without that step, quick feature work just piles up trouble."
+    },
+    {
+      "id": "welc-1e.08.q3",
+      "type": "mcq",
+      "question": "For legacy code, what does the book add to the basic TDD cycle?",
+      "options": [
+        "Get the class under test first, and avoid changing existing code while making the test pass",
+        "Write integration tests before unit tests",
+        "Skip the remove-duplication step",
+        "Refactor the old code before writing any test"
+      ],
+      "answer": "Get the class under test first, and avoid changing existing code while making the test pass",
+      "explanation": "Step zero gives you tests around what you're changing; leaving existing code alone keeps new code and refactoring separate."
+    },
+    {
+      "id": "welc-1e.08.q4",
+      "type": "short",
+      "question": "You added a feature by subclassing and overriding one method. When should you move away from that design?",
+      "answer": "When you need another variation, especially one that must combine with the first, or when the override confuses clients or breaks substitutability. The test from the first feature lets you refactor safely.",
+      "explanation": "Inheritance is a quick way in, not a commitment."
+    },
+    {
+      "id": "welc-1e.08.q5",
+      "type": "mcq",
+      "question": "A subclass overrides a concrete `save()` to skip writing to disk. Which risk does this create?",
+      "options": [
+        "Code holding a base-class reference silently gets different behavior",
+        "The base class no longer compiles",
+        "The subclass can't be instantiated in a test",
+        "Tests of the base class start failing"
+      ],
+      "answer": "Code holding a base-class reference silently gets different behavior",
+      "explanation": "Overriding concrete methods is the typical route to a Liskov Substitution Principle violation: clients expect the base behavior and don't know a subclass is in play."
+    },
+    {
+      "id": "welc-1e.08.q6",
+      "type": "short",
+      "question": "Why does a normalized hierarchy make code easier to understand?",
+      "answer": "Each method has only one implementation, so to find out how a class does something you look in one place, without worrying that a subclass has replaced inherited behavior.",
+      "explanation": "An occasional concrete override is fine if it doesn't break substitutability, but it's worth moving toward normalized form when separating responsibilities."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a feature you need to add to code that already has some tests. Write the first failing test for it before touching the code. What did writing it force you to decide?",
+    "Find a class in a system you work on that has several subclasses overriding concrete methods. Could a client tell which subclass it has? How would you normalize it?",
+    "Think of a feature you added as a subclass or flag. If you needed a second feature that combines with it, how would you restructure first?"
+  ]
+}

@@ -1,0 +1,701 @@
+{
+  "chapterId": "03",
+  "weight": "core",
+  "preview": "When nobody agrees where the technology should go, teams make sensible local choices that add up to a mess. This chapter explains two kinds of document that can fix that, one describing a destination and one describing a route, and when you need neither. Most of it is about the human work of creating one as a group: preparing, deciding, aligning and launching so the plan actually gets followed.",
+  "summary": "When teams decide shared questions alone, they neglect common problems, lack context and bake guesses about direction into their systems, so the big decisions get harder over time. A technical vision describes the future once the work is done and gives everyone a shared, written picture to aim for. A technical strategy is a plan for getting past specific obstacles: a diagnosis simpler than the messy reality, a short guiding policy, and a focused set of actions that commit real people and leave other ideas undone. It should use your advantages and be realistic enough to staff. Neither document is worth writing if people can align without it.\n\nCreating one is mostly about people. Good strategy is usually boring synthesis of existing ideas, and the agreement is the work. Join any effort already in progress instead of competing. Get an executive sponsor by pitching to their goals, and keep their support. Form a small, committed core group, match the scope to your influence and fixed constraints, check honestly that the problem is solvable, and make the work official.\n\nWriting is a timeboxed loop of drafting, interviewing widely, thinking and deciding. Watch for problems framed around a solution you already favor. Make trade-offs explicit with even over statements, accept rough consensus, remember that not deciding keeps the status quo, and document why you chose what you did. Stay aligned as you go: socialize the plan before decision meetings, stay within what the organization will accept, and tell a story that's comprehensible, relatable and comfortable. Finally, launch it with visible endorsement and real staffing, stay with the work, and revisit it when the context changes.",
+  "preReadingQuestions": [
+    "Three senior leaders each have a different, reasonable plan for the same failing system. Why might that be worse than having one mediocre plan?",
+    "What's the difference between describing where you want to end up and describing how you'll get there, and when does each help?",
+    "If the senior engineers around you already have plenty of good ideas, what is the person leading a strategy actually for?",
+    "When is putting off a hard decision a sensible choice, and when is it quietly making the decision anyway?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.03.k1",
+      "text": "When every team settles shared questions alone, the organization gets locally good choices, neglected shared concerns and guesses about direction baked into systems, which makes the big decisions harder the longer they wait."
+    },
+    {
+      "id": "staffeng-1e.03.k2",
+      "text": "A technical vision describes the world once the work is done; writing it down exposes hidden disagreements and lets teams pick their own routes while trusting they'll end up in the same place."
+    },
+    {
+      "id": "staffeng-1e.03.k3",
+      "text": "A technical strategy is a plan for getting past specific obstacles, built from a diagnosis, a guiding policy and a focused set of actions, and it must be realistic enough to staff."
+    },
+    {
+      "id": "staffeng-1e.03.k4",
+      "text": "Vision and strategy documents are expensive, so write one only when alignment won't happen without it, and make the specific blocking call instead when that's all you need."
+    },
+    {
+      "id": "staffeng-1e.03.k5",
+      "text": "Senior groups rarely lack good ideas, so a strategy is mostly a boring synthesis, and getting people to agree on it is the actual work rather than an obstacle to it."
+    },
+    {
+      "id": "staffeng-1e.03.k6",
+      "text": "If someone is already leading a similar effort, share the lead, follow it or step away instead of competing, because rival efforts turn into dominance games that sink collaboration."
+    },
+    {
+      "id": "staffeng-1e.03.k7",
+      "text": "An executive sponsor turns your document into the organization's plan, so pitch to the sponsor's own goals and keep checking that the sponsorship is still there."
+    },
+    {
+      "id": "staffeng-1e.03.k8",
+      "text": "Before writing, assemble a small committed core group, match the scope to your influence and fixed constraints, check honestly that the problem is solvable, and make the effort official."
+    },
+    {
+      "id": "staffeng-1e.03.k9",
+      "text": "Writing a vision or strategy is a timeboxed loop of drafting, interviewing widely, thinking and deciding, with constant checks that you aren't selling a solution you'd already chosen."
+    },
+    {
+      "id": "staffeng-1e.03.k10",
+      "text": "Make decisions explicitly: name trade-offs with even over statements, settle for rough consensus, treat not deciding as a choice for the status quo, and document why you chose what you chose."
+    },
+    {
+      "id": "staffeng-1e.03.k11",
+      "text": "Alignment is continuous and two-way: socialize the plan before any decision meeting, keep it within what the organization can accept, and tell a story people can understand, relate to and retell."
+    },
+    {
+      "id": "staffeng-1e.03.k12",
+      "text": "A document becomes real through visible endorsement, actual staffing and continued attention, and it should be revisited when the business or technical context changes."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Technical vision",
+      "definition": "A description of how the technology, architecture or organization will look once the objectives are met and the biggest problems are solved; sometimes called a north star."
+    },
+    {
+      "term": "Technical strategy",
+      "definition": "A plan of action for reaching specific goals, describing the challenges in the way and how the group will get past them."
+    },
+    {
+      "term": "Tragedy of the commons",
+      "definition": "The outcome when each team pursues what's best for itself without coordinating, and the combined result is bad for everyone."
+    },
+    {
+      "term": "Kernel of a strategy",
+      "definition": "The three core parts of a strategy: a diagnosis of the situation, a guiding policy for dealing with it, and coherent actions that carry out the policy."
+    },
+    {
+      "term": "Guiding policy",
+      "definition": "A strategy's short, clear approach to getting around the obstacles named in the diagnosis, which makes the decisions that follow easier."
+    },
+    {
+      "term": "Directly responsible individual (DRI)",
+      "definition": "The person named, often by a sponsor, to make the final call when a group is stuck."
+    },
+    {
+      "term": "Ape games",
+      "definition": "Dominance plays and politicking where people compete to be seen as the leader of an area and treat others' ideas as threats."
+    },
+    {
+      "term": "Even over statement",
+      "definition": "A way to state a trade-off by naming two good things and which one wins, as in \"ease of use even over performance\"."
+    },
+    {
+      "term": "Rough consensus",
+      "definition": "A decision rule that looks for broad agreement with major objections heard and addressed, rather than unanimous approval."
+    },
+    {
+      "term": "Nemawashi",
+      "definition": "Laying the groundwork with stakeholders one by one so that by the time a decision is formally made, agreement already exists."
+    },
+    {
+      "term": "Overton window",
+      "definition": "The range of ideas a group will accept as reasonable at a given time; proposals outside it get dismissed as extreme or foolish."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.03.c1",
+      "type": "basic",
+      "front": "What is a tragedy of the commons in an engineering organization?",
+      "back": "Each team does what's best for itself without coordinating with others, and the sum of those choices is bad for everyone. It's the local maximum problem at organization scale.",
+      "keyIdeaId": "staffeng-1e.03.k1",
+      "tags": ["decision-making", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c2",
+      "type": "basic",
+      "front": "Every team complains about a slow shared build, yet nobody fixes it. In a fully decentralized organization, why does that keep happening?",
+      "back": "No single team has the authority or the incentive to fix a shared concern alone, so it gets neglected even when everyone feels the pain.",
+      "keyIdeaId": "staffeng-1e.03.k1",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.03.c3",
+      "type": "basic",
+      "front": "A big decision, like which framework to standardize on, has stayed unmade for a year. Why is it now harder to make than when it first came up?",
+      "back": "Nobody wants to stall their project for a painful fight, so teams pick locally, often based on rumors about direction, and build those choices into their systems. Every embedded choice raises the cost of settling the question later.",
+      "keyIdeaId": "staffeng-1e.03.k1",
+      "tags": ["decision-making", "technical-direction"]
+    },
+    {
+      "id": "staffeng-1e.03.c4",
+      "type": "cloze",
+      "front": "Teams deciding alone may lack the context for a good call, because the people acting can be separated from the people living with the {{c1::outcome}}, sometimes by years.",
+      "back": "This is one reason decentralized decision making, which normally helps teams move fast, breaks down on shared questions.",
+      "keyIdeaId": "staffeng-1e.03.k1",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.03.c5",
+      "type": "basic",
+      "front": "What is a technical vision?",
+      "back": "A description of how things will be once the objectives are reached and the biggest problems solved. Describing the end state lets people imagine it without getting stuck on how to get there.",
+      "keyIdeaId": "staffeng-1e.03.k2",
+      "tags": ["technical-vision", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c6",
+      "type": "basic",
+      "front": "You and three other senior engineers say you already agree on where the architecture should go. Why write a vision anyway?",
+      "back": "Unwritten agreement hides assumptions and glossed-over details, so real differences only surface later as conflict. A written description is much harder to misunderstand and gives everyone a shared reality.",
+      "keyIdeaId": "staffeng-1e.03.k2",
+      "tags": ["technical-vision", "alignment", "writing"]
+    },
+    {
+      "id": "staffeng-1e.03.c7",
+      "type": "basic",
+      "front": "Should a technical vision settle every technical decision?",
+      "back": "No. It should remove the main sources of conflict and ambiguity so teams can choose their own path while trusting they'll arrive at the same place.",
+      "keyIdeaId": "staffeng-1e.03.k2",
+      "tags": ["technical-vision"]
+    },
+    {
+      "id": "staffeng-1e.03.c8",
+      "type": "cloze",
+      "front": "A good technical vision is clear and {{c1::opinionated}}, describes a realistic better future, and fits what the organization needs.",
+      "back": "One test: imagine the problem fully solved tomorrow: what would the architecture, processes, teams and capabilities look like? It can be a sentence, an essay or a deck, at any scope from one team to all of engineering.",
+      "keyIdeaId": "staffeng-1e.03.k2",
+      "tags": ["technical-vision"]
+    },
+    {
+      "id": "staffeng-1e.03.c9",
+      "type": "basic",
+      "front": "What is a technical strategy?",
+      "back": "A plan of action: how you'll reach specific goals and get past the obstacles in the way. It needs both a destination (maybe a vision) and an honest picture of the challenges.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c10",
+      "type": "basic",
+      "front": "What are the three parts of the kernel of a strategy?",
+      "back": "A diagnosis (what's really going on), a guiding policy (the approach to getting past the obstacles) and coherent actions (the concrete steps, and what you won't do). The framing comes from Rumelt's Good Strategy/Bad Strategy.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c11",
+      "type": "basic",
+      "front": "Your group has listed ten real problems with your system. Is that a diagnosis?",
+      "back": "Not yet. A diagnosis is deliberately simpler than reality: it picks the essential facts and the pattern connecting them, perhaps through a metaphor or model, so people can actually grasp the situation. Getting there takes time.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "diagnosis"]
+    },
+    {
+      "id": "staffeng-1e.03.c12",
+      "type": "basic",
+      "front": "What does a guiding policy do, and how do you know it's a good one?",
+      "back": "It's the strategy's approach to getting around the obstacles in the diagnosis. A good one is short and clear, like a signpost, and makes the decisions that follow easier.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c13",
+      "type": "basic",
+      "front": "Your strategy's action list has grown to twenty items so that everyone's idea is included. What's wrong?",
+      "back": "Actions commit real people and time, so they have to be chosen instead of the other ideas on the table. Focus means some exciting work won't happen; the guiding policy is what lets you keep the list short.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.03.c14",
+      "type": "basic",
+      "front": "Your organization has many problems but one standout strength, such as a capable platform team that's stretched thin. How might a strategy use it?",
+      "back": "Amplify the advantage in a self-reinforcing way. Freeing some of that team's time lets them automate, which frees more time, a positive feedback loop that makes them available for other problems.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "leverage"]
+    },
+    {
+      "id": "staffeng-1e.03.c15",
+      "type": "basic",
+      "front": "A strategy assumes staffing that your organization will never fund. What is it worth?",
+      "back": "Very little. A strategy must acknowledge the real constraints; one describing what someone would do in a perfect world, or that can't be staffed, wastes your time.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "constraints"]
+    },
+    {
+      "id": "staffeng-1e.03.c16",
+      "type": "compare",
+      "front": "Sweeping rearchitecture vs a targeted change at a point of leverage: which suits a guiding policy when a product has to ship this year?",
+      "back": "Usually the leverage point, a small amount of work with outsized impact that fits the constraints. A multi-year rewrite may be right for a different company but ignores the current situation. (SockMatcher made two contested shared components safe to integrate with instead of moving to microservices.)",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-strategy", "leverage"]
+    },
+    {
+      "id": "staffeng-1e.03.c17",
+      "type": "compare",
+      "front": "Technical vision vs technical strategy: which do you need when teams agree on the destination but keep fighting about how to get there?",
+      "back": "A strategy. A vision brings clarity about the destination; a strategy brings clarity about the path and the obstacles on it.",
+      "keyIdeaId": "staffeng-1e.03.k3",
+      "tags": ["technical-vision", "technical-strategy"]
+    },
+    {
+      "id": "staffeng-1e.03.c18",
+      "type": "basic",
+      "front": "Your group keeps getting stuck on one particular missing architectural decision. Should you start writing a technical vision?",
+      "back": "No. Don't spend time on philosophy: just decide the one question that has you stuck.",
+      "keyIdeaId": "staffeng-1e.03.k4",
+      "tags": ["technical-direction", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.03.c19",
+      "type": "basic",
+      "front": "When is a vision or strategy document overkill?",
+      "back": "When the target state or problem is easy to describe (a design doc's goals section or a pull request description would do), or when people can align without it. Create what the organization needs and no more.",
+      "keyIdeaId": "staffeng-1e.03.k4",
+      "tags": ["technical-direction", "writing"]
+    },
+    {
+      "id": "staffeng-1e.03.c20",
+      "type": "basic",
+      "front": "You're about to write a strategy and hope to come up with a brilliant idea nobody has thought of. Why is that usually the wrong aim?",
+      "back": "Where senior people exist, good ideas usually already exist too; the gap is agreeing on one. Good strategy is mostly synthesis and often feels obvious. What's needed is someone who weighs the options, argues for what to do and not do, aligns people and dares to decide.",
+      "keyIdeaId": "staffeng-1e.03.k5",
+      "tags": ["technical-strategy", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.03.c21",
+      "type": "cloze",
+      "front": "When you lead a vision or strategy, winning {{c1::agreement}} from the people involved is the core of the job, not a step that delays it.",
+      "back": "Insight is only worth something if you can bring people along. Pushing a plan you know the organization won't adopt is like designing something that ignores physics.",
+      "keyIdeaId": "staffeng-1e.03.k5",
+      "tags": ["alignment", "influence"]
+    },
+    {
+      "id": "staffeng-1e.03.c22",
+      "type": "basic",
+      "front": "You want to write an architecture strategy and discover a colleague is already leading one. What are your options?",
+      "back": "Don't compete. Share the lead (split the work or co-lead), follow their lead as an experienced supporter, or step away if it will succeed without you.",
+      "keyIdeaId": "staffeng-1e.03.k6",
+      "tags": ["collaboration", "leadership"]
+    },
+    {
+      "id": "staffeng-1e.03.c23",
+      "type": "basic",
+      "front": "What are ape games?",
+      "back": "Dominance plays and politicking where people compete to be the recognized leader of a space and treat others' ideas as threats. Promotion systems that reward \"winning\" a direction encourage it, and it poisons collaboration.",
+      "keyIdeaId": "staffeng-1e.03.k6",
+      "tags": ["collaboration", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c24",
+      "type": "basic",
+      "front": "An existing effort is heading somewhere different from where you'd planned. How do you check whether to push back?",
+      "back": "Ask whether their direction is wrong or just different, and whether you'd fight as hard if your plan were a colleague's idea. Be wary of fighting for a slightly better path at the cost of no decision at all.",
+      "keyIdeaId": "staffeng-1e.03.k6",
+      "tags": ["collaboration", "ego"]
+    },
+    {
+      "id": "staffeng-1e.03.c25",
+      "type": "basic",
+      "front": "You believe an existing initiative's direction is actually harmful. Should you start a competing one?",
+      "back": "Don't endorse what you think is dangerous, but try to join it and change its course first: allies, momentum and lessons are already in place. If that truly can't work without dominance games, consider somewhere with more scope and a healthier culture.",
+      "keyIdeaId": "staffeng-1e.03.k6",
+      "tags": ["collaboration", "leadership"]
+    },
+    {
+      "id": "staffeng-1e.03.c26",
+      "type": "basic",
+      "front": "Why get an executive sponsor before investing much in a vision or strategy?",
+      "back": "Without high-level support it's very hard to make the plan real. A sponsor makes it the organization's map rather than yours, justifies the work, can set success criteria and can break ties or name a decider.",
+      "keyIdeaId": "staffeng-1e.03.k7",
+      "tags": ["sponsors"]
+    },
+    {
+      "id": "staffeng-1e.03.c27",
+      "type": "basic",
+      "front": "What is a DRI, and when might a strategy group need one?",
+      "back": "A directly responsible individual: the person, often named by the sponsor, who makes the final call. It helps a group that would otherwise get stuck trying to reach full consensus.",
+      "keyIdeaId": "staffeng-1e.03.k7",
+      "tags": ["sponsors", "decision-making", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c28",
+      "type": "basic",
+      "front": "You're asking a director to sponsor your strategy. Is \"it's good for the company\" a strong enough pitch?",
+      "back": "It's a start, but tie it to their own goals or the problems blocking them, or to things leaders always want, like more productive or genuinely happier teams. (SockMatcher's sponsor agreed once the plan let his launch go ahead without delay.)",
+      "keyIdeaId": "staffeng-1e.03.k7",
+      "tags": ["sponsors", "influence"]
+    },
+    {
+      "id": "staffeng-1e.03.c29",
+      "type": "basic",
+      "front": "How should you prepare before pitching a potential sponsor?",
+      "back": "Polish a short elevator pitch in advance, roughly a few sentences. If you can't convince them briefly you may not convince them at all, and you'll rarely get a second try with coaching.",
+      "keyIdeaId": "staffeng-1e.03.k7",
+      "tags": ["sponsors", "communication"]
+    },
+    {
+      "id": "staffeng-1e.03.c30",
+      "type": "basic",
+      "front": "Your director agreed to sponsor your strategy months ago. What risk should you watch for?",
+      "back": "Sponsorship can quietly fade as priorities change, and regaining alignment later is hard. Check in often enough to make sure you still have it. (A staff engineer generally can't be the sponsor: that needs power over staffing.)",
+      "keyIdeaId": "staffeng-1e.03.k7",
+      "tags": ["sponsors", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.03.c31",
+      "type": "basic",
+      "front": "Ten people volunteer to help write your strategy. How do you keep the core group small without excluding anyone?",
+      "back": "Aim for a few people, including you, and ask for a real weekly time commitment, which keeps casual tourists out. Offer everyone else lighter involvement: interviews, representing their view, early draft reviews.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["core-group", "collaboration"]
+    },
+    {
+      "id": "staffeng-1e.03.c32",
+      "type": "basic",
+      "front": "An influential engineer will dislike any decision made without them. What are your options?",
+      "back": "Either make sure you have enough support to counter their objections, or bring them in from the start. Bringing them in is easier if you learn why they oppose the work and what they'd prefer.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["core-group", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.03.c33",
+      "type": "basic",
+      "front": "Your strategy will require major changes in another team's area, where you have little influence. What should you do?",
+      "back": "Include someone from that team in the core group and build credibility there, or make sure your sponsor has influence in that area. Otherwise you're setting up conflict and failure.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["scope", "influence"]
+    },
+    {
+      "id": "staffeng-1e.03.c34",
+      "type": "cloze",
+      "front": "A plan that depends on something entirely outside your control, like a new CEO or customers changing how they buy, has crossed into {{c1::magical thinking}}.",
+      "back": "Work around fixed constraints instead of wishing them away, and expect a higher-level plan or business change to force a revisit.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["scope", "constraints"]
+    },
+    {
+      "id": "staffeng-1e.03.c35",
+      "type": "basic",
+      "front": "Early on, you see several problems in your strategy that you don't know how to solve. What's a practical next step?",
+      "back": "Get a gut check from someone who has done similar work: is this solvable, or a dead end? If it's beyond you, recruit someone with the missing skills, shrink the scope, or move on. Declining a problem that's too big is good risk analysis.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["scope", "risk"]
+    },
+    {
+      "id": "staffeng-1e.03.c36",
+      "type": "basic",
+      "front": "You've done the prep and want to start. Why make the effort official and work \"out loud\"?",
+      "back": "Kickoff docs, milestones and progress reports give accountability, people bring you information and help, and competing efforts are less likely (or surface early). If you feel you need secrecy, ask why: it may mean you lack support or commitment.",
+      "keyIdeaId": "staffeng-1e.03.k8",
+      "tags": ["visibility", "project-leadership"]
+    },
+    {
+      "id": "staffeng-1e.03.c37",
+      "type": "basic",
+      "front": "Why should you timebox the writing of a vision or strategy?",
+      "back": "There's always more information, so the loop can drag on forever, especially as a side project. Use milestones to stop iterating; it doesn't need to be perfect, since you'll revisit it.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["writing", "timeboxing"]
+    },
+    {
+      "id": "staffeng-1e.03.c38",
+      "type": "basic",
+      "front": "Deploys take a full day and a team proposes cutting that in half. Why might a strategy set a far bolder target?",
+      "back": "An ambitious goal pushes people toward bigger, braver ideas, like replacing the CI/CD system, instead of incremental tweaks. It still has to be achievable for your organization.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["goals", "writing"]
+    },
+    {
+      "id": "staffeng-1e.03.c39",
+      "type": "cloze",
+      "front": "Fixing a problem that gets slightly worse every quarter, before it becomes a mess, is like {{c1::sending a cookie into the future}}: a small gift to your future self.",
+      "back": "A useful prompt while drafting: imagine your future self a few years on and ask what they wish you'd done. Also ask what's great today, so you don't trade it away by accident.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["writing", "long-term-thinking"]
+    },
+    {
+      "id": "staffeng-1e.03.c40",
+      "type": "compare",
+      "front": "Leader writes the first draft vs each core member writes one and they're merged: what's the trade-off?",
+      "back": "A single draft gives a consistent voice but carries the author's biases, and reviewers anchor on it, more so if the author is senior. Several drafts gather unbiased views, but people get attached to theirs, so agree up front that none \"wins\" and who merges and mediates.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["writing", "collaboration"]
+    },
+    {
+      "id": "staffeng-1e.03.c41",
+      "type": "basic",
+      "front": "Who should you interview while writing a strategy?",
+      "back": "Not just colleagues you already know and like, who are usually organizationally close. Seek out leaders, influencers and people near the work in other areas, and end by asking what you should have asked.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["interviews", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.03.c42",
+      "type": "basic",
+      "front": "Your strategy keeps describing the problem in terms of adopting one particular technology. What check should you apply?",
+      "back": "You may be framing the problem around a solution you've already chosen. Ask \"Yes, but why?\" until the explanation clearly maps to the goal; if the link is weak, it's a pet project and this isn't its time.",
+      "keyIdeaId": "staffeng-1e.03.k9",
+      "tags": ["technical-strategy", "bias"]
+    },
+    {
+      "id": "staffeng-1e.03.c43",
+      "type": "basic",
+      "front": "What is an even over statement, and why use one?",
+      "back": "A sentence naming two good things and which one wins, like \"long-term support even over time to market\". It makes a trade-off explicit, so people know which disadvantages you've chosen to accept.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making", "trade-offs", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c44",
+      "type": "cloze",
+      "front": "Instead of asking \"Is everyone OK with option A?\", {{c1::rough consensus}} asks \"Can anyone not live with option A?\"",
+      "back": "Borrowed from how the IETF works: look for broad agreement with major objections heard, not unanimity. Waiting for full consensus quietly chooses the status quo.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making", "consensus", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c45",
+      "type": "basic",
+      "front": "Your group is deadlocked. Why should asking your sponsor to decide be a last resort?",
+      "back": "The sponsor is far from the details, it costs their time, and they may pick a path nobody likes. Better to agree up front who has tiebreaker authority.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making", "sponsors"]
+    },
+    {
+      "id": "staffeng-1e.03.c46",
+      "type": "cloze",
+      "front": "Not choosing between options A and B is itself a choice: it keeps the {{c1::status quo}} and the uncertainty around it.",
+      "back": "It feels flexible, but the range of possible outcomes never narrows, so every decision depending on this one has to hedge for all outcomes. If you're stuck, timebox: research for two weeks, then choose a good-enough option.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.03.c47",
+      "type": "basic",
+      "front": "When is it reasonable to postpone a decision?",
+      "back": "When deciding costs more than it's worth, when being wrong is costly but being right gains little, or when the problem may go away. Even then, list \"no decision\" as an option and choose it on purpose.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.03.c48",
+      "type": "basic",
+      "front": "Why write down the disadvantages of the path you chose, not just its benefits?",
+      "back": "It shows you understood the arguments, which is respectful, and it stops the decision being reopened every time a newcomer spots a downside and assumes you missed it.",
+      "keyIdeaId": "staffeng-1e.03.k10",
+      "tags": ["decision-making", "documentation"]
+    },
+    {
+      "id": "staffeng-1e.03.c49",
+      "type": "basic",
+      "front": "A meeting to approve your strategy is next week. What should already have happened, and what's the term for it?",
+      "back": "Nemawashi: you've shared the plan one-on-one with everyone whose approval matters, heard their strong objections and adjusted, so they arrive already convinced. The formal decision then just confirms support you already have.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["alignment", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c50",
+      "type": "basic",
+      "front": "What is the Overton window, and how does it constrain a strategy?",
+      "back": "The range of ideas a group sees as reasonable at a given time. A plan too far outside it gets dismissed and costs you credibility, so aim high but stay within what your organization will accept.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["alignment", "term"]
+    },
+    {
+      "id": "staffeng-1e.03.c51",
+      "type": "basic",
+      "front": "How should you keep your sponsor up to date while writing a strategy?",
+      "back": "Bring summaries of your approach and options rather than raw drafts, and align at least after the diagnosis, after the guiding policy and after the proposed actions, so you learn early if you're off track.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["sponsors", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.03.c52",
+      "type": "basic",
+      "front": "Reviewers keep getting hung up on a part of your strategy that you don't care much about. What should you do?",
+      "back": "Consider dropping or softening it. Alignment goes both ways: you may compromise, emphasize what resonates, or even find a better destination. That's why these documents take time.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["alignment"]
+    },
+    {
+      "id": "staffeng-1e.03.c53",
+      "type": "basic",
+      "front": "How can you tell a vision or strategy is really understood?",
+      "back": "People keep making decisions in line with it when you're not in the room. A memorable slogan helps, because a long document can't be memorized.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["storytelling", "communication"]
+    },
+    {
+      "id": "staffeng-1e.03.c54",
+      "type": "basic",
+      "front": "Your vision mostly shows your own team's pain going away, but it needs work from other teams. What's missing?",
+      "back": "Relatability: show how it makes their lives better too. A story also needs to be comprehensible (short and coherent, not a task list) and comfortable for the audience.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["storytelling", "influence"]
+    },
+    {
+      "id": "staffeng-1e.03.c55",
+      "type": "basic",
+      "front": "Your audience isn't yet convinced of the premise your plan starts from. Should you pitch the whole journey?",
+      "back": "No. A story from A to B only works if people are already at A. Convince them of A first, wait until it's accepted, then take the next step.",
+      "keyIdeaId": "staffeng-1e.03.k11",
+      "tags": ["storytelling", "alignment"]
+    },
+    {
+      "id": "staffeng-1e.03.c56",
+      "type": "basic",
+      "front": "Months of work, and few people are reading your strategy document. How do you make it land?",
+      "back": "Make it easy to read: images, bullets, white space, little jargon. Use personas or a concrete before-and-after scenario, and add companion formats like a slide deck or a one-page pitch.",
+      "keyIdeaId": "staffeng-1e.03.k12",
+      "tags": ["writing", "communication"]
+    },
+    {
+      "id": "staffeng-1e.03.c57",
+      "type": "basic",
+      "front": "What turns your strategy from your document into the organization's plan?",
+      "back": "Belief, starting with visible endorsement from whoever has authority over the scope: an email, their name on it, referring to it in quarterly goals, or an all-hands slot. Make it look official too, with open comments closed and to-dos removed.",
+      "keyIdeaId": "staffeng-1e.03.k12",
+      "tags": ["launch", "sponsors"]
+    },
+    {
+      "id": "staffeng-1e.03.c58",
+      "type": "basic",
+      "front": "Your strategy is endorsed, but months later nothing has changed. What was probably missed?",
+      "back": "Staffing the work. Endorsement gives people a decision-making tool, but projects need headcount, budget and real people, obtained through the usual planning processes with your sponsor's help. Staying with the work keeps momentum.",
+      "keyIdeaId": "staffeng-1e.03.k12",
+      "tags": ["launch", "staffing"]
+    },
+    {
+      "id": "staffeng-1e.03.c59",
+      "type": "basic",
+      "front": "A year after launch, the business direction shifts. What happens to your strategy?",
+      "back": "Revisit it, sooner if it's clearly not working. Explain what's changed or what you learned, update it and tell the new story.",
+      "keyIdeaId": "staffeng-1e.03.k12",
+      "tags": ["launch", "technical-strategy"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.03.q1",
+      "type": "mcq",
+      "question": "Senior engineers keep proposing different fixes for a struggling core system, and working groups keep stalling. What does the chapter suggest is usually missing?",
+      "options": [
+        "A more innovative technical idea",
+        "Agreement on one direction, backed by a sponsor",
+        "More engineers in the working groups",
+        "A detailed design handed to teams to implement"
+      ],
+      "answer": "Agreement on one direction, backed by a sponsor",
+      "explanation": "Good ideas are rarely the gap when senior people are around. Handing teams a finished design and running large open working groups both failed in the case study; what was missing was organizational alignment and official support."
+    },
+    {
+      "id": "staffeng-1e.03.q2",
+      "type": "short",
+      "question": "Explain the difference between a technical vision and a technical strategy, and give a situation where you'd want the strategy.",
+      "answer": "A vision describes the desired future state; a strategy is a plan for getting past specific obstacles toward a goal. You'd want a strategy when people roughly agree where to go but are divided on how to get there.",
+      "explanation": "Both bring clarity: a vision about the destination, a strategy about the path."
+    },
+    {
+      "id": "staffeng-1e.03.q3",
+      "type": "mcq",
+      "question": "Which is the best guiding policy for a strategy whose diagnosis is that every new product needs risky changes in a few tangled shared components?",
+      "options": [
+        "Rewrite everything as microservices over the next three years",
+        "Make those shared components easy and safe for other teams to integrate with",
+        "Add more tests to the release pipeline",
+        "Improve the matching algorithm's hit rate"
+      ],
+      "answer": "Make those shared components easy and safe for other teams to integrate with",
+      "explanation": "It targets the point of leverage the diagnosis names and fits the constraints. The rewrite is too slow and still leaves risky shared changes; the others address problems the diagnosis set aside."
+    },
+    {
+      "id": "staffeng-1e.03.q4",
+      "type": "short",
+      "question": "Why is \"we'll keep our options open\" usually a poor answer to a hard architectural choice?",
+      "answer": "Not deciding is a decision for the status quo and its uncertainty. Every dependent decision has to hedge for all possible outcomes, and the problem gets harder as teams embed their own guesses.",
+      "explanation": "Postponing is fine only when chosen deliberately for good reasons, such as deciding costing more than it's worth."
+    },
+    {
+      "id": "staffeng-1e.03.q5",
+      "type": "mcq",
+      "question": "A colleague is already leading a strategy effort similar to the one you planned, heading in a somewhat different direction. What does the chapter recommend first?",
+      "options": [
+        "Start your own effort so the organization can compare",
+        "Ask your manager to decide who leads",
+        "Join their effort by sharing the lead, supporting them, or stepping away",
+        "Wait for their effort to fail, then restart yours"
+      ],
+      "answer": "Join their effort by sharing the lead, supporting them, or stepping away",
+      "explanation": "Competing efforts invite dominance games. Ask whether their direction is wrong or just different; even if you'd steer differently, joining keeps allies and momentum."
+    },
+    {
+      "id": "staffeng-1e.03.q6",
+      "type": "short",
+      "question": "What is nemawashi, and what problem does it prevent when launching a strategy?",
+      "answer": "Building agreement with key stakeholders individually before any formal decision, so the decision meeting confirms support that already exists. It prevents decision makers seeing the plan cold and objecting in a group setting.",
+      "explanation": "It also lets you hear strong objections privately and adjust the plan early."
+    },
+    {
+      "id": "staffeng-1e.03.q7",
+      "type": "mcq",
+      "question": "Your group can't fully agree on a choice. Which question best reflects rough consensus?",
+      "options": [
+        "Is everyone happy with option A?",
+        "Can anyone not live with option A?",
+        "Who has the most seniority here?",
+        "Shall we vote on option A?"
+      ],
+      "answer": "Can anyone not live with option A?",
+      "explanation": "Rough consensus seeks broad agreement with major objections addressed, not unanimity or voting. Waiting for everyone to be happy can stall forever."
+    },
+    {
+      "id": "staffeng-1e.03.q8",
+      "type": "short",
+      "question": "Your strategy is officially endorsed. Name two things still needed for it to actually change anything.",
+      "answer": "Any two of: staffing the projects (headcount, budget, real people), a story people can understand and retell, staying with the work to keep momentum, and revisiting it when context changes.",
+      "explanation": "Endorsement makes the document a decision-making tool, but without staffing and attention many such documents die at launch."
+    }
+  ],
+  "applyPrompts": [
+    "Think of a technical question your organization has left undecided for a long time. What locally good choices have teams made around it, and what would it take to settle it now?",
+    "For a direction you'd like your group to take, write the diagnosis in three or four sentences and a one-line guiding policy. Which real problems did you have to leave out?",
+    "Who would you need as a sponsor for a strategy in your area, and what goal of theirs would it serve? Draft the short pitch you'd give them."
+  ],
+  "compareTables": [
+    {
+      "id": "staffeng-1e.03.t1",
+      "title": "Technical vision vs technical strategy",
+      "columns": [
+        "Describes",
+        "Clarifies",
+        "Typical contents",
+        "Reach for it when"
+      ],
+      "rows": [
+        {
+          "label": "Technical vision",
+          "cells": [
+            "The future once the work is done",
+            "Where you're going",
+            "Goals, principles, decisions made, target architecture",
+            "Teams lack a shared picture of the destination"
+          ]
+        },
+        {
+          "label": "Technical strategy",
+          "cells": [
+            "A plan of action past obstacles",
+            "How you'll get there",
+            "Diagnosis, guiding policy, prioritized actions",
+            "People agree on the goal but not the path"
+          ]
+        }
+      ]
+    }
+  ]
+}

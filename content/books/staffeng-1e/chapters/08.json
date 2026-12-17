@@ -1,0 +1,709 @@
+{
+  "chapterId": "08",
+  "weight": "core",
+  "preview": "Being a good example is only the passive half of a senior engineer's influence. This chapter looks at the active half: deliberately raising the skills of the people around you and the standards of your organization. It sorts the ways you can help into a few kinds of influence, and shows how each one can grow from helping a single colleague, to reaching a whole group, to setting up something that keeps working after you step away.",
+  "summary": "Raising other engineers' skills pays off: big problems need more than one strong person, the industry keeps shifting so new practices must spread, senior people shape the standards others inherit, and the more your colleagues can do, the bigger the problems you can take on.\n\nInfluence works at three tiers: one person, a group at once, or as a catalyst whose structures keep working without you. Don't skip the smaller tiers or rush to found programs; joining an existing initiative usually does more.\n\nAdvice passes on your experience, but check it's wanted, that you have context, and that what worked for you fits them. Be approachable, answer the question behind the question, give kindly honest feedback, and write peer reviews with the promotion committee in mind. Scale advice by writing and speaking; be a catalyst by making it easy for colleagues to advise each other.\n\nTeaching aims for understanding. Set a concrete goal, get the learner doing, and pick a point on the spectrum from shadowing to pairing to reverse shadowing. Review that teaches explains why, shows a better version, marks what matters and says yes clearly. Coaching helps people find their own answers. Classes and codelabs scale teaching; teaching teachers and onboarding curricula make it outlast you.\n\nGuardrails let people work boldly because a mistake gets caught. Review carefully, never rubber-stamp, and act as a guardrail on a colleague's stretch project. For groups, use lightweight processes, written decisions and automation that make the correct path the effortless one; the lasting version is culture change.\n\nOpportunity often helps most. Delegate messy work as a supported stretch and really let go, sponsor people actively while watching for bias, connect them to openings, and share the spotlight. Plan to give your job away.",
+  "preReadingQuestions": [
+    "A junior colleague starts describing a rough week on their project. Should you jump in with what you'd do?",
+    "Your review comment says \"use X, not Y.\" Why might the author make the same mistake next month?",
+    "If you have the answer to a colleague's problem, when is it better not to give it to them?",
+    "Why do some processes get quietly ignored while others become habit?",
+    "You could hand a project to the engineer who'd do it perfectly, or to one who'd find it a stretch. Which is the better choice?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.08.k1",
+      "text": "Raising your colleagues' skills is part of a staff engineer's job, because big problems need more than one strong engineer, new practices must spread as the industry changes, and senior people set the standards others carry forward."
+    },
+    {
+      "id": "staffeng-1e.08.k2",
+      "text": "Influence works at three tiers, helping one person, reaching a group at once, or acting as a catalyst whose structures keep working without you, and the smaller tiers are not to be skipped in a rush to start programs."
+    },
+    {
+      "id": "staffeng-1e.08.k3",
+      "text": "Advice only helps when it's welcome and fits the person, so check they want it, that you have the context, and that what worked for you will work for someone in their position."
+    },
+    {
+      "id": "staffeng-1e.08.k4",
+      "text": "Being an accessible source of knowledge means answering the question behind the question and giving honest feedback, including peer reviews written for both the colleague and the people evaluating them."
+    },
+    {
+      "id": "staffeng-1e.08.k5",
+      "text": "You scale advice by writing it down and seeking an audience, and become a catalyst by building ways for colleagues to advise each other, while being realistic about how much work those programs take."
+    },
+    {
+      "id": "staffeng-1e.08.k6",
+      "text": "Teaching aims for understanding rather than information, so set a concrete goal, have the learner do the work, and choose where on the spectrum from shadowing to reverse shadowing the session should sit."
+    },
+    {
+      "id": "staffeng-1e.08.k7",
+      "text": "A review teaches well when it fits the stage of the work, explains why, offers a better version, signals how much each comment matters and says clearly when the work is good."
+    },
+    {
+      "id": "staffeng-1e.08.k8",
+      "text": "Coaching helps people reach their own solutions through open questions, active listening and silence, which is slower than handing over answers but makes the learning stick."
+    },
+    {
+      "id": "staffeng-1e.08.k9",
+      "text": "Classes and self-paced materials such as codelabs repay their high setup cost each time they're reused, and teaching others to teach or adding material to onboarding lets your teaching outlive your involvement."
+    },
+    {
+      "id": "staffeng-1e.08.k10",
+      "text": "Guardrails let people work autonomously because mistakes will be caught, so a reviewer or project guardrail must check carefully and ask hard questions, as an ally rather than a gatekeeper."
+    },
+    {
+      "id": "staffeng-1e.08.k11",
+      "text": "Group guardrails work when lightweight processes, written decisions and automation make the correct path the least effort, and they only last once culture change makes that path the norm."
+    },
+    {
+      "id": "staffeng-1e.08.k12",
+      "text": "Opportunity often helps people grow more than advice: delegate messy stretch work and truly let go, sponsor people actively while watching for bias, share the spotlight, and plan to give your job away."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Catalyst influence",
+      "definition": "Influence that keeps working after you step away, because you've set up structures, programs or norms that carry it on without you."
+    },
+    {
+      "term": "Solicited vs unsolicited advice",
+      "definition": "Solicited advice is something the person asked you for; unsolicited advice is offered without being asked."
+    },
+    {
+      "term": "Rubber duck debugging",
+      "definition": "Explaining a problem aloud to a listener (or an object) so that you untangle it yourself, without needing the listener's input."
+    },
+    {
+      "term": "Mentoring vs coaching",
+      "definition": "Mentoring shares your own experience for someone to draw on; coaching helps them work out their own solution through questions and listening."
+    },
+    {
+      "term": "Shadowing vs reverse shadowing",
+      "definition": "In shadowing the learner watches the experienced person do the task; in reverse shadowing the learner does it while the experienced person watches and gives notes."
+    },
+    {
+      "term": "Codelab",
+      "definition": "A self-paced guided tutorial that walks a learner step by step through building something or solving exercises."
+    },
+    {
+      "term": "Active listening",
+      "definition": "Reflecting back what you heard so the other person knows they were understood and hears their situation framed in a new way."
+    },
+    {
+      "term": "Change management (change review)",
+      "definition": "Writing down the exact steps of an operational change before doing it and having someone else confirm they're the right steps."
+    },
+    {
+      "term": "Project guardrail",
+      "definition": "An experienced colleague who doesn't do the work but watches a stretch project closely enough to warn its lead before an unrecoverable mistake."
+    },
+    {
+      "term": "Paved road",
+      "definition": "A company's documented set of standard, well-supported technologies that teams are encouraged or required to stay on."
+    },
+    {
+      "term": "Sponsorship",
+      "definition": "Using your influence and social capital to actively advocate for someone and open opportunities for them, not just advise them."
+    },
+    {
+      "term": "In-group favoritism",
+      "definition": "The bias toward judging people more favorably when they're similar to you, which can skew who you recommend and help."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.08.c1",
+      "type": "basic",
+      "front": "A colleague's work is consistently below your standard and it's slowing you down. What does the chapter suggest instead of frustration?",
+      "back": "Invest time in bringing them up a level. Better colleagues make your own work easier, and better engineers lead to better software and business outcomes.",
+      "keyIdeaId": "staffeng-1e.08.k1",
+      "tags": ["good-influence", "growing-others"]
+    },
+    {
+      "id": "staffeng-1e.08.c2",
+      "type": "cloze",
+      "front": "Helping colleagues grow is also your own growth: the more they can do, the more you can {{c1::delegate}}, which frees you to take on bigger and harder problems.",
+      "back": "Building a strong bench behind you is how you move up. Teaching your midlevels well also passes your standards on to the people they'll teach later.",
+      "keyIdeaId": "staffeng-1e.08.k1",
+      "tags": ["good-influence", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.08.c3",
+      "type": "basic",
+      "front": "What are the three tiers of influence, and what sets the top tier apart?",
+      "back": "Individual (growing one person), group (reaching many at once) and catalyst. Catalyst influence keeps going after you stop putting effort in, because you've built structures that carry it.",
+      "keyIdeaId": "staffeng-1e.08.k2",
+      "tags": ["influence-tiers", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c4",
+      "type": "cloze",
+      "front": "The four ways to raise colleagues' skills are advice, teaching, {{c1::guardrails}} and opportunity, each usable at the individual, group or catalyst tier.",
+      "back": "Treat them as a menu, not a checklist: lean on the ones you're good at, enjoy or want to improve.",
+      "keyIdeaId": "staffeng-1e.08.k2",
+      "tags": ["influence-tiers"]
+    },
+    {
+      "id": "staffeng-1e.08.c5",
+      "type": "basic",
+      "front": "You want to improve how engineers learn at your company and plan to launch a new education initiative. There's already an onboarding curriculum. What's likely the better move?",
+      "back": "Teach a class inside the existing curriculum. Joining an initiative usually beats starting a parallel one, and too many programs overwhelm an organization. Go broader only when the need is very clear.",
+      "keyIdeaId": "staffeng-1e.08.k2",
+      "tags": ["influence-tiers", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.08.c6",
+      "type": "basic",
+      "front": "A staff engineer decides one-on-one work like code review and sponsorship is beneath their level and focuses only on org-wide frameworks. What's the flaw?",
+      "back": "Individual influence ripples outward and is often what matters most: steering one team through a hard design can beat tinkering with the RFC process. Get the one-on-one and team-level work right before going org-wide.",
+      "keyIdeaId": "staffeng-1e.08.k2",
+      "tags": ["influence-tiers", "leverage"]
+    },
+    {
+      "id": "staffeng-1e.08.c7",
+      "type": "basic",
+      "front": "You notice something a colleague could improve, but they haven't asked for your opinion. What should you check before speaking up?",
+      "back": "Whether it's welcome, whether you have enough context to say something useful and non-obvious, and whether your relationship suits it. Then ask permission: \"Can I offer some advice?\"",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["advice", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c8",
+      "type": "basic",
+      "front": "When is unsolicited advice clearly worth giving?",
+      "back": "When someone is too deep in a problem to see a way out, or when you hold key information they lack, such as knowing the platform they're about to adopt is being shut down.",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["advice"]
+    },
+    {
+      "id": "staffeng-1e.08.c9",
+      "type": "basic",
+      "front": "You tell a mentee to \"just message the director and ask to join the meeting.\" It worked for you. Why might it backfire for them?",
+      "back": "Advice is shaped by your position: easy when the director is your peer, hard when they're several levels up. Advice like \"be louder\" can also hurt people from underrepresented groups, who are judged differently for the same behavior.",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["advice", "bias"]
+    },
+    {
+      "id": "staffeng-1e.08.c10",
+      "type": "basic",
+      "front": "A mentee starts telling you about a painful project. What's a better first response than saying what you'd do?",
+      "back": "Find out what they need, perhaps by asking whether they want to vent or want advice. They may want reassurance, a sympathetic ear for a war story, or just to think aloud.",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["mentoring", "listening"]
+    },
+    {
+      "id": "staffeng-1e.08.c11",
+      "type": "cloze",
+      "front": "Sometimes a colleague explaining a problem to you is doing {{c1::rubber duck debugging}}: they untangle it by saying it aloud, and jumping in with advice derails them.",
+      "back": "Your role then is to listen, not solve.",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["mentoring", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c12",
+      "type": "basic",
+      "front": "What is mentoring, and does it only run from senior to junior?",
+      "back": "Sharing your own experience so someone else can use it. It isn't limited to new people, and it runs both ways: an experienced engineer can have a mentor, and a mentee may teach you things.",
+      "keyIdeaId": "staffeng-1e.08.k3",
+      "tags": ["mentoring", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c13",
+      "type": "basic",
+      "front": "A junior asks whether a config file supports per-region settings. You say no. An hour of workarounds later, they ask if anything else does, and you mention the separate override file. What went wrong?",
+      "back": "You answered the literal question, not the implicit one. Don't infodump, but understand what they're trying to do and offer the information that actually helps.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["knowledge-sharing", "advice"]
+    },
+    {
+      "id": "staffeng-1e.08.c14",
+      "type": "basic",
+      "front": "You leave a review comment: \"Library Y would also work here.\" Why might it frustrate the author?",
+      "back": "It doesn't say whether you're just sharing a fact or asking them to change course. Be explicit about which.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["code-review", "communication"]
+    },
+    {
+      "id": "staffeng-1e.08.c15",
+      "type": "basic",
+      "front": "A colleague asks you to review their conference talk. It's mostly good, but one section dragged. Should you mention it?",
+      "back": "Yes. Praise what works, but be kindly honest about what doesn't; hiding problems wastes their time and doesn't help them improve.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["feedback"]
+    },
+    {
+      "id": "staffeng-1e.08.c16",
+      "type": "basic",
+      "front": "A peer review form asks \"What could this person do better?\" and you can't think of anything. How should you approach it?",
+      "back": "Take the question literally as a chance to help them grow: ask what's keeping them from the next level (or two) and suggest the behaviors that would get them there.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["peer-reviews", "feedback"]
+    },
+    {
+      "id": "staffeng-1e.08.c17",
+      "type": "basic",
+      "front": "You want to mention a growth area in a peer review, but worry it'll sink a deserved promotion. What can you do?",
+      "back": "Remember peer reviews have a second audience, managers and promotion committees, who may read words out of context. Give that growth feedback privately instead, in person or by email.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["peer-reviews", "promotion"]
+    },
+    {
+      "id": "staffeng-1e.08.c18",
+      "type": "basic",
+      "front": "You describe one colleague as \"building consensus\" and another doing the same thing as \"indecisive.\" What should you check?",
+      "back": "Whether implicit bias is shaping your words. The same behavior often gets labeled differently depending on who does it, so compare how you describe people.",
+      "keyIdeaId": "staffeng-1e.08.k4",
+      "tags": ["peer-reviews", "bias"]
+    },
+    {
+      "id": "staffeng-1e.08.c19",
+      "type": "basic",
+      "front": "You keep explaining the same deploy steps to different people one by one. How do you scale that advice?",
+      "back": "Write it down once: a FAQ, a how-to page or even a channel description, so many people can read it. If it's useful outside the company, publish it more widely.",
+      "keyIdeaId": "staffeng-1e.08.k5",
+      "tags": ["documentation", "scaling-influence"]
+    },
+    {
+      "id": "staffeng-1e.08.c20",
+      "type": "basic",
+      "front": "You're invited to give a talk to a large group about any recent incident you like. How can you use it for a message you care about?",
+      "back": "Pick and frame the story so it carries that message. A big stage is rare, so use it; for instance, an outage worsened by a circular dependency can drive home why dependencies should be chosen deliberately.",
+      "keyIdeaId": "staffeng-1e.08.k5",
+      "tags": ["public-speaking", "scaling-influence"]
+    },
+    {
+      "id": "staffeng-1e.08.c21",
+      "type": "basic",
+      "front": "Your org runs on one-on-one conversations and almost nothing is written down. You want to change that. How should you start?",
+      "back": "Small. Jumping to \"write everything down\" won't win friends. Try one meaningful change: an easy documentation platform, a FAQ for the questions teams get interrupted with most, or a documentation day your director endorses.",
+      "keyIdeaId": "staffeng-1e.08.k5",
+      "tags": ["documentation", "culture-change"]
+    },
+    {
+      "id": "staffeng-1e.08.c22",
+      "type": "basic",
+      "front": "You're about to start a monthly tech talk series on your own. What should you plan for?",
+      "back": "It's more than booking a room: soliciting talks, sending reminders, maybe watching practice runs. Put it on your time budget and ideally start with a few co-organizers to share the load.",
+      "keyIdeaId": "staffeng-1e.08.k5",
+      "tags": ["catalyst", "time-management"]
+    },
+    {
+      "id": "staffeng-1e.08.c23",
+      "type": "compare",
+      "front": "Advice vs teaching: what's the core difference?",
+      "back": "Advice offers how you relate to a topic, and the receiver can take it or leave it. Teaching aims for the learner to understand and internalize it themselves.",
+      "keyIdeaId": "staffeng-1e.08.k6",
+      "tags": ["teaching", "advice"]
+    },
+    {
+      "id": "staffeng-1e.08.c24",
+      "type": "basic",
+      "front": "You're about to walk a new teammate through a codebase. What goal should you set for the session?",
+      "back": "A concrete outcome, like leaving them able to open their first pull request on their own. For a system overview, aim for them to draw it and explain it to someone else.",
+      "keyIdeaId": "staffeng-1e.08.k6",
+      "tags": ["teaching", "onboarding"]
+    },
+    {
+      "id": "staffeng-1e.08.c25",
+      "type": "basic",
+      "front": "You're demoing a tool to a colleague on your laptop while they watch. What would make it teach better?",
+      "back": "Let them drive: they type the commands and open tabs on their own machine. Doing activates the knowledge, and ending with an artifact like a diagram or snippet gives them something to refer back to.",
+      "keyIdeaId": "staffeng-1e.08.k6",
+      "tags": ["teaching", "hands-on-learning"]
+    },
+    {
+      "id": "staffeng-1e.08.c26",
+      "type": "compare",
+      "front": "Shadowing vs reverse shadowing: which suits a learner who has watched you handle an on-call task several times, and why?",
+      "back": "Reverse shadowing: they do the task while you watch and give notes. However closely they've watched, they learn most by practicing, and your presence also acts as a safety net.",
+      "keyIdeaId": "staffeng-1e.08.k6",
+      "tags": ["pairing", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c27",
+      "type": "cloze",
+      "front": "On the spectrum of working together, {{c1::pairing}} sits between shadowing and reverse shadowing: both people work actively, so you can share knowledge and check understanding as you go.",
+      "back": "It covers more than code: coauthoring a doc or whiteboarding an architecture counts too.",
+      "keyIdeaId": "staffeng-1e.08.k6",
+      "tags": ["pairing", "teaching"]
+    },
+    {
+      "id": "staffeng-1e.08.c28",
+      "type": "basic",
+      "front": "You're asked to review an early, high-level draft of a design. Should you comment on naming and small details?",
+      "back": "Not yet. Match the stage: early drafts need comments on foundations and approach. Save the detailed, what-could-go-wrong pass for the final review before launch, when big directional questions are too late.",
+      "keyIdeaId": "staffeng-1e.08.k7",
+      "tags": ["code-review", "design-docs"]
+    },
+    {
+      "id": "staffeng-1e.08.c29",
+      "type": "basic",
+      "front": "Your review comment says \"Use this type here, not that one.\" Why isn't that enough to teach?",
+      "back": "It fixes this change but doesn't tell them when the rule applies next time. Add a short reason or a link to a specific explanation so they understand why.",
+      "keyIdeaId": "staffeng-1e.08.k7",
+      "tags": ["code-review", "teaching"]
+    },
+    {
+      "id": "staffeng-1e.08.c30",
+      "type": "basic",
+      "front": "Your review has a security hole, a style-guide preference, a judgment call and a spelling nit. Why label each one?",
+      "back": "Less experienced authors can't easily tell critical from nice-to-have from personal taste. Saying \"this is serious\", \"we prefer\", \"your call\" or \"just a nit\" lets them weigh it correctly.",
+      "keyIdeaId": "staffeng-1e.08.k7",
+      "tags": ["code-review", "communication"]
+    },
+    {
+      "id": "staffeng-1e.08.c31",
+      "type": "basic",
+      "front": "Reviewing an RFC, you realize it solves the wrong problem. Should you also leave your many smaller technical suggestions?",
+      "back": "No. Review in passes, high-level first. If the work doesn't do what it should, details don't matter yet, and burying the big point in a hundred small ones helps nobody.",
+      "keyIdeaId": "staffeng-1e.08.k7",
+      "tags": ["code-review", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.08.c32",
+      "type": "cloze",
+      "front": "In a review, make your {{c1::approval}} explicit: mark which comments are blocking and say plainly when the work is good to go.",
+      "back": "With many reviewers, each may wait for the others before approving. Saying you have no objections unblocks the author.",
+      "keyIdeaId": "staffeng-1e.08.k7",
+      "tags": ["code-review", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.08.c33",
+      "type": "compare",
+      "front": "Mentoring vs coaching: which helps a colleague who keeps coming to you for answers to problems they could solve, and why?",
+      "back": "Coaching. Mentoring shares your experience; coaching helps them make their own connections, which is slower but teaches them to solve the next problem themselves.",
+      "keyIdeaId": "staffeng-1e.08.k8",
+      "tags": ["coaching", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c34",
+      "type": "basic",
+      "front": "While coaching, you know the answer to your colleague's problem. Why not just give it?",
+      "back": "You don't know every detail of their situation, and a handed-over solution tends to get a reflexive \"yes, but\" explaining why it won't work. Drawing out their own ideas works better.",
+      "keyIdeaId": "staffeng-1e.08.k8",
+      "tags": ["coaching"]
+    },
+    {
+      "id": "staffeng-1e.08.c35",
+      "type": "basic",
+      "front": "What kinds of questions does a coach ask, and why?",
+      "back": "Open questions, ones that can't be answered yes or no. They draw out more information and help the person dig into parts of the problem they hadn't considered, instead of starting from a solution.",
+      "keyIdeaId": "staffeng-1e.08.k8",
+      "tags": ["coaching", "questions"]
+    },
+    {
+      "id": "staffeng-1e.08.c36",
+      "type": "cloze",
+      "front": "In {{c1::active listening}}, you reflect back what you heard, so the person feels understood and gets a new framing of their own problem.",
+      "back": "Your framing can give them new words for the situation, which can lead them to new solutions.",
+      "keyIdeaId": "staffeng-1e.08.k8",
+      "tags": ["coaching", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c37",
+      "type": "basic",
+      "front": "Building a class takes far more effort than teaching one person. When is it worth it?",
+      "back": "When you'll teach it repeatedly: the up-front cost is amortized every run. Give it a specific goal and include exercises so students practice.",
+      "keyIdeaId": "staffeng-1e.08.k9",
+      "tags": ["teaching", "scaling-influence"]
+    },
+    {
+      "id": "staffeng-1e.08.c38",
+      "type": "basic",
+      "front": "What is a codelab, and when would you build one rather than teach a live class?",
+      "back": "A self-paced, step-by-step guided tutorial. It suits teaching that should be asynchronous, so learners can work through it whenever and as fast as they need.",
+      "keyIdeaId": "staffeng-1e.08.k9",
+      "tags": ["teaching", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c39",
+      "type": "basic",
+      "front": "Your project relies on short-term contributors who find its codebase intimidating. How can you get them productive quickly?",
+      "back": "A documented learning path with tiny, safe first steps: trivial pull requests to learn review, then building, running and changing a toy service and seeing it in monitoring. By the time they touch real code, it's no longer scary.",
+      "keyIdeaId": "staffeng-1e.08.k9",
+      "tags": ["onboarding", "teaching"]
+    },
+    {
+      "id": "staffeng-1e.08.c40",
+      "type": "basic",
+      "front": "You've taught a popular internal class for a year and want it to run without you. What should you do?",
+      "back": "Teach others to teach it, let them own and adapt the material in their own style, shadow them and give honest feedback. Once they train further teachers, step out. If it applies to everyone, get it into onboarding.",
+      "keyIdeaId": "staffeng-1e.08.k9",
+      "tags": ["catalyst", "teaching"]
+    },
+    {
+      "id": "staffeng-1e.08.c41",
+      "type": "cloze",
+      "front": "Guardrails encourage {{c1::autonomy}}: people take more risks and work faster when they trust that a slip won't be fatal.",
+      "back": "Think of a railing on a steep path: you rarely touch it, but it's why you can walk briskly.",
+      "keyIdeaId": "staffeng-1e.08.k10",
+      "tags": ["guardrails", "autonomy"]
+    },
+    {
+      "id": "staffeng-1e.08.c42",
+      "type": "basic",
+      "front": "What is change review (change management), and why does it make people more confident?",
+      "back": "Writing down the exact steps of an operational change before running it and having someone else confirm them, like code review for commands and clicks. Knowing there's a check makes working alone less scary.",
+      "keyIdeaId": "staffeng-1e.08.k10",
+      "tags": ["guardrails", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c43",
+      "type": "basic",
+      "front": "You're one of many reviewers on a large change and tempted to skim and approve. Why shouldn't you?",
+      "back": "A guardrail that rubber-stamps isn't one. Read every line, section or step. People work boldly because they trust the review to catch outages and dead-end designs.",
+      "keyIdeaId": "staffeng-1e.08.k10",
+      "tags": ["guardrails", "code-review"]
+    },
+    {
+      "id": "staffeng-1e.08.c44",
+      "type": "basic",
+      "front": "Beyond \"does it work?\", what broader questions should a careful reviewer ask about a change or design?",
+      "back": "Should this work exist at all (or is it a people problem)? How does it fail? Is it understandable to maintainers? Does it fit the bigger picture or set a bad precedent? Do the right people know, with named owners for actions?",
+      "keyIdeaId": "staffeng-1e.08.k10",
+      "tags": ["guardrails", "code-review"]
+    },
+    {
+      "id": "staffeng-1e.08.c45",
+      "type": "basic",
+      "front": "A colleague is leading a stretch project and asks you to be an adviser. What does acting as a project guardrail look like?",
+      "back": "Not doing the work or preventing every mistake, but asking pointed questions that reveal risks they haven't spotted, and warning them before a disaster they can't recover from. Coach if they have no answer.",
+      "keyIdeaId": "staffeng-1e.08.k10",
+      "tags": ["guardrails", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c46",
+      "type": "basic",
+      "front": "Half your engineers want clear launch checklists; the other half say checklists stop people thinking. Who's right?",
+      "back": "Neither, it's a trade-off. But as a company grows and launches can fail in more ways, some structure that saves people re-asking the same questions becomes more necessary.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["process", "trade-offs"]
+    },
+    {
+      "id": "staffeng-1e.08.c47",
+      "type": "basic",
+      "front": "Your new design-review process has central approval, lots of boilerplate and long waits. What will likely happen?",
+      "back": "People will sneak around it, so it stops working as a guardrail. Keep processes as light as possible so that following them is less effort than avoiding them.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["process", "guardrails"]
+    },
+    {
+      "id": "staffeng-1e.08.c48",
+      "type": "basic",
+      "front": "Teams keep re-arguing naming conventions and which technologies to use on each new project. What's the fix?",
+      "back": "Make the decision once and write it down, as a style guide or a paved road of supported technologies. It removes decision fatigue and makes the codebase more consistent.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["written-decisions", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c49",
+      "type": "basic",
+      "front": "Your style guide exists but reviewers keep flagging the same violations by hand. What should you add?",
+      "back": "Automation: have a linter enforce as much of the guide as it can. More broadly, use reminders, templates, presubmit checks and search results that point to the right way, so people don't have to remember.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["automation", "guardrails"]
+    },
+    {
+      "id": "staffeng-1e.08.c50",
+      "type": "basic",
+      "front": "You've added processes and automation for a practice, but you're still constantly chasing compliance. What's missing?",
+      "back": "Culture change: people believing in the practice so that doing otherwise feels odd. It's the hardest, slowest guardrail, but the only one that stops you having to enforce the practice by hand. Code review and testing were once culture changes too.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["culture-change", "guardrails"]
+    },
+    {
+      "id": "staffeng-1e.08.c51",
+      "type": "basic",
+      "front": "You're pushing a culture change toward design review. Why instill respect for design review rather than mandate one exact process?",
+      "back": "Choosing your battles: offer easy defaults and trust teams to pick a form that works for them. Also tie the change to a real business problem, make the right way easy, and recruit allies, including senior sponsors.",
+      "keyIdeaId": "staffeng-1e.08.k11",
+      "tags": ["culture-change", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.08.c52",
+      "type": "basic",
+      "front": "You're delegating a project and are tempted to scope and clean it up first so it's easy. Why resist?",
+      "back": "A neatly wrapped task teaches little. Handing over the ambiguity too, with support behind them, builds problem-solving, their own support network and new skills.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["delegation", "growing-others"]
+    },
+    {
+      "id": "staffeng-1e.08.c53",
+      "type": "basic",
+      "front": "You're choosing who to delegate a project to. Why not pick the person who'd do it flawlessly?",
+      "back": "Someone who'd do it perfectly won't learn from it. Choose someone for whom it's a manageable stretch, promise support, and tell them why you think they can do it.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["delegation", "growing-others"]
+    },
+    {
+      "id": "staffeng-1e.08.c54",
+      "type": "basic",
+      "front": "After you hand off a project, someone asks you about its status. What should you do?",
+      "back": "Redirect them to the new owner rather than answering. Answering keeps you the contact, undermines the owner and may be out of date; pointing to them shows trust and gives them the connection.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["delegation", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.08.c55",
+      "type": "compare",
+      "front": "Mentorship vs sponsorship: what does sponsorship add?",
+      "back": "Sponsorship actively opens doors using your influence: promoting someone's work, recommending them, connecting them and defending them. It costs you more time and social capital than advice does.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["sponsorship", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c56",
+      "type": "basic",
+      "front": "You notice the people you sponsor all have backgrounds much like yours. Why does it matter?",
+      "back": "In-group favoritism makes people who resemble you seem stronger, so your sponsorship may unfairly skip others. Check who you're recommending, and look for people with untapped potential who want to grow.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["sponsorship", "bias", "term"]
+    },
+    {
+      "id": "staffeng-1e.08.c57",
+      "type": "basic",
+      "front": "You're the strongest engineer on the team and you jump on every hard problem. What's the hidden cost?",
+      "back": "You overshadow the team and stop them growing. Let others do work that's good enough even if not as good as yours, and leave gaps they can notice and pick up.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["sharing-the-spotlight", "growing-others"]
+    },
+    {
+      "id": "staffeng-1e.08.c58",
+      "type": "basic",
+      "front": "You've embraced delegation so fully that you do almost no direct work. What's the risk?",
+      "back": "Your management chain may not see what you contribute. Most managers expect visible accomplishments from staff engineers, so align with them on how you work.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["sharing-the-spotlight", "visibility"]
+    },
+    {
+      "id": "staffeng-1e.08.c59",
+      "type": "basic",
+      "front": "Newly promoted engineers at your level seem less capable than you. Before complaining about falling standards, what should you consider?",
+      "back": "They only need to match where you were when you were promoted, not where you are now. The gap may mean you've grown.",
+      "keyIdeaId": "staffeng-1e.08.k12",
+      "tags": ["promotion", "growing-others"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.08.q1",
+      "type": "mcq",
+      "question": "Which of these is catalyst-tier influence rather than individual or group influence?",
+      "options": [
+        "Pairing with a new hire on their first change",
+        "Giving a tech talk at an all-hands meeting",
+        "Training other engineers to teach your class, then leaving the rotation",
+        "Writing a how-to document for a common task"
+      ],
+      "answer": "Training other engineers to teach your class, then leaving the rotation",
+      "explanation": "Catalyst influence keeps going after you stop investing effort. Pairing is individual; a talk or a document reaches a group but depends on your own output."
+    },
+    {
+      "id": "staffeng-1e.08.q2",
+      "type": "short",
+      "question": "A senior engineer wants to maximize their impact and plans to launch three new org-wide programs this quarter. What would the chapter caution?",
+      "answer": "Too many programs overwhelm an organization, and joining an existing initiative usually does more than starting a new one. Do individual and group work first and go broader only when the need is clear.",
+      "explanation": "Catalyst work is appealing but costly, and the smaller tiers often have the bigger effect."
+    },
+    {
+      "id": "staffeng-1e.08.q3",
+      "type": "mcq",
+      "question": "A mentee describes a frustrating project. What's the best first step?",
+      "options": [
+        "Tell them how you handled a similar project",
+        "Ask whether they want to vent or want advice",
+        "Suggest they escalate to their manager",
+        "Offer to take over the hardest part"
+      ],
+      "answer": "Ask whether they want to vent or want advice",
+      "explanation": "They might want reassurance, to think aloud or to share a war story. Unrequested advice derails all of those."
+    },
+    {
+      "id": "staffeng-1e.08.q4",
+      "type": "short",
+      "question": "Give two ways to make a code review comment more useful for teaching, and say why each helps.",
+      "answer": "Any two, such as: explain why, so they can apply it next time; give an example of the better version, so they know what to do; mark how much it matters (blocking, preference, nit), so they can weigh it; match the review stage; say clearly when it looks good.",
+      "explanation": "A bare instruction fixes one change. Teaching means transferring the understanding behind it."
+    },
+    {
+      "id": "staffeng-1e.08.q5",
+      "type": "mcq",
+      "question": "A colleague brings you a problem you already know how to solve. When coaching, what should you do?",
+      "options": [
+        "Give the answer to save time",
+        "Ask open questions and leave silence so they reach their own solution",
+        "Point them to documentation and end the conversation",
+        "Solve it yourself while they watch"
+      ],
+      "answer": "Ask open questions and leave silence so they reach their own solution",
+      "explanation": "You don't know every detail of their situation, and handed-over answers tend to meet \"yes, but.\" Their own connections teach more."
+    },
+    {
+      "id": "staffeng-1e.08.q6",
+      "type": "mcq",
+      "question": "Which change most strengthens a group guardrail?",
+      "options": [
+        "Requiring sign-off from a central committee for every design",
+        "Adding an RFC template that already includes a security section",
+        "Writing a detailed policy covering every edge case",
+        "Reminding people about the process in each team meeting"
+      ],
+      "answer": "Adding an RFC template that already includes a security section",
+      "explanation": "It makes doing the right thing the path of least effort. Heavy approvals get bypassed, exhaustive policies never cover every case, and manual reminders depend on you."
+    },
+    {
+      "id": "staffeng-1e.08.q7",
+      "type": "short",
+      "question": "Why is culture change called the most effective guardrail, and what makes it easier?",
+      "answer": "Until people believe in the practice you'll keep having to enforce it; once doing otherwise feels odd, it sustains itself. It helps to solve a real business problem, choose your battles, support the change with easy processes and automation, and find allies.",
+      "explanation": "Processes and robots still depend on someone pushing them; a norm doesn't."
+    },
+    {
+      "id": "staffeng-1e.08.q8",
+      "type": "mcq",
+      "question": "You're delegating an ambiguous project. Which candidate fits the chapter's advice best?",
+      "options": [
+        "The engineer who has done three identical projects and would do it perfectly",
+        "A new graduate, to give them maximum stretch",
+        "An engineer for whom it's a manageable stretch, with your promised support",
+        "Nobody: scope it fully first, then hand it over"
+      ],
+      "answer": "An engineer for whom it's a manageable stretch, with your promised support",
+      "explanation": "Someone who'd do it perfectly won't learn, organizational chaos is too much for a new grad, and a pre-wrapped project teaches little."
+    },
+    {
+      "id": "staffeng-1e.08.q9",
+      "type": "short",
+      "question": "After delegating a project, why should you redirect questions about it to the new owner instead of answering them?",
+      "answer": "Answering keeps you as the point of contact, undermines the owner and may give stale information. Redirecting shows you trust them, gives them visibility and connections, and takes the project off your plate.",
+      "explanation": "Truly handing over the work includes handing over its visibility."
+    }
+  ],
+  "applyPrompts": [
+    "List the ways you influenced colleagues last month and place each in a tier (individual, group, catalyst) and a kind (advice, teaching, guardrails, opportunity). Which kind or tier is missing, and is there an easy first step into it?",
+    "Pick a piece of work you're holding onto that someone else would find a manageable stretch. What would handing it over properly look like, including the support you'd promise?",
+    "Think of a process at your company that people work around. What would make the right way the easy way: a template, a linter, a reminder, or a lighter process?"
+  ],
+  "compareTables": [
+    {
+      "id": "staffeng-1e.08.t1",
+      "title": "Tiers of influence",
+      "columns": ["Who it reaches", "Lasts without you?", "Main cost or risk"],
+      "rows": [
+        { "label": "Individual", "cells": ["One colleague at a time", "No, it ends when you stop", "Limited by your hours"] },
+        { "label": "Group", "cells": ["Many people at once", "Partly, while your material stays useful", "Up-front effort to write or prepare"] },
+        { "label": "Catalyst", "cells": ["Whole org, potentially the industry", "Yes, by design", "Heavy admin; too many programs overwhelm"] }
+      ]
+    },
+    {
+      "id": "staffeng-1e.08.t2",
+      "title": "Ways of working together to teach",
+      "columns": ["Who does the work", "Learner's role", "Main benefit"],
+      "rows": [
+        { "label": "Shadowing", "cells": ["You", "Watches and takes notes", "Shows a high standard in action"] },
+        { "label": "Pairing", "cells": ["Both of you", "Active partner", "Share and check understanding live"] },
+        { "label": "Reverse shadowing", "cells": ["The learner", "Does it; you give notes", "Practice with a safety net"] }
+      ]
+    }
+  ]
+}

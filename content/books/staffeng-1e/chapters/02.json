@@ -1,0 +1,697 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "preview": "A staff engineer's choices are only as good as their picture of what surrounds them, and much of that picture is hidden when you arrive. This chapter offers three ways of mapping an organization: where your work sits in the whole, how things actually get done, and where everyone is meant to be heading. Along the way it asks what it takes to keep learning things that nobody will hand you.",
+  "summary": "Good staff work needs context, and most of it starts out hidden. Three maps help uncover it.\n\nThe locator map gives perspective. Long immersion in one area distorts your view: local problems feel uniquely important, other teams' work looks trivial, chronic annoyances fade into the background, and projects outlive their purpose. Counter this by seeing your group as a newcomer would, befriending staff engineers in other groups and non-engineers, knowing the company's explicit and implicit goals, judging success as users do, and checking for prior solutions.\n\nThe topographical map shows how to get things done. Being right is less than half the battle; you also have to get the right people to care, avoid known dead ends and time your ask to the planning cycle. Read the culture along several dimensions (secret or open, oral or written, top-down or bottom-up, fast or deliberate, and more) and through Westrum's power, rules or mission lens, then frame ideas to fit. Mark the hazards: chasms between groups, well-meaning gatekeepers, contested ownership, fights others think unwinnable, and the real paths people use instead of the official ones. Learn where decisions happen, earn and keep a place in the room by being low-cost, and map the shadow org chart of who influences whom. The terrain shifts fast, so keep information flowing to you, and where groups can't talk, be the bridge.\n\nThe treasure map shows the destination. Thinking only short term splits direction, leaves big problems unsolved, piles up cruft and stunts growth. Trace each project back to its real goal, share a clear story of where you are going and how far you've come, and if there is no agreed destination, it's time to draw one. Keep the same kind of story for your own work.",
+  "preReadingQuestions": [
+    "You've been on the same team for three years. Which of its problems have you stopped seeing, and how would you find out?",
+    "Your idea is clearly right, yet nothing happens. What do you not know about your organization?",
+    "A director loved your proposal on Monday and went cold by Friday. Who might they have talked to?",
+    "Your team is building a new internal platform. Can you trace, step by step, what business goal it ultimately serves?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.02.k1",
+      "text": "A staff engineer needs three views of the organization, where their work sits in the whole, how to navigate it, and where everyone is going, and all three already exist but are hidden until you deliberately uncover them."
+    },
+    {
+      "id": "staffeng-1e.02.k2",
+      "text": "Knowing what's going on takes both a trained habit of noticing useful facts and access to the discussions and decisions where those facts live."
+    },
+    {
+      "id": "staffeng-1e.02.k3",
+      "text": "Deep immersion in your own scope distorts perspective: you overrate local problems, lose empathy for other teams, stop noticing chronic issues, and forget what the work was for."
+    },
+    {
+      "id": "staffeng-1e.02.k4",
+      "text": "You regain perspective by looking at your group as an outsider would, and by building candid relationships with staff engineers in other groups and with people outside engineering."
+    },
+    {
+      "id": "staffeng-1e.02.k5",
+      "text": "Technology is a means to the company's ends, so know its current priorities and its unstated always-true goals, judge success from the users' point of view, and check for existing solutions before building."
+    },
+    {
+      "id": "staffeng-1e.02.k6",
+      "text": "Being right about a change is less than half the battle; without knowing how the organization works, good ideas stall, known obstacles surprise you, and simple decisions take quarters."
+    },
+    {
+      "id": "staffeng-1e.02.k7",
+      "text": "Organizational culture varies along several dimensions, such as secret or open, oral or written and top-down or bottom-up, and each one changes how you should frame and pitch an initiative."
+    },
+    {
+      "id": "staffeng-1e.02.k8",
+      "text": "Whether an organization is driven by power, rules or mission determines how freely information flows, so knowing which one you're in tells you how much risk, planning and patience a change needs."
+    },
+    {
+      "id": "staffeng-1e.02.k9",
+      "text": "Organizations have recurring obstacles and shortcuts, such as gaps between groups, protective gatekeepers, contested ownership and unofficial paths, and mapping them before you start saves time and conflict."
+    },
+    {
+      "id": "staffeng-1e.02.k10",
+      "text": "To influence decisions you must know where they're made and who really sways them, earn a seat by showing value to the organization, and keep it by making yourself cheap to include."
+    },
+    {
+      "id": "staffeng-1e.02.k11",
+      "text": "The organizational terrain changes constantly, so build steady channels of information to yourself, and where groups fail to connect, act as the bridge between them."
+    },
+    {
+      "id": "staffeng-1e.02.k12",
+      "text": "Short-term-only thinking fragments teams and leaves big problems unsolved, so trace work back to its real goal, share a clear story of the destination and the progress so far, and draw a new map if no destination exists."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Fog of war",
+      "definition": "Borrowed from strategy games: the parts of the organizational picture you haven't explored yet, which exist but stay hidden until you go and look."
+    },
+    {
+      "term": "Locator map",
+      "definition": "A view of where your scope sits within the whole company, what borders it and how big it really is, used to keep perspective."
+    },
+    {
+      "term": "Topographical map",
+      "definition": "A view of the organization's terrain: its culture, obstacles, shortcuts and decision paths, used to navigate when getting things done."
+    },
+    {
+      "term": "Treasure map",
+      "definition": "A view of where the organization is trying to go and the milestones along the way, used to judge whether work moves you closer."
+    },
+    {
+      "term": "Boiling frog",
+      "definition": "A metaphor for gradual decline that goes unnoticed because each step feels normal, until a problem is close to a crisis."
+    },
+    {
+      "term": "Objectives that are always true",
+      "definition": "A company's implicit goals, such as staying in business, paying everyone, keeping a good reputation and having a product that works, which are rarely stated unless threatened."
+    },
+    {
+      "term": "Westrum typology",
+      "definition": "A model that sorts organizational cultures by how they handle information: pathological (power-oriented, hoarding), bureaucratic (rule-oriented, channel-bound) and generative (mission-oriented, high trust, free flow)."
+    },
+    {
+      "term": "Chasm",
+      "definition": "A gap between groups whose cultures, goals and norms have grown apart, such as product and infrastructure, making communication and dispute resolution hard."
+    },
+    {
+      "term": "Fortress",
+      "definition": "A team or person who gatekeeps changes and seems determined to block them, usually because they care about quality and safety."
+    },
+    {
+      "term": "Disputed territory",
+      "definition": "Work or systems that several teams believe they own, or whose ownership is split, so nobody can speak for the whole."
+    },
+    {
+      "term": "Uncrossable desert",
+      "definition": "A goal that others have tried and failed to reach so often that the organization now considers it unwinnable."
+    },
+    {
+      "term": "Paved road",
+      "definition": "An official way of doing something that the company has deliberately made the easiest way too, such as a self-service production-readiness checklist."
+    },
+    {
+      "term": "Shadow org chart",
+      "definition": "The unwritten structure of who influences whom, which often differs from the official reporting lines."
+    },
+    {
+      "term": "Gemba",
+      "definition": "A Lean idea of going to where the work happens to see how it really operates; for a staff engineer, staying hands-on with other teams' systems."
+    },
+    {
+      "term": "Bridging",
+      "definition": "Deliberately connecting parts of an organization that would otherwise have big information gaps between them."
+    },
+    {
+      "term": "Technology tree",
+      "definition": "A dependency graph, as in strategy games, where you invest in intermediate steps because they unlock the thing you actually want."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.02.c1",
+      "type": "basic",
+      "front": "Why map your organization as three separate maps instead of one detailed picture?",
+      "back": "Each answers a different question: where your work sits in the whole, how to get things done, and where everyone is going. Overlaying them would be as unreadable as one map showing elevation, voting districts and subway lines.",
+      "keyIdeaId": "staffeng-1e.02.k1",
+      "tags": ["context", "staff-engineering"]
+    },
+    {
+      "id": "staffeng-1e.02.c2",
+      "type": "basic",
+      "front": "You've just joined a company and feel you understand very little about how it works. In map terms, what's going on?",
+      "back": "The fog of war: the context, how things work and everyone's goals all exist, but you haven't explored them yet. Some clears through everyday learning; the rest you have to set out to uncover.",
+      "keyIdeaId": "staffeng-1e.02.k1",
+      "tags": ["context", "onboarding", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c3",
+      "type": "basic",
+      "front": "What does a locator map show a staff engineer?",
+      "back": "Where your scope sits in the wider company: what lies along its borders and how big your part really is when you zoom out. It keeps you honest about which of your projects would show up on a company-wide map.",
+      "keyIdeaId": "staffeng-1e.02.k1",
+      "tags": ["perspective", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c4",
+      "type": "basic",
+      "front": "What does a topographical map of your organization show?",
+      "back": "The terrain you have to cross to get things done: culture, fault lines between groups, hazards and difficult people, plus the existing paths, such as how decisions are made and the official and shadow org charts.",
+      "keyIdeaId": "staffeng-1e.02.k1",
+      "tags": ["navigating", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c5",
+      "type": "basic",
+      "front": "What does a treasure map show, and what might you discover while drawing it?",
+      "back": "The destination and the stops on the way, so you can tell whether a project is a goal or just a milestone. You may find there's no destination at all, or several incompatible ones.",
+      "keyIdeaId": "staffeng-1e.02.k1",
+      "tags": ["goals", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c6",
+      "type": "basic",
+      "front": "Two engineers hear the same all-hands announcement about a big marketing push. Weeks later, one of them has the team ready for a traffic spike. What skill did they use?",
+      "back": "Paying attention: sifting facts that affect your work out of the noise and remembering them. Like an experienced walker spotting tracks others miss, they knew what to look for.",
+      "keyIdeaId": "staffeng-1e.02.k2",
+      "tags": ["context", "learning"]
+    },
+    {
+      "id": "staffeng-1e.02.c7",
+      "type": "cloze",
+      "front": "Knowing what's going on takes both skill and {{c1::access}}: noticing doesn't help if the discussions and decisions that affect your work never reach you.",
+      "back": "Much useful information can only be asked for if you know it exists. Getting into the places where decisions happen is a separate problem from paying attention.",
+      "keyIdeaId": "staffeng-1e.02.k2",
+      "tags": ["context", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.02.c8",
+      "type": "basic",
+      "front": "Your team believes its problem is unique and is about to design a novel solution. What risk of deep focus should you check for?",
+      "back": "Overrating your local problem. When everyone around you cares about the same things, those things look special. Genuinely new problems are rare, so look for prior art before reinventing the wheel.",
+      "keyIdeaId": "staffeng-1e.02.k3",
+      "tags": ["perspective", "prioritization"]
+    },
+    {
+      "id": "staffeng-1e.02.c9",
+      "type": "basic",
+      "front": "A teammate says another team's project is trivial and they could build it in a weekend. What is that a sign of?",
+      "back": "Lost empathy: your own rich domain fills the view and everything else looks simple. The same distortion makes it hard to talk with non-engineers, and in incidents it can make a team forget the users waiting for the fix.",
+      "keyIdeaId": "staffeng-1e.02.k3",
+      "tags": ["perspective", "empathy"]
+    },
+    {
+      "id": "staffeng-1e.02.c10",
+      "type": "basic",
+      "front": "What does the boiling frog metaphor warn engineering teams about?",
+      "back": "Gradual decline becomes normal. A messy config file or a broken deploy you've worked around for months stops looking like something to fix, so you can't judge how close it is to a crisis. (Real frogs jump out; the metaphor still works.)",
+      "keyIdeaId": "staffeng-1e.02.k3",
+      "tags": ["perspective", "technical-debt", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c11",
+      "type": "basic",
+      "front": "Your group is still working on a project it started two years ago to support a wider company goal. What should you check?",
+      "back": "Whether that goal still matters, or has been met some other way. Siloed teams can keep doing their piece long after the purpose is gone, with nobody feeling responsible for the end result.",
+      "keyIdeaId": "staffeng-1e.02.k3",
+      "tags": ["perspective", "goals"]
+    },
+    {
+      "id": "staffeng-1e.02.c12",
+      "type": "cloze",
+      "front": "When you only ever work on your own small piece of a project, you can lose sight of the {{c1::ethics}} of the whole and end up building something you wouldn't accept if you stepped back.",
+      "back": "Part of forgetting what the work is for. Looking at the whole picture is how you notice.",
+      "keyIdeaId": "staffeng-1e.02.k3",
+      "tags": ["perspective", "responsibility"]
+    },
+    {
+      "id": "staffeng-1e.02.c13",
+      "type": "basic",
+      "front": "A new hire visibly winces as you walk them through your team's architecture, which you're proud of. Why is their reaction worth taking seriously?",
+      "back": "They have no history with the system and didn't live through its gradual changes, so they see it as it really is. Insiders lose that view, even after real improvements; often it takes an even newer person to show you the problems again.",
+      "keyIdeaId": "staffeng-1e.02.k4",
+      "tags": ["perspective", "onboarding"]
+    },
+    {
+      "id": "staffeng-1e.02.c14",
+      "type": "basic",
+      "front": "You're new and the systems look badly designed. How should you voice that?",
+      "back": "With humility. Hindsight makes \"why didn't they just...\" easy; assume there were good reasons for how things are. Being new isn't a licence to be a jerk.",
+      "keyIdeaId": "staffeng-1e.02.k4",
+      "tags": ["onboarding", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.02.c15",
+      "type": "basic",
+      "front": "Why should a staff engineer think of the staff engineers in other groups as their team?",
+      "back": "Belonging to something bigger than your group breaks the echo chamber and gives you a less biased picture of the whole organization. With enough goodwill, you can tell each other hard truths without it becoming contentious.",
+      "keyIdeaId": "staffeng-1e.02.k4",
+      "tags": ["perspective", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.02.c16",
+      "type": "basic",
+      "front": "Why build friendly relationships with product, customer support and admin staff, not just engineers?",
+      "back": "They give you a different view of what matters to the business. Support often knows more about your product than you do, and admins tend to be well connected and know what's going on.",
+      "keyIdeaId": "staffeng-1e.02.k4",
+      "tags": ["relationships", "perspective"]
+    },
+    {
+      "id": "staffeng-1e.02.c17",
+      "type": "basic",
+      "front": "Customers are leaving because your product lacks core features that competitors have. Is now a good time to push for a quarter of technical debt work?",
+      "back": "Probably not. What matters depends on the company's current situation. When things are calm and growth is coming, that's a better time to shore up foundations.",
+      "keyIdeaId": "staffeng-1e.02.k5",
+      "tags": ["prioritization", "goals"]
+    },
+    {
+      "id": "staffeng-1e.02.c18",
+      "type": "cloze",
+      "front": "Besides its stated objectives, every company has {{c1::objectives that are always true}}: keep existing, pay everyone, keep a good reputation, and have a product that works and that customers want.",
+      "back": "They're so obvious they only get stated when they're in danger. Know the implicit goals as well as the explicit ones.",
+      "keyIdeaId": "staffeng-1e.02.k5",
+      "tags": ["goals", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c19",
+      "type": "basic",
+      "front": "You can't explain, even to yourself, why your current work needs a staff engineer. What does that suggest?",
+      "back": "You may be working on the wrong thing. You don't have to be on the single most important project, but your time shouldn't be wasted. When company goals shift, your scope or focus may need to shift too.",
+      "keyIdeaId": "staffeng-1e.02.k5",
+      "tags": ["prioritization", "scope"]
+    },
+    {
+      "id": "staffeng-1e.02.c20",
+      "type": "basic",
+      "front": "Your service comfortably meets its availability SLO, but many users still can't reach it because of network problems outside your system. Is that your concern?",
+      "back": "Yes. Users don't distinguish your endpoint from their DNS, ISP or CDN; the site either works or it doesn't. Measure success from their point of view (one search engine team went as far as chasing down unreliable ISPs). The same holds when your customers are internal teams.",
+      "keyIdeaId": "staffeng-1e.02.k5",
+      "tags": ["customers", "metrics"]
+    },
+    {
+      "id": "staffeng-1e.02.c21",
+      "type": "basic",
+      "front": "Before building a new system to solve your group's problem, what should you do, and why?",
+      "back": "Study what already exists inside and outside the company. Most problems aren't new, and what counts is that the problem gets solved, whether or not you write anything new. (It's why design docs have an alternatives-considered section.)",
+      "keyIdeaId": "staffeng-1e.02.k5",
+      "tags": ["exploration", "design"]
+    },
+    {
+      "id": "staffeng-1e.02.c22",
+      "type": "basic",
+      "front": "You're sure your organization needs a big change, but months later nothing has happened. What have you probably not done?",
+      "back": "Convinced people to care. Being right is less than half the battle: you need to know who can sponsor or spread the idea, and how to carry it over the finish line so it becomes real.",
+      "keyIdeaId": "staffeng-1e.02.k6",
+      "tags": ["influence", "sponsors"]
+    },
+    {
+      "id": "staffeng-1e.02.c23",
+      "type": "basic",
+      "front": "You announce a new cross-team initiative the week after quarterly OKRs are locked. What's likely to happen?",
+      "back": "A hard fight, and possibly a quarter's wait before any progress. Planning cycles make some times of year far better for asking for staffing or rallying people behind a goal.",
+      "keyIdeaId": "staffeng-1e.02.k6",
+      "tags": ["planning", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c24",
+      "type": "basic",
+      "front": "A colleague dismisses organizational skills as \"politics\" that real engineers shouldn't need. What's the counterargument?",
+      "back": "They are engineering: accounting for the humans in the system, being clear about the problem, weighing long-term consequences and trading off priorities. Without them every change is much harder.",
+      "keyIdeaId": "staffeng-1e.02.k6",
+      "tags": ["navigating", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.02.c25",
+      "type": "compare",
+      "front": "Secret vs open organization: what information-sharing mistake can cost you trust in each?",
+      "back": "Secret: resharing something your boss told you in confidence. Open: holding information back or not making sure everyone knows what's happening, which looks political. Open cultures have their own costs too: information overload and more drama.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "communication"]
+    },
+    {
+      "id": "staffeng-1e.02.c26",
+      "type": "compare",
+      "front": "Oral vs written culture: how should you put forward a significant decision in each?",
+      "back": "Oral: talk it through quickly; a long design doc won't get read and writing things down may draw pushback. Written (often bigger, more mature companies): write the design doc or change ticket, or you'll look sloppy.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "design-docs"]
+    },
+    {
+      "id": "staffeng-1e.02.c27",
+      "type": "compare",
+      "front": "Top-down vs bottom-up company: who should you try to win over first with a new idea?",
+      "back": "Bottom-up: fellow practitioners, whose grassroots support carries it (though broad initiatives stall and disagreements can deadlock with no decider). Top-down: your local director, since decisions flow from above (fast, but missing local context).",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c28",
+      "type": "compare",
+      "front": "Fast-moving vs deliberate company: how should you frame a large, multi-year initiative?",
+      "back": "Fast: as an incremental path that delivers value right away, since long projects repel them. Deliberate: by showing you've thought through the whole plan, since they change course slowly.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "planning"]
+    },
+    {
+      "id": "staffeng-1e.02.c29",
+      "type": "basic",
+      "front": "You need help from another team and DM one of their engineers instead of filing a ticket. When does that backfire, and when is it the only thing that works?",
+      "back": "In a strict front-door culture it's seen as rude queue-jumping. In a back-channel culture it may be the only real way to get things done, and filing a ticket could mean waiting a month. Formal channels are slower but more predictable and fair.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "communication"]
+    },
+    {
+      "id": "staffeng-1e.02.c30",
+      "type": "basic",
+      "front": "Every team is understaffed and overloaded. What kind of initiative is most likely to succeed?",
+      "back": "One that frees up time without major investment, ideally something you can do alone or with a little help, so busy people don't have to commit to anything new. Anything off the road map tends to get an instant no.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c31",
+      "type": "basic",
+      "front": "In a company with a rigid, long-standing hierarchy, you volunteer for a high-profile project. What might go wrong?",
+      "back": "It may already be earmarked as someone else's promotion project, and you'll ruffle feathers. In crystallized hierarchies, know your place in the structure and when your turn will come.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "career"]
+    },
+    {
+      "id": "staffeng-1e.02.c32",
+      "type": "cloze",
+      "front": "In a {{c1::liquid}} organization you can change your place in the structure, but you'll have to seek out high-impact work yourself rather than wait to be assigned it.",
+      "back": "Such companies often claim to be meritocracies, but access to opportunities and sponsorship is still shaped by bias. The opposite is a crystallized hierarchy, where people rise together.",
+      "keyIdeaId": "staffeng-1e.02.k7",
+      "tags": ["engineering-culture", "career"]
+    },
+    {
+      "id": "staffeng-1e.02.c33",
+      "type": "basic",
+      "front": "What is the Westrum typology of organizational cultures?",
+      "back": "A model that sorts cultures by how information flows: pathological (power-oriented, information hoarded), bureaucratic (rule-oriented, information follows channels, turf protected) and generative (mission-oriented, high trust, information flows freely).",
+      "keyIdeaId": "staffeng-1e.02.k8",
+      "tags": ["engineering-culture", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c34",
+      "type": "basic",
+      "front": "You conclude your organization is bureaucratic, or worse, pathological. How do you adjust the way you push for change?",
+      "back": "Bureaucratic: plan ahead, stay within the rules, respect the chain of command. Pathological: take fewer risks and protect yourself when you do. Either way, budget more time; knowing the road is rocky also keeps you from raging at what you can't control.",
+      "keyIdeaId": "staffeng-1e.02.k8",
+      "tags": ["engineering-culture", "navigating"]
+    },
+    {
+      "id": "staffeng-1e.02.c35",
+      "type": "cloze",
+      "front": "In a {{c1::generative}} culture, failures lead to inquiry rather than blame, and people who bring bad news are welcomed rather than punished.",
+      "back": "Research from the DORA group links high-trust cultures with free information flow to better software delivery. Blameless postmortems, experimentation and cross-functional teams are typical traits.",
+      "keyIdeaId": "staffeng-1e.02.k8",
+      "tags": ["engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.02.c36",
+      "type": "basic",
+      "front": "Product engineering and the infrastructure org can barely agree on anything, and disputes between them drag on. What's this on the topographical map?",
+      "back": "A chasm: the groups' cultures, norms and goals evolved separately, so communicating and deciding across the gap is hard. Smaller chasms form between teams too, where responsibilities don't quite meet and work falls through.",
+      "keyIdeaId": "staffeng-1e.02.k9",
+      "tags": ["navigating", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c37",
+      "type": "basic",
+      "front": "An architecture review group seems determined to block your change before they've even understood it. What's their most likely motive, and how do you get through?",
+      "back": "Usually they care about quality and safety: a fortress. Bring sponsorship from someone they respect, or meet their \"password\" (show risks are mitigated, do the checklists, answer the comments). A drawn-out fight is a Pyrrhic victory; going around them loses their wisdom.",
+      "keyIdeaId": "staffeng-1e.02.k9",
+      "tags": ["navigating", "influence", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c38",
+      "type": "basic",
+      "front": "You need to migrate a critical system whose ownership is split across three teams, and each says \"probably fine, but ask the next team\". What's the risk?",
+      "back": "This is disputed territory: nobody can speak for the whole system, so you end up rebuilding the context yourself and may still get it wrong. In the author's case the migration failed, and aligning three teams on the rollback was painful.",
+      "keyIdeaId": "staffeng-1e.02.k9",
+      "tags": ["navigating", "ownership", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c39",
+      "type": "basic",
+      "front": "You want to revive a goal that everyone says can't be done because it has failed so many times before. What do you need first?",
+      "back": "Evidence that convinces you and others this attempt will be different. It's an uncrossable desert: worth trying sometimes, but know going in that the fight may be unwinnable.",
+      "keyIdeaId": "staffeng-1e.02.k9",
+      "tags": ["navigating", "risk", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c40",
+      "type": "basic",
+      "front": "What is a paved road in an organization?",
+      "back": "An official way of doing something that has been deliberately made the easiest way too, such as a self-service checklist for getting a component production-ready. If you have them, know where they are and use them.",
+      "keyIdeaId": "staffeng-1e.02.k9",
+      "tags": ["navigating", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c41",
+      "type": "basic",
+      "front": "Decisions keep catching you by surprise, and opinions you thought everyone shared suddenly shift. What does that tell you?",
+      "back": "You don't understand how decisions get made in your organization or who influences them. Until you do, you can't anticipate or shape them.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["decision-making", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c42",
+      "type": "basic",
+      "front": "You catch yourself asking why \"they\" won't listen to your proposals. What does that vague pronoun suggest?",
+      "back": "It means you don't know exactly who you need to convince, and if \"they\" is the whole organization, that's part of the problem. Being technically right is only the start; you must convince the right people.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["decision-making", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c43",
+      "type": "basic",
+      "front": "How do you find out where decisions in your area really get made?",
+      "back": "Look at managers' meetings, directors' staff meetings and architecture channels, and ask a trusted colleague to explain how one specific decision got made, making clear you're not fighting it. Sometimes there's no room at all: decisions happen in one-on-ones, or nowhere.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.02.c44",
+      "type": "basic",
+      "front": "You want to join the weekly meeting where technical direction is set. How should you make the case?",
+      "back": "Argue from the organization's benefit, not your career: show what you'd add that's missing and how it helps the group reach its goals. Prepare a clear story and practise it before asking.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["decision-making", "influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c45",
+      "type": "basic",
+      "front": "You've finally been invited into the room where decisions happen. How do you make sure you're invited back?",
+      "back": "Add value and reduce the cost of including you: come prepared, speak concisely and be collaborative and low-friction. If you make the group slower at deciding, you'll be dropped.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["decision-making", "meetings"]
+    },
+    {
+      "id": "staffeng-1e.02.c46",
+      "type": "basic",
+      "front": "What is the shadow org chart?",
+      "back": "The unwritten map of who influences whom, which often differs from official reporting lines. The influencers on it are the people whose support a change needs first.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["influence", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c47",
+      "type": "basic",
+      "front": "A director seemed fully on board with your proposal, then went cold after talking with a long-tenured, not especially senior engineer. What's happening, and what should you do?",
+      "back": "That engineer sits high on the shadow org chart: the director trusts their judgment on what will work. Win them over too, and early on, make friends who can tell you how influence really flows.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["influence", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.02.c48",
+      "type": "cloze",
+      "front": "On the shadow org chart, {{c1::connectors}} know people all across the organization, while old-timers carry influence from long tenure regardless of title.",
+      "back": "Both tend to have a good sense of what will and won't work, and people with formal rank rely on them. Their buy-in is real progress.",
+      "keyIdeaId": "staffeng-1e.02.k10",
+      "tags": ["influence"]
+    },
+    {
+      "id": "staffeng-1e.02.c49",
+      "type": "basic",
+      "front": "What is gemba, and how might a staff engineer practise it?",
+      "back": "The Lean idea of going to where the work happens to see how it really runs. Pair on the occasional change, manage incidents or do a deploy for a system you want to understand; drifting from the technology costs both context and credibility.",
+      "keyIdeaId": "staffeng-1e.02.k11",
+      "tags": ["context", "credibility", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c50",
+      "type": "basic",
+      "front": "You find \"networking\" awkward. What's an easy, genuine way to start a conversation with someone in another department?",
+      "back": "Ask a question, show interest in their work, or sincerely compliment something they chose to do. Most people like explaining their work. Small talk is learnable, and with someone junior it's your job to make it comfortable.",
+      "keyIdeaId": "staffeng-1e.02.k11",
+      "tags": ["relationships", "communication"]
+    },
+    {
+      "id": "staffeng-1e.02.c51",
+      "type": "basic",
+      "front": "What is bridging, and what does it look like day to day?",
+      "back": "Connecting parts of the organization that would otherwise have big information gaps. In practice: sending the summary email nobody else is sending, introducing two people who should have talked a month ago, or writing a doc that shows how projects connect.",
+      "keyIdeaId": "staffeng-1e.02.k11",
+      "tags": ["communication", "relationships", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c52",
+      "type": "basic",
+      "front": "Two groups that need each other barely communicate, and everyone else steers clear of the mess. Why might a staff engineer head straight into it?",
+      "back": "The problems that slow organizations down are mostly human ones, so making dangerous territory passable for everyone is often where a staff engineer has the most impact.",
+      "keyIdeaId": "staffeng-1e.02.k11",
+      "tags": ["leadership", "cross-team-projects"]
+    },
+    {
+      "id": "staffeng-1e.02.c53",
+      "type": "basic",
+      "front": "Teams don't know the long-term direction. Why does that tend to pile up cruft?",
+      "back": "They either build for every possible future, making solutions overcomplicated, or make local choices that may diverge from everyone else's and become an odd edge case others have to work around.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["goals", "technical-debt"]
+    },
+    {
+      "id": "staffeng-1e.02.c54",
+      "type": "basic",
+      "front": "A team only ever works on short, clearly specified tasks. Why do its engineers stop growing?",
+      "back": "They never practise spotting and filling the gaps between assigned tasks, which is what big projects demand, so they don't build that muscle or learn to tell the story of why they did the work.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["goals", "learning"]
+    },
+    {
+      "id": "staffeng-1e.02.c55",
+      "type": "basic",
+      "front": "What's the technology tree analogy for engineering work?",
+      "back": "As in strategy games, capabilities form a dependency graph: you research intermediate steps because they unlock what you actually want. Unless you remember the end goal and keep heading for it, you never get there.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["goals", "term"]
+    },
+    {
+      "id": "staffeng-1e.02.c56",
+      "type": "basic",
+      "front": "Your team is building a new service mesh. Why trace the chain of \"why\" behind it?",
+      "back": "The mesh exists to make the microservices framework easier, so new services start faster, so teams ship features faster: the real goal is shorter time to market. Knowing that lets you judge whether any proposed work actually moves you closer.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["goals", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.02.c57",
+      "type": "basic",
+      "front": "You've worked out the real destination. What should the map you share with others contain?",
+      "back": "Your starting point, the destination and the reasoning for the route; any hazards or shortcuts that matter, with no distractions; and a clear definition of success so everyone knows what they're aiming for.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["goals", "communication"]
+    },
+    {
+      "id": "staffeng-1e.02.c58",
+      "type": "cloze",
+      "front": "When telling the story of a long effort, describe where you {{c1::came from}} as well as where you're going, because people easily forget their progress and feel they're getting nowhere.",
+      "back": "As the person with the map, you can show the group it's getting closer, or course-correct if it isn't.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["communication", "motivation"]
+    },
+    {
+      "id": "staffeng-1e.02.c59",
+      "type": "basic",
+      "front": "You discover that different groups are heading for incompatible destinations. What's a cheap first step?",
+      "back": "Write up briefly where the groups disagree or are confused and circulate it, which forces the conversation into the open. If no shared destination emerges, it's time to draw a new map: create a vision or strategy.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["alignment", "writing"]
+    },
+    {
+      "id": "staffeng-1e.02.c60",
+      "type": "basic",
+      "front": "Why does a staff engineer need a running story of their own work?",
+      "back": "Staff-level impact takes longer to show, so it's harder and more important to explain. A narrative looking back and ahead turns small weekly tasks into part of a bigger journey.",
+      "keyIdeaId": "staffeng-1e.02.k12",
+      "tags": ["career", "goals"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.02.q1",
+      "type": "mcq",
+      "question": "A staff engineer has spent four years on the same platform team. Which is the clearest sign their perspective has narrowed?",
+      "options": [
+        "They know the platform's failure modes in detail",
+        "They no longer notice a flaky deploy process the team has worked around for months",
+        "They ask the product teams what they need from the platform",
+        "They read design docs from other groups"
+      ],
+      "answer": "They no longer notice a flaky deploy process the team has worked around for months",
+      "explanation": "Tuning out chronic problems (the boiling frog) is one of the four risks of deep focus. Deep knowledge is fine, and the other two are ways of keeping perspective."
+    },
+    {
+      "id": "staffeng-1e.02.q2",
+      "type": "short",
+      "question": "Your service meets its SLO every month, but customers complain it's often unreachable. Explain why the SLO alone isn't a good measure of success.",
+      "answer": "Users don't separate your service from their DNS, ISP or CDN; they only see whether it works. Success has to be measured from their point of view, which may mean working on problems outside your own system.",
+      "explanation": "Metrics like SLOs are useful but depend on who defines \"available\". Without understanding the customer, you lack real perspective on what's important."
+    },
+    {
+      "id": "staffeng-1e.02.q3",
+      "type": "mcq",
+      "question": "You want to start a two-year migration at a young, fast-moving company. How should you pitch it?",
+      "options": [
+        "Present a complete, fully costed two-year plan before asking for anything",
+        "Frame it as an incremental path that shows value in the first few weeks",
+        "Wait until the company becomes more deliberate",
+        "Escalate directly to the CTO to get it mandated"
+      ],
+      "answer": "Frame it as an incremental path that shows value in the first few weeks",
+      "explanation": "Fast organizations are wary of long projects, so they need to see value immediately. A thorough whole plan is what deliberate organizations want."
+    },
+    {
+      "id": "staffeng-1e.02.q4",
+      "type": "short",
+      "question": "A gatekeeping team keeps blocking your change. Describe two ways through and why fighting it out is usually a bad option.",
+      "answer": "Bring sponsorship from someone they respect, or meet their bar (show the risks are mitigated, complete their checklists, answer review comments). A protracted fight costs so much that even winning feels like a loss, and going around them loses their expertise.",
+      "explanation": "Most gatekeepers block changes because they care about quality and safety, so meeting their concerns usually works better than treating them as enemies."
+    },
+    {
+      "id": "staffeng-1e.02.q5",
+      "type": "mcq",
+      "question": "You ask to join the meeting where your org sets technical direction. Which argument is most likely to work?",
+      "options": [
+        "Being excluded is hurting your chances of promotion",
+        "As a staff engineer you're entitled to be there",
+        "You bring context on cross-team dependencies the group is missing, which would help it make better calls",
+        "Other staff engineers at other companies attend such meetings"
+      ],
+      "answer": "You bring context on cross-team dependencies the group is missing, which would help it make better calls",
+      "explanation": "Including someone has a real cost to the group, so the case has to be about the organization's benefit, not yours."
+    },
+    {
+      "id": "staffeng-1e.02.q6",
+      "type": "short",
+      "question": "Your manager's manager seems to agree with you, but decisions keep going another way. What might you be missing, and how would you find out?",
+      "answer": "The shadow org chart: the leader may lean on a trusted connector or old-timer whose views carry more weight than titles suggest. Make friends, ask a trusted colleague how a recent decision came about, and win over the real influencers.",
+      "explanation": "Informal influence doesn't follow the official hierarchy, and it isn't visible when you're new."
+    },
+    {
+      "id": "staffeng-1e.02.q7",
+      "type": "mcq",
+      "question": "Which is the best example of a staff engineer bridging?",
+      "options": [
+        "Rewriting another team's service so it fits better with yours",
+        "Introducing two engineers in different orgs who are solving the same problem without knowing it",
+        "Escalating every cross-team disagreement to a director",
+        "Joining every team's standup"
+      ],
+      "answer": "Introducing two engineers in different orgs who are solving the same problem without knowing it",
+      "explanation": "Bridging closes information gaps between groups: introductions, summaries nobody else sends, documents linking related projects."
+    },
+    {
+      "id": "staffeng-1e.02.q8",
+      "type": "short",
+      "question": "Your team has been focused purely on the next release for a year. Name two problems this short-term focus is likely to have caused.",
+      "answer": "Any two of: teams drifting in different directions, big multi-step problems never getting finished, cruft from hedging or one-off local decisions, competing initiatives, and engineers not growing because they never fill gaps between tasks.",
+      "explanation": "Short-term wins are fine, but without a shared long-term destination, effort fragments and nobody builds the skills big projects need."
+    }
+  ],
+  "applyPrompts": [
+    "Sketch your organization's topographical map: mark one chasm, one fortress, one patch of disputed territory and one unofficial shortcut. Compare it with a colleague's. Where do you disagree?",
+    "Pick a project you're working on and trace its chain of \"why\" up to a company goal. Does every link still hold?",
+    "Think of the last decision that surprised you. Where was it actually made, and who influenced it? What would it take for you to be in that room next time?"
+  ]
+}

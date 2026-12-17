@@ -1,0 +1,142 @@
+{
+  "chapterId": "14",
+  "weight": "light",
+  "preview": "Libraries save enormous effort, but code that calls a vendor's classes directly everywhere can end up chained to that vendor. Some libraries also lean on language features that make their classes impossible to replace in tests. This short chapter looks at how that happens and what to do when a library won't give you a seam.",
+  "summary": "Reusing a library can save a project a lot of time, but scattering direct calls to it through your code makes it very hard to leave. A team that wants to switch vendors, for example because licensing costs rose sharply, may find that pulling out the calls amounts to a rewrite. Believing you'll never need to change a library tends to make it true.\n\nEach direct, hard-wired call to a library class is a missed chance for a seam. Libraries that provide interfaces for their concrete classes are easy to fake. Ones whose classes are final or sealed, or whose key methods are non-virtual, leave you no way to substitute them in a test, and the usual fix is a thin wrapper of your own around the parts you use.\n\nThe underlying problem is that library designers often use language features to enforce design rules, forgetting that code has to run in tests as well as in production. Two tensions are common. The once dilemma: a library that insists on a single instance can block techniques like a static setter, leaving wrapping as the only option. The restricted override dilemma: making methods non-virtual has some design value, but it blocks sensing and separation, and plenty of good code is written in languages where everything is overridable. A coding convention, such as treating a public method as non-virtual in production while overriding it in tests, often serves as well as a restrictive language feature.",
+  "preReadingQuestions": [
+    "How can relying on a library save a project time and later trap it?",
+    "What can you do when a library class is final and you need to fake it in a test?",
+    "Why might a language feature meant to enforce good design make code harder to test?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.14.k1",
+      "text": "Scattering direct calls to a library through your code makes it very costly to replace, so assuming you'll never change it becomes a self-fulfilling prophecy."
+    },
+    {
+      "id": "welc-1e.14.k2",
+      "text": "When a library's classes are final, sealed or have non-virtual key methods, a thin wrapper of your own is often the only way to fake them in tests."
+    },
+    {
+      "id": "welc-1e.14.k3",
+      "text": "Library designers who enforce design rules with language features forget that code must run in tests as well as production, and those rules can make testing nearly impossible."
+    },
+    {
+      "id": "welc-1e.14.k4",
+      "text": "A library that enforces a single instance (the once dilemma) can block singleton-breaking techniques such as a static setter, leaving wrapping as the remaining option."
+    },
+    {
+      "id": "welc-1e.14.k5",
+      "text": "Making methods non-virtual (the restricted override dilemma) blocks sensing and separation, and a convention of not overriding public methods in production often gives the same benefit while leaving tests free to override."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Once dilemma",
+      "definition": "The conflict that arises when a library assumes only one instance of a class can exist, which makes it hard to substitute a fake in tests."
+    },
+    {
+      "term": "Restricted override dilemma",
+      "definition": "The conflict between making methods non-virtual for design reasons and needing to override them in tests to sense or separate behavior."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.14.c1",
+      "type": "basic",
+      "front": "Your code calls a vendor's library directly in hundreds of places, and the vendor sharply raises its licensing fees. Why might switching be nearly impossible?",
+      "back": "Separating out all those direct calls to use another vendor's library would amount to a rewrite. Keeping library calls behind your own boundary is what keeps that option open.",
+      "keyIdeaId": "welc-1e.14.k1",
+      "tags": ["legacy-code", "libraries", "design"]
+    },
+    {
+      "id": "welc-1e.14.c2",
+      "type": "cloze",
+      "front": "Each direct, hard-wired call to a library class is a missed chance for a {{c1::seam}}.",
+      "back": "Direct calls fix the dependency in place; going through your own interface or wrapper lets tests substitute something else.",
+      "keyIdeaId": "welc-1e.14.k1",
+      "tags": ["libraries", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.14.c3",
+      "type": "code",
+      "front": "`FtpClient` is a library class declared `final`, and `ReportUploader` needs a test without a network. What can you do?\n```java\nclass ReportUploader {\n  private final FtpClient ftp = new FtpClient();\n  void upload(Report r) {\n    ftp.put(r.name(), r.bytes());\n  }\n}\n```",
+      "back": "Write a thin wrapper of your own, for example a `FileDrop` interface with a `put` method and a real implementation that delegates to `FtpClient`. Have `ReportUploader` depend on the wrapper, and pass a fake in tests.",
+      "keyIdeaId": "welc-1e.14.k2",
+      "tags": ["libraries", "dependency-breaking", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.14.c4",
+      "type": "basic",
+      "front": "Which library design choices leave you unable to fake a library class in tests?",
+      "back": "Concrete classes declared final or sealed, or key methods that are non-virtual, with no interface to implement instead. Libraries that define interfaces for their concrete classes avoid the problem.",
+      "keyIdeaId": "welc-1e.14.k2",
+      "tags": ["libraries", "testability"]
+    },
+    {
+      "id": "welc-1e.14.c5",
+      "type": "basic",
+      "front": "What do library designers often forget when they use language features to enforce design constraints?",
+      "back": "That good code runs in test environments as well as production. A constraint that helps in production can make testing code that uses the library nearly impossible.",
+      "keyIdeaId": "welc-1e.14.k3",
+      "tags": ["libraries", "testability", "design"]
+    },
+    {
+      "id": "welc-1e.14.c6",
+      "type": "basic",
+      "front": "What is the once dilemma?",
+      "back": "When a library assumes there will be only one instance of a class, it becomes hard to use fakes, and techniques like a static setter may be impossible. Wrapping the singleton is sometimes the only way out.",
+      "keyIdeaId": "welc-1e.14.k4",
+      "tags": ["libraries", "singletons", "term"]
+    },
+    {
+      "id": "welc-1e.14.c7",
+      "type": "basic",
+      "front": "What is the restricted override dilemma?",
+      "back": "Non-virtual methods have some design value, but they stop tests from overriding behavior to sense or separate it. The more methods are locked down, the fewer seams you have.",
+      "keyIdeaId": "welc-1e.14.k5",
+      "tags": ["libraries", "testability", "term"]
+    },
+    {
+      "id": "welc-1e.14.c8",
+      "type": "compare",
+      "front": "Non-virtual methods enforced by the language vs a team convention not to override public methods in production: which gives you more, and why?",
+      "back": "Often the convention. Production code gets the same discipline, while tests can still override methods selectively. Lots of good code is written in languages where every method can be overridden.",
+      "keyIdeaId": "welc-1e.14.k5",
+      "tags": ["design", "testability"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.14.q1",
+      "type": "mcq",
+      "question": "A library's key class is sealed, has no interface, and talks to hardware. What's usually the best way to get your code that uses it under test?",
+      "options": [
+        "Subclass it and override the hardware calls",
+        "Write a thin wrapper of your own around the parts you use and fake the wrapper",
+        "Use Introduce Static Setter on the library class",
+        "Test only against real hardware"
+      ],
+      "answer": "Write a thin wrapper of your own around the parts you use and fake the wrapper",
+      "explanation": "A sealed class can't be subclassed, and you can't add a setter to code you don't own. A wrapper creates the seam the library lacks."
+    },
+    {
+      "id": "welc-1e.14.q2",
+      "type": "short",
+      "question": "Why does the chapter call the belief \"we'll never change this library\" a self-fulfilling prophecy?",
+      "answer": "Believing it, teams call the library directly everywhere, and that spread of calls is exactly what makes changing it later so expensive that you effectively can't.",
+      "explanation": "The coupling the belief permits is what locks the decision in."
+    },
+    {
+      "id": "welc-1e.14.q3",
+      "type": "short",
+      "question": "Your team debates making most public methods non-virtual to protect the design. What's the testing argument against it, and an alternative?",
+      "answer": "Non-virtual methods remove the ability to override behavior in tests for sensing and separation. Instead, adopt a convention of not overriding those methods in production code, which keeps the discipline while letting tests override selectively.",
+      "explanation": "A convention can often protect the design as well as a restrictive language feature does, without blocking tests."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you work on, pick one third-party library and search for how many places call it directly. What would replacing it cost?",
+    "Have you met a library class you couldn't fake because it was final, sealed or a singleton? What wrapper would have given you a seam?"
+  ]
+}

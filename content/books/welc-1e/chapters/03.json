@@ -1,0 +1,223 @@
+{
+  "chapterId": "03",
+  "weight": "core",
+  "preview": "Getting a class under test is rarely just a matter of creating it and calling its methods. Sometimes you can't run it apart from the rest of the system, and sometimes you can run it but can't see what it did. This chapter names those two problems and introduces the main tool for the second: replacing a collaborator with a stand-in your test can inspect.",
+  "summary": "In an ideal system you could create any object in a test and start asking it questions. In legacy code, dependencies get in the way: creating one object needs others, which need others, until most of the system is in the harness, and in C++ link time alone can kill fast feedback. There are two reasons to break dependencies. Separation is needed when you can't get a piece of code into a harness to run at all. Sensing is needed when it runs but you can't get at the effects it has, because they go to another object, such as hardware or the network, that you can't observe. A class that configures network devices over sockets shows both problems at once.\n\nMany techniques serve separation, but one dominates sensing: faking collaborators. Pull the code that talks to the hard-to-observe thing behind an interface, have the class accept that interface, and in tests pass a fake object that records what it was told. A fake has two sides: the interface methods the class under test calls, and extra methods the test uses to inspect what happened, which is why the test holds it by its concrete type. Fakes can be simple classes, or in non-object-oriented code, alternative functions that record values somewhere tests can read.\n\nTests through fakes are real tests. They don't prove the hardware works, but they show exactly how one class affects its collaborator, which divides the problem and localizes errors. Mock objects go further by holding expectations and verifying them themselves; they help when you'd otherwise write many fakes, but simple fakes are enough most of the time.",
+  "preReadingQuestions": [
+    "What are the two different reasons you might need to break a dependency to test a class?",
+    "How can a test check what a class sent to a hardware device without the device?",
+    "Is a test that uses a fake collaborator really testing anything?",
+    "When are mock objects worth it over simple hand-written fakes?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.03.k1",
+      "text": "Dependencies make classes hard to test because creating one object can require a chain of others until much of the system ends up in the harness."
+    },
+    {
+      "id": "welc-1e.03.k2",
+      "text": "There are two reasons to break dependencies for testing: separation, when you can't get code into a harness to run, and sensing, when you can't access the effects the code has."
+    },
+    {
+      "id": "welc-1e.03.k3",
+      "text": "Many techniques serve separation, but the dominant technique for sensing is replacing a collaborator with a fake object the test can inspect."
+    },
+    {
+      "id": "welc-1e.03.k4",
+      "text": "To use a fake, move the code that talks to the hard-to-observe resource into its own class behind an interface, and have the class under test accept that interface."
+    },
+    {
+      "id": "welc-1e.03.k5",
+      "text": "A fake object has two sides: the interface methods the class under test calls, and extra methods that let the test see what happened, so the test holds it by its concrete type."
+    },
+    {
+      "id": "welc-1e.03.k6",
+      "text": "Tests through fakes are real tests: they don't prove the whole system works, but they pin down how one class affects its collaborators, which helps localize errors."
+    },
+    {
+      "id": "welc-1e.03.k7",
+      "text": "Mock objects are fakes that verify expected calls themselves; they pay off when you'd write many fakes, but simple fakes are enough in most cases."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Sensing",
+      "definition": "Breaking a dependency so a test can observe values or effects that the code under test computes but you can't otherwise reach."
+    },
+    {
+      "term": "Separation",
+      "definition": "Breaking a dependency so a piece of code can be run in a test harness at all, apart from the rest of the system."
+    },
+    {
+      "term": "Fake object",
+      "definition": "An object that impersonates a collaborator of the class under test, typically recording what it receives so the test can check it."
+    },
+    {
+      "term": "Mock object",
+      "definition": "A fake that is told in advance which calls to expect and then verifies by itself that they happened."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.03.c1",
+      "type": "basic",
+      "front": "Why does trying to test one class in legacy code often end with most of the system in the harness?",
+      "back": "To create the object you need objects of other classes, which need objects of still more classes, and so on. Without breaking dependencies the chain keeps growing; in C++ the link time alone can make quick test runs impossible.",
+      "keyIdeaId": "welc-1e.03.k1",
+      "tags": ["dependency-breaking", "testability"]
+    },
+    {
+      "id": "welc-1e.03.c2",
+      "type": "compare",
+      "front": "Sensing vs separation: what problem does each solve?",
+      "back": "Separation is for when you can't get the code into a harness to run at all. Sensing is for when it runs but you can't see the effects it has, for example on another object or a device. You often need both.",
+      "keyIdeaId": "welc-1e.03.k2",
+      "tags": ["dependency-breaking", "testability"]
+    },
+    {
+      "id": "welc-1e.03.c3",
+      "type": "basic",
+      "front": "What is sensing, as a reason to break dependencies?",
+      "back": "Breaking a dependency so a test can access values or effects the code produces that you otherwise can't observe.",
+      "keyIdeaId": "welc-1e.03.k2",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.03.c4",
+      "type": "basic",
+      "front": "What is separation, as a reason to break dependencies?",
+      "back": "Breaking a dependency so a piece of code can be run in a test harness at all, apart from the rest of the application.",
+      "keyIdeaId": "welc-1e.03.k2",
+      "tags": ["dependency-breaking", "term"]
+    },
+    {
+      "id": "welc-1e.03.c5",
+      "type": "code",
+      "front": "You want to test `setSchedule`. Which problems, sensing or separation, does this class give you?\n```java\nclass Thermostat {\n  Thermostat(String deviceAddress) {\n    socket = new DeviceSocket(deviceAddress); // connects\n  }\n  void setSchedule(Schedule s) {\n    socket.send(encode(s));\n  }\n}\n```",
+      "back": "Both. Separation: constructing it connects to a real device, so it won't run in a harness without one. Sensing: its only effect is what it sends over the socket, which the test can't see.",
+      "keyIdeaId": "welc-1e.03.k2",
+      "tags": ["dependency-breaking", "testability"]
+    },
+    {
+      "id": "welc-1e.03.c6",
+      "type": "cloze",
+      "front": "There are many techniques for separation, but the dominant technique for sensing is {{c1::faking collaborators}}.",
+      "back": "Put an object you control where the real collaborator was, and test through it.",
+      "keyIdeaId": "welc-1e.03.k3",
+      "tags": ["test-doubles", "dependency-breaking"]
+    },
+    {
+      "id": "welc-1e.03.c7",
+      "type": "basic",
+      "front": "What is a fake object?",
+      "back": "An object that impersonates a collaborator of the class under test, usually recording what it was given so the test can check it.",
+      "keyIdeaId": "welc-1e.03.k3",
+      "tags": ["test-doubles", "term"]
+    },
+    {
+      "id": "welc-1e.03.c8",
+      "type": "basic",
+      "front": "A class writes straight to a receipt printer's API from deep inside its methods. What refactoring makes its output testable?",
+      "back": "Move the printer code into its own class that just accepts what to print, put an interface in front of it, and have the original class take that interface. Production passes the real printer class; tests pass a fake that records the output.",
+      "keyIdeaId": "welc-1e.03.k4",
+      "tags": ["dependency-breaking", "test-doubles"]
+    },
+    {
+      "id": "welc-1e.03.c9",
+      "type": "code",
+      "front": "Why does this test declare `log` as `FakeAuditLog` rather than `AuditLog`?\n```java\ninterface AuditLog { void record(String event); }\n\n@Test\nvoid recordsRefund() {\n  FakeAuditLog log = new FakeAuditLog();\n  Refunds refunds = new Refunds(log);\n  refunds.issue(\"order-7\");\n  assertEquals(\"refund order-7\", log.lastEvent());\n}\n```",
+      "back": "`lastEvent()` exists only on the fake, for the test. `Refunds` sees just the `AuditLog` side (`record`); the test needs the other side to check what was recorded.",
+      "keyIdeaId": "welc-1e.03.k5",
+      "tags": ["test-doubles"]
+    },
+    {
+      "id": "welc-1e.03.c10",
+      "type": "cloze",
+      "front": "A fake object has two sides: the {{c1::interface}} methods the class under test calls, and extra methods the test uses to inspect what happened.",
+      "back": "The class under test only sees the interface; the test holds the fake by its concrete type to reach the inspection methods.",
+      "keyIdeaId": "welc-1e.03.k5",
+      "tags": ["test-doubles"]
+    },
+    {
+      "id": "welc-1e.03.c11",
+      "type": "basic",
+      "front": "How can you fake a collaborator in code that isn't object-oriented?",
+      "back": "Define an alternative version of the function that records the values it receives in a data structure the tests can read.",
+      "keyIdeaId": "welc-1e.03.k5",
+      "tags": ["test-doubles"]
+    },
+    {
+      "id": "welc-1e.03.c12",
+      "type": "basic",
+      "front": "A colleague says a test that checks what was sent to a fake display \"isn't really testing\" because the real screen could still be broken. How do you answer?",
+      "back": "It's a real test of something narrower: how this class affects its display. Tests divide and conquer; no single test proves everything. If a bug appears, a passing test here shows it's not in this class, which saves debugging time.",
+      "keyIdeaId": "welc-1e.03.k6",
+      "tags": ["test-doubles", "testing"]
+    },
+    {
+      "id": "welc-1e.03.c13",
+      "type": "basic",
+      "front": "What is a mock object?",
+      "back": "A fake that you tell in advance which calls to expect, then ask to verify; it fails the test if the expected calls didn't happen.",
+      "keyIdeaId": "welc-1e.03.k7",
+      "tags": ["test-doubles", "term"]
+    },
+    {
+      "id": "welc-1e.03.c14",
+      "type": "compare",
+      "front": "Hand-written fake vs mock object: which do you reach for by default?",
+      "back": "A simple fake: easy to write and enough in most situations. Consider mocks, which check expectations themselves, when you find yourself writing many fakes and a mock framework is available for your language.",
+      "keyIdeaId": "welc-1e.03.k7",
+      "tags": ["test-doubles"]
+    },
+    {
+      "id": "welc-1e.03.c15",
+      "type": "code",
+      "front": "How does this test decide pass or fail, compared with a fake that records the last message?\n```java\nMockMailer mailer = new MockMailer();\nmailer.expect(\"send\", \"welcome ana\");\nnew Signup(mailer).register(\"ana\");\nmailer.verify();\n```",
+      "back": "The mock checks itself: `verify()` fails the test if `send` wasn't called with that argument. With a plain fake, the test would read back what was recorded and assert on it.",
+      "keyIdeaId": "welc-1e.03.k7",
+      "tags": ["test-doubles"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.03.q1",
+      "type": "mcq",
+      "question": "A class runs fine in a test, but its only output is a call to a third-party analytics client. What problem do you have?",
+      "options": ["Separation", "Sensing", "Both", "Neither"],
+      "answer": "Sensing",
+      "explanation": "The code runs in the harness, so separation isn't the issue. You can't see its effect, so you need to sense it, typically by passing a fake analytics client."
+    },
+    {
+      "id": "welc-1e.03.q2",
+      "type": "mcq",
+      "question": "What's the main purpose of the extra methods on a fake that aren't part of the interface?",
+      "options": [
+        "To make the fake compile",
+        "To let the test inspect what the class under test did",
+        "To speed up the class under test",
+        "To replace the real implementation in production"
+      ],
+      "answer": "To let the test inspect what the class under test did",
+      "explanation": "The class under test only uses the interface side. The other side exists for the test to read back what was recorded."
+    },
+    {
+      "id": "welc-1e.03.q3",
+      "type": "short",
+      "question": "A class talks directly to a hardware device inside several methods. Describe how you'd make its effects testable without the device.",
+      "answer": "Move the device code into a separate class that takes simple input, put an interface in front of it, and change the original class to accept that interface. In tests, pass a fake implementing the interface that records what it receives, and assert on that.",
+      "explanation": "Moving the code first keeps behavior the same; the interface then lets you swap in the fake."
+    },
+    {
+      "id": "welc-1e.03.q4",
+      "type": "short",
+      "question": "When would you prefer a mock object framework over hand-written fakes, and why not always?",
+      "answer": "When you need many fakes and a framework exists for your language, since mocks set expectations and verify themselves. Not always, because frameworks aren't available everywhere and simple fakes cover most needs.",
+      "explanation": "Mocks are a more powerful kind of fake, not a different idea."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class in a system you've worked on that is hard to test. Is the problem separation, sensing, or both? Which collaborator would you fake first?",
+    "Find a place where your code calls an external device, service or display directly. What interface would you extract, and what would its fake record?"
+  ]
+}

@@ -1,0 +1,543 @@
+{
+  "chapterId": "09",
+  "weight": "supporting",
+  "preview": "After a whole book about doing the staff job well, the last question is where you go from here, and nobody else can answer it for you. This chapter asks what you're really optimizing for, what you need to invest in to get there, and how to tell whether your current role is still helping. It then surveys the many directions a staff+ career can take, most of them not straight up a ladder, and closes on the responsibility senior engineers carry for the industry.",
+  "summary": "You drive your own career, and leveling up means different things to different people. Start with a priority list (money, family, flexibility, learning, impact and so on) and accept that no role satisfies all of it; the trade-offs are personal and they shift over time. Then sketch where you want to go, with help: at staff+ your manager may never have walked your path, so talk to people who have. Don't pick a route only because it's the best signposted.\n\nOpportunities come from skills, contacts and visibility. Almost any skill is learnable if it's worth the time, so invest where you want to be strong, while watching what drains your energy. Opportunities often travel through networks and to people seen doing good work. You become what you spend time on, so choose roles and projects on purpose or you'll get typecast by accident.\n\nCheck your job's health regularly and track it over time: are you learning transferable skills, would you recruit friends, how are your confidence and stress? Trends protect you from both rage-quitting a bad month and drifting for years. Staying long brings feedback loops, depth, relationships and context; moving brings employability, new experiences, growth and often money.\n\nPaths onward are varied: keep going, pursue promotion (knowing what you really want from it), work fewer hours, transfer teams, build a new specialty, explore, try management as a real change of profession, invent a niche shaped like you, change employers (up or down a level), start a company, go independent, or change careers. Whatever you pick, a new role means being a beginner again: learn the organization before reshaping it.\n\nFinally, software shapes people's lives and senior engineers set the industry's culture, so take that responsibility seriously.",
+  "preReadingQuestions": [
+    "If you got everything you wanted from your career, what would that future version of you have that you don't have now?",
+    "How would you tell a bad month at work apart from a job that's slowly making you less employable?",
+    "When is taking a job one level below your current title a smart move?",
+    "Why might a staff engineer who becomes a manager need to give up most of their technical work, and for how long should they commit?",
+    "You're brought in as a senior leader to fix a chaotic organization. Why might running it the way your last company did backfire?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.09.k1",
+      "text": "You are the only one driving your career, so decide what you're optimizing for, knowing that no role satisfies every priority and that the right trade-offs are personal and change over time."
+    },
+    {
+      "id": "staffeng-1e.09.k2",
+      "text": "Plan your path with input from people who took routes you're curious about, because at staff+ your manager may not know the way and the best destinations are often off the signposted trails."
+    },
+    {
+      "id": "staffeng-1e.09.k3",
+      "text": "Almost any tech skill can be learned if it's worth the investment, so invest in what you want to be good at, not only what you're good at now, while steering away from work that steadily drains your energy."
+    },
+    {
+      "id": "staffeng-1e.09.k4",
+      "text": "Opportunities flow through networks and to people others have seen doing good work, and since you get good at whatever you spend time on, choosing roles deliberately is the cheapest way to build the skills, contacts and visibility you want."
+    },
+    {
+      "id": "staffeng-1e.09.k5",
+      "text": "Tracking your job's health over time (learning, transferable skills, willingness to recruit friends, confidence, stress) shields you from recency bias and from slowly sliding into a role that erodes your employability."
+    },
+    {
+      "id": "staffeng-1e.09.k6",
+      "text": "Staying long in one place builds feedback loops, depth, relationships and organizational context, while moving keeps you employable and can unlock experiences, growth, money and roles your company doesn't have."
+    },
+    {
+      "id": "staffeng-1e.09.k7",
+      "text": "Good next steps don't all go up: promotion, fewer hours, a team transfer, a new specialty or a down-level can each be right, as long as you know what you actually want from the move."
+    },
+    {
+      "id": "staffeng-1e.09.k8",
+      "text": "Management is a change of profession rather than a promotion, so moving into it means committing long enough to learn it and accepting that your technical work will shrink."
+    },
+    {
+      "id": "staffeng-1e.09.k9",
+      "text": "Senior roles increasingly fit a specific person, so look for or carve out one shaped like your strengths and energy, be wary of roles that use your strengths but drain you, and don't take a rebound job just to escape."
+    },
+    {
+      "id": "staffeng-1e.09.k10",
+      "text": "Starting a company or going independent trades stability for freedom, and works far better with a cash cushion, an existing network and broad skills, because you lose a company's support structures."
+    },
+    {
+      "id": "staffeng-1e.09.k11",
+      "text": "Any new role makes you a beginner again, so learn the organization and adapt to it before trying to reshape it in the image of your last job."
+    },
+    {
+      "id": "staffeng-1e.09.k12",
+      "text": "Software affects real people's lives and senior engineers set the industry's culture, so treat the work with the care of a life-critical engineering discipline and build for the long term."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Trail map",
+      "definition": "A picture of your career as terrain with many paths, some marked and some not, used to place your goals and see where you may need to leave the obvious route."
+    },
+    {
+      "term": "Personal brand",
+      "definition": "How other people perceive you professionally; an employer buys your time but only borrows your reputation, which you carry to your next job."
+    },
+    {
+      "term": "Engineer/manager pendulum",
+      "definition": "Deliberately alternating between management and individual contributor roles every few years, so each kind of experience strengthens the other."
+    },
+    {
+      "term": "Rebound job",
+      "definition": "A job taken mainly to escape an unhappy situation, often chosen as the opposite of the current one rather than for what you actually want."
+    },
+    {
+      "term": "Downleveling",
+      "definition": "Joining a new employer at a lower level or title than you held before, common when moving to a bigger company with higher expectations per level."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.09.c1",
+      "type": "basic",
+      "front": "A friend says their career feels like finishing a hard level of a game only to land in a new one where everything is harder too. What should they work out before their next move?",
+      "back": "What they're actually optimizing for. A personal priority list (financial security, flexibility, learning, making a difference and so on) keeps you oriented, and it will change over your life.",
+      "keyIdeaId": "staffeng-1e.09.k1",
+      "tags": ["career", "goals"]
+    },
+    {
+      "id": "staffeng-1e.09.c2",
+      "type": "cloze",
+      "front": "Career progression is usually framed as climbing a {{c1::ladder}} toward more seniority, power and money, but that's only a subset of the paths open to you.",
+      "back": "Some people want flexibility, depth, independence or impact more than rank. Know which one you're after before you judge a move.",
+      "keyIdeaId": "staffeng-1e.09.k1",
+      "tags": ["career"]
+    },
+    {
+      "id": "staffeng-1e.09.c3",
+      "type": "basic",
+      "front": "You're weighing a high-paying role against one where you'd learn much more. Why can't a mentor just tell you which is right?",
+      "back": "Roles rarely win on every priority: money, learning, prestige and life outside work pull against each other. Which trade-off is acceptable depends on your priorities, so the call has to be yours.",
+      "keyIdeaId": "staffeng-1e.09.k1",
+      "tags": ["career", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.09.c4",
+      "type": "basic",
+      "front": "What is a career trail map?",
+      "back": "A picture of your career as mountainous terrain with many paths, some well marked and some not. It helps you see where your goal is and where you'll need to leave the obvious trail to reach it.",
+      "keyIdeaId": "staffeng-1e.09.k2",
+      "tags": ["career", "term"]
+    },
+    {
+      "id": "staffeng-1e.09.c5",
+      "type": "compare",
+      "front": "Picking your next role because it's the obvious next step vs picking it because it heads toward a goal: which tends to get you somewhere you want to be, and why?",
+      "back": "Heading toward a goal. Following the marked path keeps you in other people's footsteps; knowing your destination tells you when to leave the trail, even onto a route that seems to lead away for a while.",
+      "keyIdeaId": "staffeng-1e.09.k2",
+      "tags": ["career", "goals"]
+    },
+    {
+      "id": "staffeng-1e.09.c6",
+      "type": "basic",
+      "front": "As a new staff engineer you ask your manager for career guidance and they seem unsure what to suggest. Why is that common, and what do you do?",
+      "back": "At staff+ you're often on a path your manager never took. Seek advice elsewhere: talk to people who've taken the routes you're interested in, read and go to conferences.",
+      "keyIdeaId": "staffeng-1e.09.k2",
+      "tags": ["career", "mentoring"]
+    },
+    {
+      "id": "staffeng-1e.09.c7",
+      "type": "basic",
+      "front": "A colleague says, \"I'm just not good at systems design.\" What reframe does the chapter suggest?",
+      "back": "It's a skill they haven't invested in yet. Almost any tech skill can be learned given enough reason to invest, so treat the gap as unknown rather than unknowable.",
+      "keyIdeaId": "staffeng-1e.09.k3",
+      "tags": ["learning", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c8",
+      "type": "compare",
+      "front": "Investing your learning time in what you're already good at vs what you want to be good at: which does the chapter favor?",
+      "back": "What you want to be good at, since that's how you build skills you need for your goals. You still can't learn everything, and that's fine: strong teams combine people with different subsets of skills.",
+      "keyIdeaId": "staffeng-1e.09.k3",
+      "tags": ["learning"]
+    },
+    {
+      "id": "staffeng-1e.09.c9",
+      "type": "basic",
+      "front": "You're pushing toward a goal through work that leaves you drained every single day. What's the advice?",
+      "back": "Look for a different route to the same goal. A long career depends on lifelong learning, which depends on energy; some hard skills get easier with practice, but some never stop being a slog, so decide what they're worth to you.",
+      "keyIdeaId": "staffeng-1e.09.k3",
+      "tags": ["learning", "energy"]
+    },
+    {
+      "id": "staffeng-1e.09.c10",
+      "type": "basic",
+      "front": "You have strong skills but rarely get offered interesting projects, talks or roles. Why might skills alone not be enough?",
+      "back": "Many opportunities are filled through who people know: project leads get chosen in back-channel conversations and speakers through contacts. Business articles even claim most jobs are never advertised. It pays to be known.",
+      "keyIdeaId": "staffeng-1e.09.k4",
+      "tags": ["networking", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c11",
+      "type": "basic",
+      "front": "You're an introvert and networking events exhaust you. What's a more sustainable way to build a network?",
+      "back": "Reach out one to one about a specific topic the other person will also find interesting, and join only communities that give you energy. The mechanics of talking to people at events are learnable too.",
+      "keyIdeaId": "staffeng-1e.09.k4",
+      "tags": ["networking"]
+    },
+    {
+      "id": "staffeng-1e.09.c12",
+      "type": "basic",
+      "front": "Your conference talk proposal is accepted, and you're tempted to put the slides together on the flight. What's the cost?",
+      "back": "You waste a visibility opportunity. When you take one, show what you can do: being visibly competent is what makes people think of you next time.",
+      "keyIdeaId": "staffeng-1e.09.k4",
+      "tags": ["visibility"]
+    },
+    {
+      "id": "staffeng-1e.09.c13",
+      "type": "cloze",
+      "front": "Because you get good at whatever you spend your time on, it's easy to gain a specialty {{c1::accidentally}} and get typecast by it.",
+      "back": "Years on storage systems give you storage skills, storage contacts and storage lines on your résumé, so storage jobs find you. Choose roles that give you the experiences you actually want.",
+      "keyIdeaId": "staffeng-1e.09.k4",
+      "tags": ["career", "specialization"]
+    },
+    {
+      "id": "staffeng-1e.09.c14",
+      "type": "basic",
+      "front": "You want to end up in a role you've never held, but you don't know what experience it takes. How do you find out?",
+      "back": "Find someone already doing that role or living that lifestyle and ask which experiences got them there. Some things can only be learned at a big company, some only at a small one.",
+      "keyIdeaId": "staffeng-1e.09.k4",
+      "tags": ["career", "mentoring"]
+    },
+    {
+      "id": "staffeng-1e.09.c15",
+      "type": "basic",
+      "front": "Why rate your job's health regularly and look at the trend, instead of judging it by how this week felt?",
+      "back": "It counters recency bias. A mostly good history stops you rage-quitting over one bad month, and a downward trend warns you before a bad situation becomes normal.",
+      "keyIdeaId": "staffeng-1e.09.k5",
+      "tags": ["career", "job-health"]
+    },
+    {
+      "id": "staffeng-1e.09.c16",
+      "type": "cloze",
+      "front": "A key sign of job health is whether you're learning {{c1::transferable}} skills or just learning to cope with your organization's dysfunction.",
+      "back": "Other signals: whether you're growing, whether you'd happily recruit friends, and how your confidence and stress are trending.",
+      "keyIdeaId": "staffeng-1e.09.k5",
+      "tags": ["job-health"]
+    },
+    {
+      "id": "staffeng-1e.09.c17",
+      "type": "basic",
+      "front": "A friend has stagnated in a difficult job for years and now believes nobody else would hire them. What's going on?",
+      "back": "The belief keeps them in the role, and staying makes the skill gap real: a self-fulfilling loop. Long tenure in a stagnant role adds little new experience. A job eroding your confidence is a signal to act.",
+      "keyIdeaId": "staffeng-1e.09.k5",
+      "tags": ["job-health", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c18",
+      "type": "basic",
+      "front": "What does it mean that your employer buys your time but only rents your personal brand?",
+      "back": "Your brand is how people perceive you, and you take it to every future job. If a job makes you less employable, it's costing you something that lasts beyond the job.",
+      "keyIdeaId": "staffeng-1e.09.k5",
+      "tags": ["job-health", "term"]
+    },
+    {
+      "id": "staffeng-1e.09.c19",
+      "type": "basic",
+      "front": "Work has been rough for a while and you can't tell whether it's a phase. What's a blunt question to ask yourself?",
+      "back": "If nothing changed at all, how long would you stay: another month, a year, five years? The answer shows whether you're waiting out a dip or tolerating something you shouldn't.",
+      "keyIdeaId": "staffeng-1e.09.k5",
+      "tags": ["job-health"]
+    },
+    {
+      "id": "staffeng-1e.09.c20",
+      "type": "cloze",
+      "front": "Staying at one company for a long time gives you a {{c1::feedback loop}}: you see the consequences of your own decisions instead of inheriting someone else's.",
+      "back": "You may also watch people you mentored become senior role models themselves. When engineers move often, everyone is living with past decisions made by people who left.",
+      "keyIdeaId": "staffeng-1e.09.k6",
+      "tags": ["career", "tenure"]
+    },
+    {
+      "id": "staffeng-1e.09.c21",
+      "type": "basic",
+      "front": "You're tempted to leave after years at a company, but technical disagreements there are friendly and you know how to get things done. What would you be giving up?",
+      "back": "Relationships and organizational context: goodwill, knowing how the planning process and the shadow org chart work. Those take a long time to rebuild somewhere new.",
+      "keyIdeaId": "staffeng-1e.09.k6",
+      "tags": ["career", "tenure", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.09.c22",
+      "type": "basic",
+      "front": "Your company has more senior engineers than leadership openings, and the area you want to become an expert in isn't one it needs. What does that suggest?",
+      "back": "A mismatch: not every role or growth path exists at every company. Moving may get you the growth you can't get here, and changing jobs is often the faster route to a step up or a pay rise too.",
+      "keyIdeaId": "staffeng-1e.09.k6",
+      "tags": ["career", "tenure"]
+    },
+    {
+      "id": "staffeng-1e.09.c23",
+      "type": "basic",
+      "front": "You've been at one company a long time and plan to stay until you retire. What's the risk to watch for?",
+      "back": "Your skills going stale. Technology, the business, and even leadership norms and communication styles change, so staying still means learning a little just to keep up.",
+      "keyIdeaId": "staffeng-1e.09.k6",
+      "tags": ["career", "learning"]
+    },
+    {
+      "id": "staffeng-1e.09.c24",
+      "type": "basic",
+      "front": "You really want a promotion. What should you ask yourself first?",
+      "back": "What you actually want from it: money, prestige, scope, a seat in the room, a sense of progress? Make sure the next level delivers that, or the new title will feel underwhelming quickly.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["promotion", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c25",
+      "type": "basic",
+      "front": "You're aiming for the next level and compare yourself to someone who's held it for years. Why is that the wrong benchmark?",
+      "back": "You need to show the impact they had when they were promoted, not what they do now after years of growth in the role.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["promotion"]
+    },
+    {
+      "id": "staffeng-1e.09.c26",
+      "type": "basic",
+      "front": "You negotiate a four-day week. What's the most common way it quietly fails?",
+      "back": "The cut hours come out of focus time so you only attend meetings, or you end up working unpaid extra hours to do the fun parts. Decide which hours go, and agree expectations (on-call, promotion, sick days) with your manager.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["working-less", "expectations"]
+    },
+    {
+      "id": "staffeng-1e.09.c27",
+      "type": "compare",
+      "front": "You want something new but like your employer. Internal transfer vs a new company: what does the transfer give you?",
+      "back": "You keep much of your context, relationships and credibility while starting fresh, so you level up fast. You also bridge the two teams and arrive with an outside view of how the new one is seen.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["career", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.09.c28",
+      "type": "basic",
+      "front": "A bigger company offers you a role one level below your current staff title. Why might you take it?",
+      "back": "Downleveling is common when moving to a bigger company with higher expectations, often without a pay cut. It can let you shore up foundations, do more work you enjoy and learn from more senior people. Making title a gate shrinks your options.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["career", "term"]
+    },
+    {
+      "id": "staffeng-1e.09.c29",
+      "type": "basic",
+      "front": "You want to switch companies and go up a level at the same time. When is that easiest?",
+      "back": "When you already know the new company's domain. Asking to operate a level higher while also learning a new industry is a much harder sell. Also check that the industry really sees the new title as a step up.",
+      "keyIdeaId": "staffeng-1e.09.k7",
+      "tags": ["career", "promotion"]
+    },
+    {
+      "id": "staffeng-1e.09.c30",
+      "type": "basic",
+      "front": "What is the engineer/manager pendulum?",
+      "back": "Deliberately moving between management and IC roles every few years. Hands-on work keeps managers credible, management experience makes stronger ICs, and neither move changes your status.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management", "career", "term"]
+    },
+    {
+      "id": "staffeng-1e.09.c31",
+      "type": "cloze",
+      "front": "Becoming a manager isn't a promotion: it's a {{c1::change of profession}} that needs a whole new skill set.",
+      "back": "That's why you can usually improve at only one of engineering or management at a time.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management"]
+    },
+    {
+      "id": "staffeng-1e.09.c32",
+      "type": "basic",
+      "front": "A staff engineer wants to try managing \"for a few months to see\". What's the problem?",
+      "back": "Management takes well over a year to learn, and frequent manager changes disrupt the team and are unfair to reports. Commit to a real multiyear experiment, and expect to do much less technical work, maybe none.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management"]
+    },
+    {
+      "id": "staffeng-1e.09.c33",
+      "type": "basic",
+      "front": "A staff engineer with org-wide scope has never managed anyone and wants to start by running a whole organization. What's the advice?",
+      "back": "Spend time as a line manager first; it's easier to coach managers once you've been one. If a single feature team feels too small, lead a cross-team project with a few people reporting to you.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c34",
+      "type": "compare",
+      "front": "Hybrid tech lead and manager role vs a pure management role: which is the better place to learn management for the first time?",
+      "back": "A pure management role. A hybrid can work if you're already experienced at both sides, ideally with senior people you can delegate to, but learning either skill set on the job inside it is very hard.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management", "role-shape"]
+    },
+    {
+      "id": "staffeng-1e.09.c35",
+      "type": "basic",
+      "front": "You're at the top of your company's IC ladder, interested in the business problems a level up, and the company won't add a rung. Why consider taking reports?",
+      "back": "Managing a team may be your next step to growth there. Taking reports can also give more leverage where decisions and context only reach the manager track.",
+      "keyIdeaId": "staffeng-1e.09.k8",
+      "tags": ["management", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c36",
+      "type": "basic",
+      "front": "You're offered a prestigious role that sounds tailor-made for your strengths, but imagining the day-to-day leaves you exhausted. What's the warning?",
+      "back": "A role that uses your strengths but drains you is a classic career mistake, and prestige makes it worse by letting ego outvote your gut. Aim for the overlap of what you're great at and what you love doing.",
+      "keyIdeaId": "staffeng-1e.09.k9",
+      "tags": ["career", "energy"]
+    },
+    {
+      "id": "staffeng-1e.09.c37",
+      "type": "basic",
+      "front": "Your manager invites you to help design a new role for yourself. How should you shape it?",
+      "back": "Make most of it the work that gives you energy and the rest things you want to practice (one coach suggests about 70/30). The company must genuinely need the role, so expect some compromise.",
+      "keyIdeaId": "staffeng-1e.09.k9",
+      "tags": ["career", "role-shape"]
+    },
+    {
+      "id": "staffeng-1e.09.c38",
+      "type": "basic",
+      "front": "You're burnt out and about to accept the first decent offer, mainly because it's the opposite of your current job. What's the risk?",
+      "back": "It's a rebound job: it gets you out but often isn't a good long-term fit, because escaping what makes you miserable isn't the same as finding what you want. Take your time if you can.",
+      "keyIdeaId": "staffeng-1e.09.k9",
+      "tags": ["career", "term"]
+    },
+    {
+      "id": "staffeng-1e.09.c39",
+      "type": "basic",
+      "front": "You're interviewing for staff roles at other companies. How should you use the process to understand the job?",
+      "back": "Ask explicitly what staff means there and what your job would be, since every company assumes something different. Treat the interview questions as hints about how they see the role; you're interviewing them too.",
+      "keyIdeaId": "staffeng-1e.09.k9",
+      "tags": ["career", "expectations"]
+    },
+    {
+      "id": "staffeng-1e.09.c40",
+      "type": "basic",
+      "front": "You plan to found a startup or go independent in a few years. Why might you optimize for compensation until then?",
+      "back": "To build a cash safety net. Both paths often mean a stretch with little income, and savings are what make the risk bearable.",
+      "keyIdeaId": "staffeng-1e.09.k10",
+      "tags": ["independence", "career"]
+    },
+    {
+      "id": "staffeng-1e.09.c41",
+      "type": "basic",
+      "front": "Why does going independent as a consultant or contractor work much better with an existing network?",
+      "back": "Clients and collaborators need to know what you can do and come to you. Marketing becomes a permanent part of the job, and the work is often less glamorous and less stable than a big-company role.",
+      "keyIdeaId": "staffeng-1e.09.k10",
+      "tags": ["independence", "networking"]
+    },
+    {
+      "id": "staffeng-1e.09.c42",
+      "type": "basic",
+      "front": "You're still employed but plan to become an indie app developer. What should you do with your remaining time at the company?",
+      "back": "Learn from as many teams and disciplines as you can, from design and security to release and marketing. As an indie you lose those support structures and own all of it.",
+      "keyIdeaId": "staffeng-1e.09.k10",
+      "tags": ["independence", "learning"]
+    },
+    {
+      "id": "staffeng-1e.09.c43",
+      "type": "basic",
+      "front": "You're hired as a senior leader to stabilize a chaotic organization, and you're tempted to run it the way your last company did. Why is that risky, and what's the alternative?",
+      "back": "Leaders who remake a new organization in the image of their old one tend to fail more often. Learn the culture first and adapt your leadership to what this organization needs.",
+      "keyIdeaId": "staffeng-1e.09.k11",
+      "tags": ["new-role", "leadership"]
+    },
+    {
+      "id": "staffeng-1e.09.c44",
+      "type": "cloze",
+      "front": "In a new role, solve some problems but stay humble: assume previous technical decisions had {{c1::good reasons}}, because everything has trade-offs.",
+      "back": "Your old maps of the organization are out of date. Talk to many people, learn the shadow org chart and figure out how to be in the right rooms.",
+      "keyIdeaId": "staffeng-1e.09.k11",
+      "tags": ["new-role", "navigating"]
+    },
+    {
+      "id": "staffeng-1e.09.c45",
+      "type": "basic",
+      "front": "A teammate says bugs in your consumer app don't matter much because \"it's not life-critical\". How would you push back?",
+      "back": "Lost work, a dropped claim or a privacy leak causes real stress and harm, and software increasingly runs life-critical systems. The engineers you train now may build them later, so diligence and care need to be habits.",
+      "keyIdeaId": "staffeng-1e.09.k12",
+      "tags": ["ethics", "responsibility"]
+    },
+    {
+      "id": "staffeng-1e.09.c46",
+      "type": "basic",
+      "front": "Why do short tenures and fast promotions make it tempting to build poor long-term software?",
+      "back": "If you'll move on in a couple of years, you're rewarded for the current moment, the current profit and the current promotion, not for the systems and technical debt the next generation inherits.",
+      "keyIdeaId": "staffeng-1e.09.k12",
+      "tags": ["ethics", "technical-debt"]
+    },
+    {
+      "id": "staffeng-1e.09.c47",
+      "type": "cloze",
+      "front": "What senior engineers actually do sets the {{c1::culture}} of the whole industry, so your choices about what's negotiable matter beyond your own team.",
+      "back": "Know how your software will be used and be firm about the non-negotiables. You can take the job seriously and still enjoy it.",
+      "keyIdeaId": "staffeng-1e.09.k12",
+      "tags": ["role-model", "engineering-culture"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.09.q1",
+      "type": "mcq",
+      "question": "A staff engineer has had three bad weeks and is drafting a resignation. Which approach does the chapter suggest for deciding?",
+      "options": [
+        "Quit now, since staying in a bad job erodes skills",
+        "Look at job-health ratings tracked over months to see whether this is a dip or a trend",
+        "Ask their manager whether they should stay",
+        "Stay at least a year, since short tenures look bad"
+      ],
+      "answer": "Look at job-health ratings tracked over months to see whether this is a dip or a trend",
+      "explanation": "Tracking signals like learning, confidence and stress over time counters recency bias: a mostly good record argues against rage-quitting, while a consistent decline argues for acting."
+    },
+    {
+      "id": "staffeng-1e.09.q2",
+      "type": "short",
+      "question": "Give one strong reason to stay at a company for many years and one strong reason to move, from a staff engineer's point of view.",
+      "answer": "Stay: you see the consequences of your own decisions, build depth, and keep relationships and organizational context that take years to rebuild. Move: stay employable with transferable skills, find experiences or roles your company doesn't offer, or get growth and pay faster.",
+      "explanation": "Neither is the default right answer; the chapter treats both as legitimate, and the right one depends on your priority list."
+    },
+    {
+      "id": "staffeng-1e.09.q3",
+      "type": "mcq",
+      "question": "Which statement about moving from staff engineer into management matches the chapter?",
+      "options": [
+        "It's the natural promotion once you've outgrown the IC ladder",
+        "A hybrid tech lead and manager role is the safest place to learn management",
+        "It's a change of profession that needs a multiyear commitment and less technical work",
+        "You should start at the same scope you held as an IC, such as director"
+      ],
+      "answer": "It's a change of profession that needs a multiyear commitment and less technical work",
+      "explanation": "Management builds a different skill set and takes well over a year to learn. Hybrids suit people already experienced at both, and starting as a line manager is advised before managing managers."
+    },
+    {
+      "id": "staffeng-1e.09.q4",
+      "type": "short",
+      "question": "Why might accepting a lower title at a new company be a good career move rather than a step backward?",
+      "answer": "Bigger companies often have higher expectations per level, so downleveling can come without a pay cut, and it can bring stronger foundations, more of the work you enjoy and more senior people to learn from. Insisting on title limits your options.",
+      "explanation": "The chapter argues that thinking of a career only as everything increasing narrows your choices."
+    },
+    {
+      "id": "staffeng-1e.09.q5",
+      "type": "mcq",
+      "question": "You've spent five years on storage systems and keep getting storage job offers, though you'd like to work on something else. What does the chapter say caused this?",
+      "options": [
+        "Storage is the only area with staff-level demand",
+        "You get good at what you spend time on, so your skills, contacts and résumé built an accidental specialty",
+        "Recruiters ignore anything outside your current title",
+        "You didn't build enough external visibility"
+      ],
+      "answer": "You get good at what you spend time on, so your skills, contacts and résumé built an accidental specialty",
+      "explanation": "Experience compounds into credentials and connections in one area. The fix is choosing roles and projects deliberately for the experience you want next."
+    },
+    {
+      "id": "staffeng-1e.09.q6",
+      "type": "short",
+      "question": "You start a new staff role at a different company. Describe how you'd spend your first stretch there.",
+      "answer": "Act like a beginner: talk to many people, rebuild your picture of the organization and its shadow org chart, learn how to be in the right rooms, solve some problems while assuming past decisions had reasons, and adapt to the culture rather than imposing your old company's ways.",
+      "explanation": "Leaders who try to mold a new organization in their previous workplace's image tend to fail more often than those who learn first."
+    },
+    {
+      "id": "staffeng-1e.09.q7",
+      "type": "mcq",
+      "question": "Which is the chapter's main reason senior engineers should take software seriously?",
+      "options": [
+        "Regulators increasingly audit software teams",
+        "Software affects people's lives, and what senior engineers do sets the industry's culture",
+        "Serious engineers get promoted faster",
+        "Fun and creativity lead to buggy code"
+      ],
+      "answer": "Software affects people's lives, and what senior engineers do sets the industry's culture",
+      "explanation": "Bugs, bias, abuse and leaks harm real people, software runs more life-critical systems each year, and the habits senior people model spread. The chapter says you can still enjoy the work."
+    }
+  ],
+  "applyPrompts": [
+    "Write your current career priority list, then score how well your job meets each item. What's great that you might be taking for granted, and what's missing?",
+    "Picture yourself five years from now having reached your goal. Which skill, résumé line or relationship does that person have that you don't, and what role or project could give it to you next?",
+    "Rate your job today on learning, transferable skills, willingness to recruit friends, confidence and stress. Set a reminder to do it again monthly and look at the trend in six months."
+  ]
+}

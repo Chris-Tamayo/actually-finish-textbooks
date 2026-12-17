@@ -1,0 +1,67 @@
+{
+  "bookId": "staffeng-1e",
+  "items": [
+    {
+      "id": "staffeng-1e.s1",
+      "afterChapter": "03",
+      "chapterIds": ["01", "02", "03"],
+      "prompt": "You've just joined a mid-sized company as its first staff engineer in a product group of six teams. Every team picks its own databases and deploy tooling, two teams are quietly building overlapping services, and your manager says only \"help us get our technical direction in order\". Using Part I, describe your first few months: how you'd pin down your role, learn the organization, and decide whether a written vision or strategy is needed and how you'd get it adopted.",
+      "keyPoints": [
+        "Write down your understanding of your scope, focus and goals and check it with your manager before diving in.",
+        "Avoid local maxima: look at the overlapping services and tooling from the whole group's point of view, not one team's.",
+        "Build your three maps: where the group fits in the company, how decisions and influence really work here, and where everyone thinks they're heading.",
+        "Learn the culture (written or oral, top-down or bottom-up, open or secret) and pitch accordingly; find where decisions are made and who sways them.",
+        "Check whether someone is already leading a similar effort and join or share it rather than competing.",
+        "Only write a vision or strategy if alignment won't happen otherwise; if one decision is blocking, just make that decision.",
+        "Get a sponsor, a small committed core group and a realistic scope, then draft, interview widely and decide explicitly with trade-offs named.",
+        "Treat alignment as the real work: socialize before any decision meeting, tell a story people can retell, and make the result official with staffing."
+      ]
+    },
+    {
+      "id": "staffeng-1e.s2",
+      "afterChapter": "06",
+      "chapterIds": ["04", "05", "06"],
+      "prompt": "Your director asks you to lead a migration off a legacy job scheduler that eight teams depend on. A similar attempt stalled two years ago, the platform team that owns the replacement is overloaded, and you already have two other commitments. Using Part II, explain whether and how you'd take it on, how you'd set it up, and what you'd do when it stalls halfway.",
+      "keyPoints": [
+        "Weigh the project's opportunity cost and its effect on your energy, credibility, social capital, skills and quality of life; say no to or hand off something else if you take it.",
+        "Understand the commitment's shape over time and set boundaries such as a timebox or exit criteria.",
+        "Confirm goals, success metrics and your role with the sponsor in writing, and learn from the history of the failed attempt and the people involved.",
+        "Agree which leader owns what, set small usable milestones, and tell the platform team early exactly what you'll need.",
+        "Write the design down, including the hard cases and how users will change behavior, rather than polishing easy cases first.",
+        "When blocked by another team, find their reason first, ask for less, make it easy to say yes, and escalate calmly with facts if needed.",
+        "Move a half-finished migration by doing as much of the work as possible yourself, making the new way the default and showing progress.",
+        "Report status honestly (no watermelon), and judge done by users actually being off the old system, or end the project deliberately if it's doomed."
+      ]
+    },
+    {
+      "id": "staffeng-1e.s3",
+      "afterChapter": "09",
+      "chapterIds": ["07", "08", "09"],
+      "prompt": "You notice that on your team only you write design docs, review the risky changes and handle incidents, and a promising mid-level engineer seems stuck. You're also wondering whether this job is still right for you. Using Part III, describe how you'd change the way you work so the team grows and keeps going without you, and how you'd decide what to do next in your own career.",
+      "keyPoints": [
+        "Your habits set the culture: model the standards you want, own mistakes openly and admit what you don't know.",
+        "Measure your impact by what wouldn't happen without you, not by doing everything yourself.",
+        "Move from individual help to group help to catalyst structures: write advice down, teach others to teach, add guardrails that make the right path easy.",
+        "Teach by having the learner do the work, give reviews that explain why, and coach with questions rather than answers.",
+        "Give the mid-level engineer a real stretch opportunity, truly delegate it, and sponsor them while watching for bias in who gets chances.",
+        "Plan to give your job away so the team doesn't depend on you for incidents or designs.",
+        "Check your role's health over time: learning, transferable skills, stress, whether you'd recruit friends to it.",
+        "Decide what you're optimizing for; staying, a new specialty, management or a move can all be right if you know why."
+      ]
+    },
+    {
+      "id": "staffeng-1e.s4",
+      "afterChapter": "09",
+      "chapterIds": ["01", "02", "03", "04", "05", "06", "07", "08", "09"],
+      "prompt": "A senior engineer asks you, \"What does a staff engineer actually do that I don't?\" Answer them using the book's three pillars: big-picture thinking, project execution and leveling up others. For each, give one concrete behavior and the trap it avoids, then explain what ties the three together.",
+      "keyPoints": [
+        "Big picture: seeing beyond one team's interests, building maps of the organization and creating shared direction, avoiding local maxima and short-term thinking.",
+        "Execution: leading ambiguous cross-team projects and unsticking stalled ones, avoiding projects that drift, stall at code complete or report green while red.",
+        "Leveling up: being a role model and raising others' skills through advice, teaching, guardrails and opportunity, avoiding becoming a bottleneck or a hero.",
+        "Time is finite, so choosing what to work on, and what not to, is itself a core skill.",
+        "All three are leadership without authority: influence earned through credibility, writing things down and building trust.",
+        "The common thread is that the job is making the organization succeed, not maximizing your own output."
+      ]
+    }
+  ]
+}

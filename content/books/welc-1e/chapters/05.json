@@ -1,0 +1,189 @@
+{
+  "chapterId": "05",
+  "weight": "light",
+  "preview": "Legacy code work leans on a small toolkit: something to refactor with, something to stand in for awkward collaborators, and something to write and run tests in. This chapter surveys those tools and, more usefully, what to watch for in each: how far an automated refactoring can be trusted, and why simple, free frameworks tend to beat elaborate testing products.",
+  "summary": "Beyond an editor and a build system, legacy work needs a testing framework, and refactoring tools help where they exist. A change counts as refactoring only if it preserves behavior, and tools differ in how carefully they check that. Some don't check at all, so try a new tool with sanity checks first, such as extracting a method under a name that already exists in the class or a base class. If the tool's refactorings don't reliably preserve behavior, don't use them. Even with a trustworthy tool, chaining automated refactorings without other edits is only safe as far as the tool's checks go; a variable inlined into a loop can quietly repeat a side effect. Having tests first is the safer default.\n\nMock objects stand in for dependencies you remove, supplying values so the code under test can be exercised, and libraries for them are freely available. For unit tests, expensive tools that drive the GUI often disappoint: user interfaces change often, sit far from the logic, and make failures hard to diagnose. The free xUnit family works better. Tests are written in the same language as the code, run in isolation, and can be grouped into suites. A runner creates a separate test object for each test method, so tests can't affect each other, with setUp and tearDown running around each one. Languages without reflection, such as C++, need some other way to register tests, which smaller frameworks handle with macros.\n\nFor tests that span many classes, FIT runs tables of inputs and expected outputs embedded in ordinary documents and marks each cell as passing or failing, which gives people who specify the system and developers a shared, executable view of what it does. Fitnesse hosts FIT tests in a wiki.",
+  "preReadingQuestions": [
+    "If a tool performs a refactoring for you, do you still need tests?",
+    "How can you check whether a refactoring tool really preserves behavior?",
+    "Why do test frameworks create a fresh object for every test method?",
+    "Why are GUI-driven testing tools often a poor investment?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.05.k1",
+      "text": "A refactoring tool is only as safe as the behavior checks it performs, so test a new tool with sanity checks and fall back to manual, careful techniques if it doesn't preserve behavior."
+    },
+    {
+      "id": "welc-1e.05.k2",
+      "text": "Automated refactorings without tests are reasonable only when the tool is known to be safe and you make no hand edits between them; otherwise put tests around the code first."
+    },
+    {
+      "id": "welc-1e.05.k3",
+      "text": "Testing everything through a GUI is usually more work than expected and gives poor feedback, because interfaces change often and sit far from the logic being tested."
+    },
+    {
+      "id": "welc-1e.05.k4",
+      "text": "xUnit frameworks succeed through simplicity: tests are written in the code's own language, run in isolation, and can be grouped into suites that run on demand."
+    },
+    {
+      "id": "welc-1e.05.k5",
+      "text": "An xUnit runner creates a separate object for each test method so tests can't affect each other, and builds fixtures in setUp rather than the constructor so resources are allocated only when each test runs."
+    },
+    {
+      "id": "welc-1e.05.k6",
+      "text": "FIT runs tables of inputs and expected outputs written inside ordinary documents as tests, giving the people who specify a system and the developers a shared, executable view of it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "xUnit",
+      "definition": "A small family of unit-testing frameworks, ported to many languages, in which tests are written in the code's own language, run in isolation, and are grouped into suites."
+    },
+    {
+      "term": "setUp and tearDown",
+      "definition": "Methods an xUnit framework runs before and after each test method to create and clean up that test's objects."
+    },
+    {
+      "term": "FIT",
+      "definition": "Framework for Integrated Tests: a tool that runs tables of inputs and expected outputs embedded in HTML documents as tests and marks each cell as passing or failing."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.05.c1",
+      "type": "basic",
+      "front": "You're trying a new automated refactoring tool. What's a quick sanity check of whether it really preserves behavior?",
+      "back": "Extract a method using a name the class, or one of its base classes, already defines. A safe tool flags it; one that doesn't can make you accidentally override a method and break code.",
+      "keyIdeaId": "welc-1e.05.k1",
+      "tags": ["refactoring", "tools"]
+    },
+    {
+      "id": "welc-1e.05.c2",
+      "type": "cloze",
+      "front": "A change is a refactoring only if it {{c1::preserves behavior}}, so a refactoring tool is only as trustworthy as the checks it makes.",
+      "back": "Some tools check carefully; others at the fringes don't, and can introduce subtle bugs. If yours doesn't preserve behavior, refactor by hand with the careful techniques instead.",
+      "keyIdeaId": "welc-1e.05.k1",
+      "tags": ["refactoring", "tools", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.05.c3",
+      "type": "code",
+      "front": "A tool offers to inline `step` into the loop and remove the variable. What goes wrong?\n```java\nvoid advance() {\n  int step = counter.next();\n  for (int i = 0; i < 10; i++) {\n    total += step;\n  }\n}\n```",
+      "back": "`counter.next()` would be called ten times instead of once, so its side effect repeats and `total` changes. The tool didn't preserve behavior, which is why tests around the code are the safer default even with automated refactoring.",
+      "keyIdeaId": "welc-1e.05.k2",
+      "tags": ["refactoring", "tools", "behavior-preservation"]
+    },
+    {
+      "id": "welc-1e.05.c4",
+      "type": "basic",
+      "front": "When is it reasonable to use automated refactorings on code with no tests?",
+      "back": "When the tool's refactorings are known to be safe and you go from one automated refactoring to the next with no hand edits in between, and you know what the tool checks and what it doesn't.",
+      "keyIdeaId": "welc-1e.05.k2",
+      "tags": ["refactoring", "tools"]
+    },
+    {
+      "id": "welc-1e.05.c5",
+      "type": "basic",
+      "front": "Your team wants to buy a tool that tests everything through the user interface. What problems should you raise?",
+      "back": "It's usually more work than expected. UIs change often, so tests break; and they sit far from the logic, so when a test fails it's hard to tell why.",
+      "keyIdeaId": "welc-1e.05.k3",
+      "tags": ["testing", "tools"]
+    },
+    {
+      "id": "welc-1e.05.c6",
+      "type": "basic",
+      "front": "What is xUnit?",
+      "back": "A simple design for unit-testing frameworks, ported to most languages: tests are written in the same language as the code, run in isolation, and can be grouped into suites to run on demand.",
+      "keyIdeaId": "welc-1e.05.k4",
+      "tags": ["testing", "tools", "term"]
+    },
+    {
+      "id": "welc-1e.05.c7",
+      "type": "basic",
+      "front": "Can an xUnit framework run tests larger than unit tests?",
+      "back": "Yes. It doesn't care how big a test is; if it can be written in the language, xUnit can run it. Tests spanning many classes are more naturally the job of tools like FIT, though.",
+      "keyIdeaId": "welc-1e.05.k4",
+      "tags": ["testing", "tools"]
+    },
+    {
+      "id": "welc-1e.05.c8",
+      "type": "basic",
+      "front": "Two test methods in one xUnit test class both modify a list field. Why don't they interfere?",
+      "back": "The runner creates a separate instance of the test class for each test method, and each instance runs setUp to build its own fields, so no state is shared between tests.",
+      "keyIdeaId": "welc-1e.05.k5",
+      "tags": ["testing", "tools"]
+    },
+    {
+      "id": "welc-1e.05.c9",
+      "type": "basic",
+      "front": "Why do xUnit test classes build their objects in setUp rather than in the constructor?",
+      "back": "The runner creates one object per test method up front. Allocating in setUp means resources are only created just before each test runs, and problems during setup can be detected and reported as part of that test.",
+      "keyIdeaId": "welc-1e.05.k5",
+      "tags": ["testing", "tools", "term"]
+    },
+    {
+      "id": "welc-1e.05.c10",
+      "type": "basic",
+      "front": "Why are xUnit frameworks harder to build in C++ than in Java, and how do lighter C++ frameworks cope?",
+      "back": "C++ has no reflection, so the runner can't find test methods at runtime; you must register each one. Lighter frameworks use a macro that defines each test and registers it in a static list automatically.",
+      "keyIdeaId": "welc-1e.05.k4",
+      "tags": ["testing", "tools", "cpp"]
+    },
+    {
+      "id": "welc-1e.05.c11",
+      "type": "basic",
+      "front": "What is FIT?",
+      "back": "Framework for Integrated Tests: it runs tables of inputs and expected outputs embedded in HTML documents as tests and returns the same document with each cell marked as passing or failing.",
+      "keyIdeaId": "welc-1e.05.k6",
+      "tags": ["testing", "tools", "term"]
+    },
+    {
+      "id": "welc-1e.05.c12",
+      "type": "basic",
+      "front": "How can document-based tests like FIT improve communication between developers and the people who specify a system?",
+      "back": "Specifiers write documents with test tables before a feature exists; the tests run but fail. As developers build the feature they pass, so everyone shares one up-to-date, executable view of what the system does.",
+      "keyIdeaId": "welc-1e.05.k6",
+      "tags": ["testing", "tools"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.05.q1",
+      "type": "mcq",
+      "question": "You discover your IDE's extract-method refactoring sometimes changes behavior. What should you do?",
+      "options": [
+        "Keep using it, but only on small methods",
+        "Stop using its automated refactorings and follow the careful manual techniques",
+        "Use it, then review the diff by eye",
+        "Use it only in code that already has tests, and skip writing new ones"
+      ],
+      "answer": "Stop using its automated refactorings and follow the careful manual techniques",
+      "explanation": "The point of a refactoring tool is guaranteed behavior preservation. If it can't provide that, the manual, conservative approach is safer."
+    },
+    {
+      "id": "welc-1e.05.q2",
+      "type": "short",
+      "question": "Why does an xUnit runner create a separate object for every test method?",
+      "answer": "So each test gets its own fresh state from setUp and no test can affect another. Tests stay isolated and can be run in any order or individually.",
+      "explanation": "Isolation is one of xUnit's core features, alongside writing tests in the code's language and grouping them into suites."
+    },
+    {
+      "id": "welc-1e.05.q3",
+      "type": "mcq",
+      "question": "Which is the strongest reason not to rely on GUI-driven tests for most of your testing?",
+      "options": [
+        "They can't be automated",
+        "They sit far from the logic and break when the volatile UI changes, making failures hard to diagnose",
+        "They can only test one class at a time",
+        "They require the tests to be written in a different language"
+      ],
+      "answer": "They sit far from the logic and break when the volatile UI changes, making failures hard to diagnose",
+      "explanation": "GUI testing can be automated, but it is usually more work than teams expect and gives slow, vague feedback compared with unit tests."
+    }
+  ],
+  "applyPrompts": [
+    "Take the refactoring tool you use most and try the sanity checks from this chapter on it. Does it catch a name clash with a method in a base class?",
+    "Look at how tests in a project you've worked on are set up. Is any state shared between tests in a way that could make one test's result depend on another?"
+  ]
+}

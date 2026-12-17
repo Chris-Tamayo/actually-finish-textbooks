@@ -1,0 +1,1240 @@
+{
+  "chapterId": "25",
+  "weight": "core",
+  "preview": "When code can't be tested until a dependency is broken, but the dependency can't be safely broken without tests, you need moves that are hard to get wrong. This chapter is a catalog of such moves, each aimed at a different kind of dependency: a parameter, an object built in a constructor, a global, a static call, or something the language or build ties in. Knowing the whole set lets you pick the least invasive one for the situation in front of you.",
+  "summary": "These techniques are refactorings built to be done before tests exist. Each preserves behavior through small, mechanical steps, leaning on copying signatures exactly and on compile errors to show what to fix. Many make the design look worse for a while; that's accepted, because their only job is to get tests in place so real cleanup can follow safely.\n\nThey group by what they cut. For parameters, Extract Interface is usually first and safest, Adapt Parameter wraps types you can't extract from, and Extract Implementer helps when the class already has the interface's best name. For objects created in constructors or methods, Parameterize Constructor and Parameterize Method pass the object in while keeping old signatures; Extract and Override Factory Method works where constructors dispatch virtual calls, and in C++ Extract and Override Getter or Supersede Instance Variable take its place. For globals and statics, Extract and Override Call handles one call, Replace Global Reference with Getter handles many uses, Introduce Static Setter replaces singletons, Encapsulate Global References bundles related globals into an object, and Introduce Instance Delegator gives static methods an object seam.\n\nSubclass and Override Method underlies many of these. Its relatives reshape the class so the troublesome or the interesting part can be isolated: Pull Up Feature lifts clean methods into an abstract superclass, Push Down Dependency moves dirty ones into a production subclass, and Break Out Method Object or Expose Static Method lift a single method out. When a class is hopeless for now, Primitivize Parameter computes on plain data as a last resort.\n\nFinally, some techniques work below the object level: Link Substitution and Definition Completion swap definitions through the build, Replace Function with Function Pointer gives C a seam, Template Redefinition parameterizes C++ classes by type, and Text Redefinition replaces methods at run time in interpreted languages. Each trades cleanliness for reach.",
+  "preReadingQuestions": [
+    "How can a refactoring be safe enough to do before any tests exist?",
+    "Why might a technique that makes the design worse still be the right first move?",
+    "In C++, why can't you fake an object created in a constructor by overriding the method that creates it?",
+    "What are the options when the thing in your way is a global or a static method rather than an object you can pass?",
+    "How do you break dependencies in C, where there are no classes to subclass?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.25.k1",
+      "text": "These techniques are refactorings meant to be done before tests exist, so each one favors the smallest, safest change over good structure, and some deliberately make the design worse until tests allow cleanup."
+    },
+    {
+      "id": "welc-1e.25.k2",
+      "text": "When changing code without tests, copying whole signatures instead of retyping them (Preserve Signatures) and letting compile errors list what to fix (Lean on the Compiler) are what keep these moves safe."
+    },
+    {
+      "id": "welc-1e.25.k3",
+      "text": "Adapt Parameter wraps a parameter whose type you can't extract an interface from, such as a wide library interface, in a narrow interface of your own; it changes the method's signature, so keep the new interface close to how the method already uses the parameter."
+    },
+    {
+      "id": "welc-1e.25.k4",
+      "text": "Break Out Method Object moves a long method into its own class, passing the original object and the method's arguments to its constructor, so the logic can be tested apart from a class that is hard to create."
+    },
+    {
+      "id": "welc-1e.25.k5",
+      "text": "Definition Completion gives a C or C++ class alternate method definitions in the test file, which forces a separate test build and duplicate definitions, so it is for the worst dependency tangles and should be removed soon."
+    },
+    {
+      "id": "welc-1e.25.k6",
+      "text": "Encapsulate Global References gathers globals that are used together into a new class, reached first through one global instance, which turns scattered globals into a single object you can later pass in or replace."
+    },
+    {
+      "id": "welc-1e.25.k7",
+      "text": "Expose Static Method turns a method that uses no instance state into a static method, so it can be tested without creating an instance of a class that's hard to build."
+    },
+    {
+      "id": "welc-1e.25.k8",
+      "text": "Extract and Override Call moves one troublesome call, often to a static method or global, into its own method that a testing subclass overrides; it fits a single call, not many calls on the same global."
+    },
+    {
+      "id": "welc-1e.25.k9",
+      "text": "Extract and Override Factory Method moves object creation out of a constructor into a factory method a test subclass overrides, but it fails in C++, where constructors don't dispatch virtual calls to subclasses."
+    },
+    {
+      "id": "welc-1e.25.k10",
+      "text": "Extract and Override Getter replaces direct use of a field with a lazily initializing getter that tests override, a C++-friendly way to substitute an object, as long as every use in the class goes through the getter."
+    },
+    {
+      "id": "welc-1e.25.k11",
+      "text": "Extract Implementer keeps a class's name for the new interface and moves the implementation into a new production class, which suits a class whose name is already the right interface name but means changing every place that creates it."
+    },
+    {
+      "id": "welc-1e.25.k12",
+      "text": "Extract Interface is among the safest dependency-breaking moves because the compiler flags every mistake, and you only need to add the methods your code actually calls."
+    },
+    {
+      "id": "welc-1e.25.k13",
+      "text": "Introduce Instance Delegator adds instance methods that forward to a class's static methods, so callers can be handed an object and tests can substitute a subclass for static behavior."
+    },
+    {
+      "id": "welc-1e.25.k14",
+      "text": "Introduce Static Setter lets a test replace a singleton or global instance, at the cost of loosening the singleton's protection and sharing mutated state across tests."
+    },
+    {
+      "id": "welc-1e.25.k15",
+      "text": "Link Substitution swaps in alternate definitions of functions or classes through the build, which suits procedural code calling external libraries, especially ones you mostly send data to."
+    },
+    {
+      "id": "welc-1e.25.k16",
+      "text": "Parameterize Constructor moves creation of an object out of a constructor and into a parameter, with the old constructor kept as a delegating overload so existing callers don't change."
+    },
+    {
+      "id": "welc-1e.25.k17",
+      "text": "Parameterize Method passes in an object a method used to create itself, keeping the old signature as a forwarding method, at the price of exposing a type the interface didn't mention before."
+    },
+    {
+      "id": "welc-1e.25.k18",
+      "text": "Primitivize Parameter puts new logic in a free function over a simple primitive representation when the class is too tangled to test, a last resort that leaves the code worse and should only be used if you'll come back."
+    },
+    {
+      "id": "welc-1e.25.k19",
+      "text": "Pull Up Feature moves a cluster of methods that don't touch the bad dependencies into an abstract superclass, so tests can instantiate a small subclass without the troublesome parts."
+    },
+    {
+      "id": "welc-1e.25.k20",
+      "text": "Push Down Dependency makes a class abstract and moves its troublesome dependencies, such as UI calls, into a production subclass, so a testing subclass can stub them out and leave the logic testable."
+    },
+    {
+      "id": "welc-1e.25.k21",
+      "text": "Replace Function with Function Pointer substitutes a C function by turning it into a pointer with the same name, giving a compile-time seam that also lets production code vary behavior."
+    },
+    {
+      "id": "welc-1e.25.k22",
+      "text": "Replace Global Reference with Getter routes every access to a global through a protected getter in the class, which a testing subclass overrides to return a fake."
+    },
+    {
+      "id": "welc-1e.25.k23",
+      "text": "Subclass and Override Method is the core object-oriented technique behind many of the others: a test subclass overrides a method to cancel unwanted behavior or to sense what happens."
+    },
+    {
+      "id": "welc-1e.25.k24",
+      "text": "Supersede Instance Variable adds a method that replaces an object a constructor already built, useful in C++ when the constructor is too tangled to parameterize, but it must dispose of the old object correctly."
+    },
+    {
+      "id": "welc-1e.25.k25",
+      "text": "Template Redefinition turns a C++ class into a template parameterized on the troublesome type, with a typedef keeping the old name, at the cost of moving code into headers."
+    },
+    {
+      "id": "welc-1e.25.k26",
+      "text": "Text Redefinition replaces a method in an interpreted language such as Ruby by redefining it in the test file, but the replacement lasts for the rest of the test run."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Preserve Signatures",
+      "definition": "When editing without tests, copying method signatures whole instead of retyping or rearranging them, so you don't introduce errors."
+    },
+    {
+      "term": "Lean on the Compiler",
+      "definition": "Making a change that deliberately breaks compilation so the compiler's errors point to every place that needs updating."
+    },
+    {
+      "term": "Adapt Parameter",
+      "definition": "Replacing a hard-to-fake parameter type with a narrow interface of your own, plus a production wrapper around the original object."
+    },
+    {
+      "term": "Break Out Method Object",
+      "definition": "Moving a long method into a new class whose constructor takes the original object and the method's arguments, with the body in one execution method."
+    },
+    {
+      "term": "Method object",
+      "definition": "An object of a class created to hold the code of a single method, with the method's locals and arguments as its fields."
+    },
+    {
+      "term": "Definition Completion",
+      "definition": "Supplying alternate definitions of a C or C++ class's declared methods in a test source file, built into a separate test executable."
+    },
+    {
+      "term": "Encapsulate Global References",
+      "definition": "Moving related globals into a new class and accessing them through an instance of it, as a first step toward passing or replacing that instance."
+    },
+    {
+      "term": "Expose Static Method",
+      "definition": "Extracting the body of a method that uses no instance state into a static method so it can be tested without an instance."
+    },
+    {
+      "term": "Extract and Override Call",
+      "definition": "Wrapping one troublesome call in a new method of the class and overriding that method in a testing subclass."
+    },
+    {
+      "term": "Extract and Override Factory Method",
+      "definition": "Moving object creation from a constructor into a factory method that a testing subclass overrides."
+    },
+    {
+      "term": "Extract and Override Getter",
+      "definition": "Replacing uses of a field with a lazy getter that a testing subclass overrides to supply a different object."
+    },
+    {
+      "term": "Lazy getter",
+      "definition": "A getter that creates the object it returns on its first call and stores it for later calls."
+    },
+    {
+      "term": "Extract Implementer",
+      "definition": "Turning a class into an interface with the same name and moving its implementation into a new concrete production class."
+    },
+    {
+      "term": "Extract Interface",
+      "definition": "Creating an interface for the methods some code uses on a class, so that code can depend on the interface and tests can pass a fake."
+    },
+    {
+      "term": "Introduce Instance Delegator",
+      "definition": "Adding instance methods that forward to existing static methods, so callers can work through an object that tests can replace."
+    },
+    {
+      "term": "Static cling",
+      "definition": "A static method that contains something hard to depend on in a test, with no object seam to replace it."
+    },
+    {
+      "term": "Introduce Static Setter",
+      "definition": "Adding a static method that replaces a singleton's or global's stored instance, so tests can install a fake."
+    },
+    {
+      "term": "Link Substitution",
+      "definition": "Replacing functions or classes with alternate definitions by changing what the build links in, or the classpath in Java."
+    },
+    {
+      "term": "Parameterize Constructor",
+      "definition": "Turning an object a constructor creates into a constructor parameter, keeping the old constructor as a delegating overload."
+    },
+    {
+      "term": "Parameterize Method",
+      "definition": "Passing an object into a method that used to create it, keeping the old signature as a method that creates it and forwards."
+    },
+    {
+      "term": "Primitivize Parameter",
+      "definition": "Writing new logic as a free function over a simple primitive representation of a class's data, with the class building that representation and delegating."
+    },
+    {
+      "term": "Pull Up Feature",
+      "definition": "Moving a group of methods and what they use into a new abstract superclass so they can be tested through a small subclass."
+    },
+    {
+      "term": "Push Down Dependency",
+      "definition": "Making a class abstract and moving the methods with troublesome dependencies down into a new production subclass."
+    },
+    {
+      "term": "Replace Function with Function Pointer",
+      "definition": "Turning a C function into a function pointer with the same name, initialized to the renamed original, so tests can point it elsewhere."
+    },
+    {
+      "term": "Replace Global Reference with Getter",
+      "definition": "Wrapping each access to a global in a getter on the class, so a testing subclass can override it."
+    },
+    {
+      "term": "Subclass and Override Method",
+      "definition": "Overriding a method in a test-only subclass to cancel unwanted behavior or sense what the code does."
+    },
+    {
+      "term": "Supersede Instance Variable",
+      "definition": "Adding a method that replaces an object created in the constructor, disposing of the old one, so tests can swap in a fake."
+    },
+    {
+      "term": "Template Redefinition",
+      "definition": "Making a class generic over the type of a troublesome member and using a type alias to keep the original name for production."
+    },
+    {
+      "term": "Text Redefinition",
+      "definition": "In an interpreted language, redefining a method in the test file so the new definition replaces the original at run time."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.25.c1",
+      "type": "basic",
+      "front": "How do the dependency-breaking techniques differ from ordinary refactorings?",
+      "back": "They still preserve behavior, but they're built to be safe to do before any tests exist, precisely so that tests can be added. The steps are cautious so mistakes are unlikely, though not impossible.",
+      "keyIdeaId": "welc-1e.25.k1",
+      "tags": [
+        "refactoring",
+        "dependency-breaking",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c2",
+      "type": "basic",
+      "front": "Several dependency-breaking techniques make the design look worse. Why accept that?",
+      "back": "The goal is only to get tests in place with changes you're confident in. Better structure comes afterward, with the tests supporting the invasive refactoring.",
+      "keyIdeaId": "welc-1e.25.k1",
+      "tags": [
+        "dependency-breaking",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c3",
+      "type": "basic",
+      "front": "What is Preserve Signatures, and why does it matter when you have no tests?",
+      "back": "Copying method signatures whole instead of retyping or reshaping them. Without tests, it's the cheapest way to avoid small slips like a wrong type or swapped argument.",
+      "keyIdeaId": "welc-1e.25.k2",
+      "tags": [
+        "dependency-breaking",
+        "behavior-preservation",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c4",
+      "type": "basic",
+      "front": "What does Lean on the Compiler mean?",
+      "back": "Make a change that breaks the build on purpose, such as commenting out a declaration or changing a type, and use the errors as a list of every place to update.",
+      "keyIdeaId": "welc-1e.25.k2",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c5",
+      "type": "basic",
+      "front": "What is Adapt Parameter?",
+      "back": "Changing a method to take a narrow interface you define instead of a hard-to-fake parameter type, with a production class that wraps the original object and a fake for tests.",
+      "keyIdeaId": "welc-1e.25.k3",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c6",
+      "type": "code",
+      "front": "You want to test `importRows`, but faking `ResultSet` means implementing a huge library interface. What technique fits, and why not Extract Interface?\n```java\nclass Importer {\n  void importRows(ResultSet rs) throws SQLException {\n    while (rs.next()) {\n      store(rs.getString(\"name\"));\n    }\n  }\n}\n```",
+      "back": "Adapt Parameter: introduce a small interface like `RowSource` with just what `importRows` needs, wrap the `ResultSet` in a production implementation, and pass a fake in tests. You can't extract an interface from a library type you don't own.",
+      "keyIdeaId": "welc-1e.25.k3",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c7",
+      "type": "basic",
+      "front": "What's the main risk of Adapt Parameter?",
+      "back": "It changes the method's signature instead of preserving it. If the new interface differs much from how the method used the old parameter, you can introduce subtle bugs, so keep it close at first.",
+      "keyIdeaId": "welc-1e.25.k3",
+      "tags": [
+        "dependency-breaking",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c8",
+      "type": "basic",
+      "front": "What is Break Out Method Object?",
+      "back": "Moving a long method into its own class: the constructor takes the original object (if needed) and the method's arguments, and one execution method holds the old body. The original method just creates it and delegates.",
+      "keyIdeaId": "welc-1e.25.k4",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c9",
+      "type": "basic",
+      "front": "What is a method object?",
+      "back": "An object whose class exists to hold one method's code. The method's arguments, and often its local variables, become fields, which makes the logic easier to test and break apart.",
+      "keyIdeaId": "welc-1e.25.k4",
+      "tags": [
+        "refactoring",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c10",
+      "type": "compare",
+      "front": "Expose Static Method vs Break Out Method Object: which for a method in a class you can't instantiate in a test?",
+      "back": "Expose Static Method if the method is small and uses no instance data. If it's long or uses instance fields and methods, break out a method object.",
+      "keyIdeaId": "welc-1e.25.k4",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c11",
+      "type": "basic",
+      "front": "After Break Out Method Object, the new class still needs the original hard-to-create class. How do you cut that?",
+      "back": "Extract an interface from the original class covering just what the method object calls, and have the method object hold that interface. Compile errors tell you which methods it needs.",
+      "keyIdeaId": "welc-1e.25.k4",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c12",
+      "type": "basic",
+      "front": "What is Definition Completion?",
+      "back": "In C or C++, including a class's header in a test file and writing alternate definitions of its methods there, such as empty bodies or sensing code, instead of linking the real ones.",
+      "keyIdeaId": "welc-1e.25.k5",
+      "tags": [
+        "dependency-breaking",
+        "cpp",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c13",
+      "type": "basic",
+      "front": "Why is Definition Completion reserved for the worst dependency situations?",
+      "back": "The test needs its own executable or the definitions clash at link time, the class then has two sets of definitions to maintain, and debuggers can get confused. Use it to break initial dependencies, then remove the duplicates.",
+      "keyIdeaId": "welc-1e.25.k5",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c14",
+      "type": "basic",
+      "front": "What is Encapsulate Global References?",
+      "back": "Moving globals into a new class, declaring one global instance of it, and prefixing each old reference with that instance. Later the instance can be passed in or replaced in tests.",
+      "keyIdeaId": "welc-1e.25.k6",
+      "tags": [
+        "dependency-breaking",
+        "global-state",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c15",
+      "type": "basic",
+      "front": "When you encapsulate globals, how do you decide which ones belong in the same new class?",
+      "back": "Group the ones that are always used or changed close together. Name the class after the methods you expect will eventually move onto it.",
+      "keyIdeaId": "welc-1e.25.k6",
+      "tags": [
+        "global-state",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c16",
+      "type": "code",
+      "front": "Your C++ code calls free functions from a C API everywhere. How do you build a seam better than Link Substitution?\n```cpp\nvoid Exporter::flush() {\n  if (::cfg_get_bool(\"compress\")) {\n    compress();\n  }\n  ::cfg_set_int(\"last_flush\", now());\n}\n```",
+      "back": "Encapsulate the free functions: an abstract class with a virtual method per function, a production subclass whose methods just call the globals, and a fake for tests. Then pass that object into `Exporter`.",
+      "keyIdeaId": "welc-1e.25.k6",
+      "tags": [
+        "dependency-breaking",
+        "global-state",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c17",
+      "type": "basic",
+      "front": "When encapsulating globals without tests, why move only the data at first and leave logic where it is?",
+      "back": "Moving logic is a bigger, riskier change. Without tests, aim for seams that let you reach different data or calls, and move behavior onto the new class once tests are in place.",
+      "keyIdeaId": "welc-1e.25.k6",
+      "tags": [
+        "global-state",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c18",
+      "type": "basic",
+      "front": "What is Expose Static Method?",
+      "back": "Extracting the body of a method that uses no instance data or methods into a public static method, so tests can call it without constructing the class.",
+      "keyIdeaId": "welc-1e.25.k7",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c19",
+      "type": "basic",
+      "front": "Doesn't making a method public static break the class's encapsulation?",
+      "back": "Not really. A static method can't touch instance data, so it's effectively a utility outside the class. The static area works as a staging spot until you know where the method belongs.",
+      "keyIdeaId": "welc-1e.25.k7",
+      "tags": [
+        "dependency-breaking",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c20",
+      "type": "basic",
+      "front": "How can you limit misuse of a method you exposed as static for testing?",
+      "back": "Give it a narrower visibility, such as package or internal, or make it protected and call it through a testing subclass.",
+      "keyIdeaId": "welc-1e.25.k7",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c21",
+      "type": "basic",
+      "front": "What is Extract and Override Call?",
+      "back": "Moving a single troublesome call into a new method on the class, with the same signature as the call, and overriding that method in a testing subclass to return something harmless or to sense.",
+      "keyIdeaId": "welc-1e.25.k8",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c22",
+      "type": "code",
+      "front": "You need to test `refresh` without hitting the live rate service. What's the smallest move?\n```java\nclass PriceBoard {\n  protected void refresh() {\n    rates = RateService.fetchAll(region);\n    redraw();\n  }\n}\n```",
+      "back": "Extract and Override Call: move `RateService.fetchAll(region)` into a protected method like `fetchRates(region)`, call that instead, and override it in a test subclass to return canned rates.",
+      "keyIdeaId": "welc-1e.25.k8",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c23",
+      "type": "compare",
+      "front": "Extract and Override Call vs Replace Global Reference with Getter: which when code uses a global?",
+      "back": "Extract and Override Call when there's one call to replace. If there are many different calls against the same global, give the class a getter for the global and override that instead.",
+      "keyIdeaId": "welc-1e.25.k8",
+      "tags": [
+        "dependency-breaking",
+        "global-state"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c24",
+      "type": "basic",
+      "front": "What is Extract and Override Factory Method?",
+      "back": "Moving the creation of an object from a constructor into a factory method that the constructor calls, then overriding that method in a testing subclass to return a fake.",
+      "keyIdeaId": "welc-1e.25.k9",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c25",
+      "type": "code",
+      "front": "This works in Java for faking the store. Why would the same move fail in C++?\n```java\nclass Ledger {\n  Ledger() { this.store = makeStore(); }\n  protected Store makeStore() { return new DiskStore(); }\n}\nclass TestLedger extends Ledger {\n  protected Store makeStore() { return new FakeStore(); }\n}\n```",
+      "back": "In C++, a virtual call made inside a base class constructor runs the base version, not the override, so the real `DiskStore` would still be created. Use Extract and Override Getter or Supersede Instance Variable there.",
+      "keyIdeaId": "welc-1e.25.k9",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c26",
+      "type": "basic",
+      "front": "What is Extract and Override Getter?",
+      "back": "Replacing direct uses of a field with a getter that creates the object on first call, then overriding the getter in a testing subclass to return a fake.",
+      "keyIdeaId": "welc-1e.25.k10",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c27",
+      "type": "basic",
+      "front": "What is a lazy getter?",
+      "back": "A getter that creates its object the first time it's called, stores it in a field, and returns the stored object after that.",
+      "keyIdeaId": "welc-1e.25.k10",
+      "tags": [
+        "design-patterns",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c28",
+      "type": "basic",
+      "front": "What's the main safety rule with Extract and Override Getter?",
+      "back": "Every use of the field in the class must go through the getter; code that reads the field directly may find it uninitialized. In C++, also delete the test object the same way production deletes the real one.",
+      "keyIdeaId": "welc-1e.25.k10",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c29",
+      "type": "compare",
+      "front": "Extract and Override Getter vs Extract and Override Call: which when one object causes trouble?",
+      "back": "If only one method call on that object is a problem, extract and override that call. If many calls on the same object are problems, one overridden getter handles them all.",
+      "keyIdeaId": "welc-1e.25.k10",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c30",
+      "type": "basic",
+      "front": "What is Extract Implementer?",
+      "back": "Copying a class under a new name, such as with a Production prefix, then stripping the original down to an interface of abstract public methods that the copy implements.",
+      "keyIdeaId": "welc-1e.25.k11",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c31",
+      "type": "compare",
+      "front": "Extract Interface vs Extract Implementer: when would you pick Extract Implementer?",
+      "back": "When the class's current name is the right name for the interface and you have no tool to rename it. The cost is changing every place that creates the class, and in a deep hierarchy Extract Interface with a new name is far simpler.",
+      "keyIdeaId": "welc-1e.25.k11",
+      "tags": [
+        "dependency-breaking",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c32",
+      "type": "basic",
+      "front": "Why is Extract Interface one of the safest dependency-breaking techniques in statically typed languages?",
+      "back": "Every slip shows up as a compile error, so there's very little chance of silently changing behavior.",
+      "keyIdeaId": "welc-1e.25.k12",
+      "tags": [
+        "dependency-breaking",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c33",
+      "type": "basic",
+      "front": "When extracting an interface by hand, how do you find which methods to put on it?",
+      "back": "Start with an empty interface the class implements, change the reference you care about to the interface type, and add each method the compiler complains about. You don't need every public method.",
+      "keyIdeaId": "welc-1e.25.k12",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c34",
+      "type": "code",
+      "front": "In C++, `checkout` is passed an `AnnualPlanStore`. You extract an interface from `PlanStore` that declares `quote` as pure virtual. What changes?\n```cpp\nclass PlanStore {\npublic:\n  Plan* quote(User* u);\n};\nclass AnnualPlanStore : public PlanStore {\npublic:\n  Plan* quote(User* u);\n};\nvoid checkout(PlanStore* r) { r->quote(user); }\n```",
+      "back": "`quote` becomes virtual, so `checkout` now calls `AnnualPlanStore::quote` instead of the base version: a behavior change. When the class has subclasses, add a new virtual method with a different name that delegates to the non-virtual one.",
+      "keyIdeaId": "welc-1e.25.k12",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c35",
+      "type": "basic",
+      "front": "What is Extract Interface?",
+      "back": "Creating an interface declaring the methods some code uses on a class, having the class implement it, and switching that code to the interface so a fake can be passed in.",
+      "keyIdeaId": "welc-1e.25.k12",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c36",
+      "type": "basic",
+      "front": "What is Introduce Instance Delegator?",
+      "back": "Adding an instance method for a static method that simply forwards to it, then changing callers to call it on an object passed in, so tests can supply a subclass.",
+      "keyIdeaId": "welc-1e.25.k13",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c37",
+      "type": "basic",
+      "front": "What is static cling?",
+      "back": "A static method that does something hard to depend on in tests, with no object seam you can use to replace its behavior.",
+      "keyIdeaId": "welc-1e.25.k13",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c38",
+      "type": "code",
+      "front": "What does this change make possible, and what's left to do?\n```java\nclass TaxRules {\n  static Money taxFor(Order o) { ... }\n  Money computeTax(Order o) { return taxFor(o); }\n}\nclass Checkout {\n  Money total(Order o, TaxRules rules) {\n    return o.subtotal().plus(rules.computeTax(o));\n  }\n}\n```",
+      "back": "Introduce Instance Delegator: `Checkout` now calls through an object, so a test can pass a `TaxRules` subclass with canned tax. Once every caller uses the instance method, move the static body into it and delete the static.",
+      "keyIdeaId": "welc-1e.25.k13",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c39",
+      "type": "basic",
+      "front": "When you add a static setter to a singleton, what else usually has to change, and why?",
+      "back": "Its constructor goes from private to protected, so a test can subclass the singleton and pass a fresh fake instance to the setter. The setter should properly dispose of the old instance.",
+      "keyIdeaId": "welc-1e.25.k14",
+      "tags": [
+        "dependency-breaking",
+        "singletons"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c40",
+      "type": "basic",
+      "front": "Why can static setters make tests interfere with each other, and how do you guard against it?",
+      "back": "They change state every test can see. Reset it in setup and teardown whenever a leftover value could mislead the next test; it's less important for a fake that every test installs anyway.",
+      "keyIdeaId": "welc-1e.25.k14",
+      "tags": [
+        "singletons",
+        "global-state",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c41",
+      "type": "code",
+      "front": "This factory hands out new objects instead of holding one. How could a test make it return a fake?\n```java\nclass ClientFactory {\n  static HttpClient make() {\n    return new PooledClient();\n  }\n}\n```",
+      "back": "Have the factory delegate to a replaceable object: a static field holding a `ClientMaker` interface, a production default, and a static setter. A test installs a maker that returns a fake client.",
+      "keyIdeaId": "welc-1e.25.k14",
+      "tags": [
+        "dependency-breaking",
+        "singletons",
+        "global-state"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c42",
+      "type": "basic",
+      "front": "What is Introduce Static Setter?",
+      "back": "Adding a static method to a singleton or other global holder that replaces the stored instance, so a test can install a fake.",
+      "keyIdeaId": "welc-1e.25.k14",
+      "tags": [
+        "dependency-breaking",
+        "singletons",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c43",
+      "type": "basic",
+      "front": "What is Link Substitution?",
+      "back": "Building tests against a substitute library that defines functions with the same signatures as the real ones, or in Java, putting same-named classes earlier on the classpath.",
+      "keyIdeaId": "welc-1e.25.k15",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c44",
+      "type": "basic",
+      "front": "Which kinds of libraries are the best candidates for Link Substitution?",
+      "back": "Ones you mostly send data to and rarely read results from, such as graphics libraries. The fakes can just record calls in a global list for tests to check.",
+      "keyIdeaId": "welc-1e.25.k15",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c45",
+      "type": "compare",
+      "front": "Link Substitution vs Replace Function with Function Pointer: which for faking a couple of C functions?",
+      "back": "Function pointers are a compile-time change with little build impact and give a seam production can use too. Link Substitution may mean splitting libraries and reworking the build, and its seam isn't one you'd use in production.",
+      "keyIdeaId": "welc-1e.25.k15",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c46",
+      "type": "basic",
+      "front": "What's the downside of Parameterize Constructor?",
+      "back": "The new constructor invites production code to depend on the parameter's class, which can spread that dependency. It's usually a small concern, and the technique is easy and common.",
+      "keyIdeaId": "welc-1e.25.k16",
+      "tags": [
+        "dependency-breaking",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c47",
+      "type": "basic",
+      "front": "Why might you avoid a default argument as the C++ shortcut for Parameterize Constructor?",
+      "back": "The default, such as `= new Mailer`, sits in the header, so the header must include the parameter's full definition instead of a forward declaration, adding compile dependencies.",
+      "keyIdeaId": "welc-1e.25.k16",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c48",
+      "type": "basic",
+      "front": "What is Parameterize Constructor?",
+      "back": "Moving an object a constructor creates into a constructor parameter, usually keeping the old constructor as one that creates the real object and delegates.",
+      "keyIdeaId": "welc-1e.25.k16",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c49",
+      "type": "basic",
+      "front": "What is Parameterize Method?",
+      "back": "Changing a method that creates an object internally so the object is passed in, with the old signature kept as a method that creates the real object and forwards.",
+      "keyIdeaId": "welc-1e.25.k17",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c50",
+      "type": "code",
+      "front": "You want tests to supply the report writer. Sketch the Parameterize Method change.\n```java\nvoid publish() {\n  ReportWriter w = new PdfWriter();\n  w.write(buildReport());\n}\n```",
+      "back": "Add `publish(ReportWriter w)` with the body using the parameter, and reduce `publish()` to `publish(new PdfWriter())`. If you don't want callers depending on `ReportWriter`, use Extract and Override Factory Method instead.",
+      "keyIdeaId": "welc-1e.25.k17",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c51",
+      "type": "basic",
+      "front": "What is Primitivize Parameter?",
+      "back": "Writing the logic you need as a free function over a primitive representation, such as a list of numbers, and adding a thin method on the untestable class that builds that representation and calls it.",
+      "keyIdeaId": "welc-1e.25.k18",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c52",
+      "type": "basic",
+      "front": "What does Primitivize Parameter cost, and when is it acceptable?",
+      "back": "It exposes internal representation, duplicates data, scatters the class's logic into a free function, and leaves untested conversion code. Use it only when you're backed into a corner and will return to bring the class under test.",
+      "keyIdeaId": "welc-1e.25.k18",
+      "tags": [
+        "dependency-breaking",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c53",
+      "type": "basic",
+      "front": "What is Pull Up Feature?",
+      "back": "Moving the methods you want to test, and the fields and helpers they use, into a new abstract superclass, then testing them through a small concrete subclass.",
+      "keyIdeaId": "welc-1e.25.k19",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c54",
+      "type": "basic",
+      "front": "When does Pull Up Feature fit better than Expose Static Method or Break Out Method Object?",
+      "back": "When a cluster of methods uses instance state but none of the class's bad dependencies. Static won't work, and a method object would be heavy for a small method.",
+      "keyIdeaId": "welc-1e.25.k19",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c55",
+      "type": "cloze",
+      "front": "Pull Up Feature puts the extracted methods in an {{c1::abstract}} superclass, so no concrete class exists that production never instantiates.",
+      "back": "An unused concrete class would look like dead code. The downside of the technique is that it spreads related features across two classes.",
+      "keyIdeaId": "welc-1e.25.k19",
+      "tags": [
+        "dependency-breaking",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c56",
+      "type": "basic",
+      "front": "What is Push Down Dependency?",
+      "back": "Making a class abstract, moving the methods with troublesome dependencies into a new production subclass named for their environment, and creating a testing subclass that stubs them.",
+      "keyIdeaId": "welc-1e.25.k20",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c57",
+      "type": "code",
+      "front": "`isEligible` contains rules you need to change, but the class pops up dialogs. Which technique keeps the rules testable without the UI?\n```cpp\nclass RefundCheck {\npublic:\n  bool isEligible() {\n    bool ok = withinWindow() && hasReceipt();\n    confirmWithClerk(); // shows a modal dialog\n    return ok;\n  }\nprivate:\n  void confirmWithClerk();\n};\n```",
+      "back": "Push Down Dependency: make `confirmWithClerk` protected and pure virtual, move its UI body into a production subclass like `DesktopRefundCheck`, and test through a subclass whose version does nothing.",
+      "keyIdeaId": "welc-1e.25.k20",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c58",
+      "type": "compare",
+      "front": "Subclass and Override Method vs Push Down Dependency: which when the troublesome dependencies are spread across a class?",
+      "back": "Push Down Dependency. Overriding works when the dependencies sit in a few methods; when they're pervasive, pushing them all into a production subclass separates them in one move.",
+      "keyIdeaId": "welc-1e.25.k20",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c59",
+      "type": "basic",
+      "front": "What is Replace Function with Function Pointer?",
+      "back": "Declaring a function pointer with the troublesome function's name, renaming the real function, and setting the pointer to it at startup, so tests can point it at a fake.",
+      "keyIdeaId": "welc-1e.25.k21",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c60",
+      "type": "basic",
+      "front": "What is Replace Global Reference with Getter?",
+      "back": "Adding a protected getter that returns the global, replacing every direct reference in the class with a call to it, and overriding the getter in a testing subclass.",
+      "keyIdeaId": "welc-1e.25.k22",
+      "tags": [
+        "dependency-breaking",
+        "global-state",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c61",
+      "type": "basic",
+      "front": "Why is Subclass and Override Method called a core technique?",
+      "back": "Many of the others, such as Extract and Override Call or Getter, are variations of it: a test subclass overrides a method to cancel unwanted behavior or to sense what the code does.",
+      "keyIdeaId": "welc-1e.25.k23",
+      "tags": [
+        "dependency-breaking"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c62",
+      "type": "basic",
+      "front": "When using Subclass and Override Method without tests, why prefer overriding methods that already exist?",
+      "back": "Extracting new methods to override is itself an untested change that can go wrong. Look for the smallest set of existing methods that cuts the dependency.",
+      "keyIdeaId": "welc-1e.25.k23",
+      "tags": [
+        "dependency-breaking",
+        "behavior-preservation"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c63",
+      "type": "basic",
+      "front": "What's the danger in overriding a method to return a mostly empty fake?",
+      "back": "The test is only meaningful if it doesn't depend on what you removed. An empty message is fine for testing that it gets delivered, not for testing its content.",
+      "keyIdeaId": "welc-1e.25.k23",
+      "tags": [
+        "dependency-breaking",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c64",
+      "type": "basic",
+      "front": "What is Subclass and Override Method?",
+      "back": "Creating a subclass used only in tests that overrides a method, either to cancel behavior you don't want in the test or to record what the code does.",
+      "keyIdeaId": "welc-1e.25.k23",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c65",
+      "type": "basic",
+      "front": "What must a supersede method do besides assigning the new object?",
+      "back": "Dispose of the old object correctly, and if other references in the class point to it, deal with those so the replacement is safe and complete.",
+      "keyIdeaId": "welc-1e.25.k24",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c66",
+      "type": "cloze",
+      "front": "Supersede methods get an unusual prefix so you can {{c1::search}} the code to check that production never calls them.",
+      "back": "Setters that swap an object's collaborators make behavior depend on the object's history, so they shouldn't spread into production use.",
+      "keyIdeaId": "welc-1e.25.k24",
+      "tags": [
+        "dependency-breaking",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c67",
+      "type": "compare",
+      "front": "In C++, Extract and Override Getter vs Supersede Instance Variable: which when the constructor creates an object?",
+      "back": "Use the getter if the constructor itself doesn't use the object. If the constructor uses it and you need to replace it before other methods run, supersede it after construction.",
+      "keyIdeaId": "welc-1e.25.k24",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c68",
+      "type": "basic",
+      "front": "What is Supersede Instance Variable?",
+      "back": "Adding a method, conventionally prefixed supersede, that destroys an object the constructor created and replaces it with one the test supplies.",
+      "keyIdeaId": "welc-1e.25.k24",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c69",
+      "type": "basic",
+      "front": "What is Template Redefinition?",
+      "back": "Turning a class into a template parameterized on the type of a troublesome member, adding a typedef so production keeps the old name, and instantiating it with a fake type in tests.",
+      "keyIdeaId": "welc-1e.25.k25",
+      "tags": [
+        "dependency-breaking",
+        "cpp",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c70",
+      "type": "code",
+      "front": "What does this change let a test do, and what does it cost?\n```cpp\ntemplate <typename Clock>\nclass SessionTimerImpl {\n  Clock clock_;\npublic:\n  bool expired() const;\n};\ntypedef SessionTimerImpl<SystemClock> SessionTimer;\n```",
+      "back": "Tests can use `SessionTimerImpl<FakeClock>` while all other code keeps using `SessionTimer`. The cost is that the implementation moves into the header, so users recompile on every change.",
+      "keyIdeaId": "welc-1e.25.k25",
+      "tags": [
+        "dependency-breaking",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c71",
+      "type": "basic",
+      "front": "What is Text Redefinition?",
+      "back": "In an interpreted language like Ruby, reopening a class in the test file and redefining a method, which replaces the original at run time.",
+      "keyIdeaId": "welc-1e.25.k26",
+      "tags": [
+        "dependency-breaking",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.25.c72",
+      "type": "code",
+      "front": "This Ruby test file silences `notify_audit`. What's the hidden risk?\n```ruby\nrequire \"invoice\"\n\nclass Invoice\n  def notify_audit(amount)\n  end\nend\n```",
+      "back": "The redefinition lasts until the program ends, not just for this file's tests, so later tests that rely on the real `notify_audit` will get the empty one.",
+      "keyIdeaId": "welc-1e.25.k26",
+      "tags": [
+        "dependency-breaking",
+        "testing"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.25.q1",
+      "type": "mcq",
+      "question": "A Java method takes a library interface with dozens of methods, and you need only one value from it. Extracting an interface from the library type isn't possible. What fits best?",
+      "options": [
+        "Adapt Parameter",
+        "Extract Implementer",
+        "Link Substitution",
+        "Expose Static Method"
+      ],
+      "answer": "Adapt Parameter",
+      "explanation": "Wrap the parameter in a narrow interface of your own with a production wrapper and a fake. It also makes the code say what it needs instead of depending on a wide API."
+    },
+    {
+      "id": "welc-1e.25.q2",
+      "type": "mcq",
+      "question": "In C++, a constructor creates a helper object and doesn't use it; other methods use it later. Which technique substitutes a fake most directly?",
+      "options": [
+        "Extract and Override Factory Method",
+        "Extract and Override Getter",
+        "Text Redefinition",
+        "Pull Up Feature"
+      ],
+      "answer": "Extract and Override Getter",
+      "explanation": "C++ constructors don't dispatch virtual calls to subclasses, so a factory method override won't run. A lazy getter that tests override works, as long as all code uses the getter."
+    },
+    {
+      "id": "welc-1e.25.q3",
+      "type": "short",
+      "question": "Code calls the same global object in a dozen places across one class. Why use Replace Global Reference with Getter instead of Extract and Override Call?",
+      "answer": "Extract and Override Call would need a separate wrapper method for each distinct call. One getter for the global covers every use, and one override in a testing subclass replaces them all.",
+      "explanation": "Extract and Override Call suits a single troublesome call; many calls on the same global favor a getter."
+    },
+    {
+      "id": "welc-1e.25.q4",
+      "type": "mcq",
+      "question": "A class you can't instantiate in tests has a small method that reads only its parameters. What's the cheapest way to test a change to it?",
+      "options": [
+        "Break Out Method Object",
+        "Expose Static Method",
+        "Push Down Dependency",
+        "Definition Completion"
+      ],
+      "answer": "Expose Static Method",
+      "explanation": "With no instance state involved, extract the body into a static method and test it directly. A method object is for long methods or ones that use instance data."
+    },
+    {
+      "id": "welc-1e.25.q5",
+      "type": "short",
+      "question": "A validator's business rules are interleaved with UI dialog calls throughout the class. Which technique fits, and how do tests then use the class?",
+      "answer": "Push Down Dependency: make the class abstract, move the UI methods into a production subclass, and test through a subclass that stubs them out. The rules stay in the abstract class.",
+      "explanation": "Subclass and Override works when the trouble is in a few methods; when it's spread through the class, push it all down into its own subclass."
+    },
+    {
+      "id": "welc-1e.25.q6",
+      "type": "mcq",
+      "question": "Your C code calls a database library through two functions. You want to fake them in tests and might later support a second database in production. Which technique?",
+      "options": [
+        "Link Substitution",
+        "Replace Function with Function Pointer",
+        "Definition Completion",
+        "Template Redefinition"
+      ],
+      "answer": "Replace Function with Function Pointer",
+      "explanation": "Function pointers are a compile-time change with little build impact, and the seam can also vary behavior in production. Link Substitution's seam exists only at build time."
+    },
+    {
+      "id": "welc-1e.25.q7",
+      "type": "short",
+      "question": "Why does the book call Primitivize Parameter a technique of last resort?",
+      "answer": "It leaves the code worse: internal representation exposed, data duplicated, logic moved into a free function, and conversion code untested, while the real dependency problem remains. It's only justified if you'll come back to bring the class under test.",
+      "explanation": "It lets you add a tested feature when getting the class into a harness is far too expensive right now, but it delays the real work."
+    },
+    {
+      "id": "welc-1e.25.q8",
+      "type": "mcq",
+      "question": "A test uses a static setter to install a fake that counts calls on a global. What should you also do?",
+      "options": [
+        "Nothing; static state is isolated per test",
+        "Reset the global in setup and teardown",
+        "Make the global final",
+        "Switch to Link Substitution"
+      ],
+      "answer": "Reset the global in setup and teardown",
+      "explanation": "Static setters change state every test can see. When a leftover value could mislead the next test, put things back in a known state."
+    },
+    {
+      "id": "welc-1e.25.q9",
+      "type": "short",
+      "question": "You want to extract an interface in C++ that includes a non-virtual method, and the class has a subclass that defines the same method. What's the danger, and what's the safer route?",
+      "answer": "Declaring it on the interface makes it virtual, so calls through a base pointer start running the subclass's version, which changes behavior. Instead, add a new virtual method with a different name that delegates to the original.",
+      "explanation": "Java and C# don't have this problem in the same way; it comes from C++'s non-virtual methods."
+    },
+    {
+      "id": "welc-1e.25.q10",
+      "type": "mcq",
+      "question": "A class's name is the ideal name for an interface, you have no rename tool, and the class has no superclass or subclasses. Which technique fits?",
+      "options": [
+        "Extract Interface with an I prefix",
+        "Extract Implementer",
+        "Adapt Parameter",
+        "Introduce Instance Delegator"
+      ],
+      "answer": "Extract Implementer",
+      "explanation": "Turn the class into the interface and move its body into a new production class, then change the places that create it. In a hierarchy, Extract Interface with a new name is simpler."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class you couldn't get under test. Which kind of dependency stopped you: a parameter, something its constructor builds, a global, a static call, or something tied in by the build? Which two techniques from this catalog fit, and which is less invasive?",
+    "Find a singleton or static utility class in a system you work on. Compare Introduce Static Setter, Replace Global Reference with Getter and Introduce Instance Delegator for it: what would each change, and which would you try first?",
+    "Think of a dependency-breaking change you once made that left the code uglier. What tests did it enable, and did the cleanup it was meant to make possible ever happen?"
+  ],
+  "compareTables": [
+    {
+      "id": "welc-1e.25.t1",
+      "title": "Replacing an object a constructor creates",
+      "columns": [
+        "Works in C++?",
+        "Callers change?",
+        "Main risk"
+      ],
+      "rows": [
+        {
+          "label": "Parameterize Constructor",
+          "cells": [
+            "Yes",
+            "No, if the old constructor delegates",
+            "Spreads dependency on the parameter type"
+          ]
+        },
+        {
+          "label": "Extract and Override Factory Method",
+          "cells": [
+            "No, constructors don't dispatch to overrides",
+            "No",
+            "Override may run before subclass fields are set"
+          ]
+        },
+        {
+          "label": "Extract and Override Getter",
+          "cells": [
+            "Yes, if the constructor doesn't use the object",
+            "No",
+            "Code that reads the field directly"
+          ]
+        },
+        {
+          "label": "Supersede Instance Variable",
+          "cells": [
+            "Yes",
+            "No",
+            "Disposing of the replaced object wrongly"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "welc-1e.25.t2",
+      "title": "Getting past globals and statics",
+      "columns": [
+        "Best when",
+        "Seam you get",
+        "Main cost"
+      ],
+      "rows": [
+        {
+          "label": "Extract and Override Call",
+          "cells": [
+            "One troublesome call",
+            "Overridable method",
+            "One wrapper per call"
+          ]
+        },
+        {
+          "label": "Replace Global Reference with Getter",
+          "cells": [
+            "Many uses of one global in a class",
+            "Overridable getter",
+            "Test subclass of the user"
+          ]
+        },
+        {
+          "label": "Introduce Static Setter",
+          "cells": [
+            "A singleton used widely",
+            "Replaceable global instance",
+            "Weaker protection; shared test state"
+          ]
+        },
+        {
+          "label": "Encapsulate Global References",
+          "cells": [
+            "Related globals used together",
+            "One object to pass or replace",
+            "Ugly prefixed references at first"
+          ]
+        },
+        {
+          "label": "Introduce Instance Delegator",
+          "cells": [
+            "Static methods with static cling",
+            "Object callers receive",
+            "Odd mix of static and instance methods"
+          ]
+        }
+      ]
+    }
+  ]
+}
