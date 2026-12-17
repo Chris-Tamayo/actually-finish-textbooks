@@ -28,5 +28,7 @@
 .recall-prompt-actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
 .recall-prompt-actions .btn { align-self: auto; min-height: 40px; }
 @media (min-width: 768px) { .recall-prompt { bottom: var(--s-6); left: calc(50% + var(--sidebar-w) / 2); } }
-.book-head { display: flex; gap: var(--s-4); align-items: flex-start; }
+.book-head { display: flex; gap: var(--s-4); align-items: flex-end; }
+@media (min-width: 768px) { .book-head { gap: var(--s-5); } }
 .book-head h1 { margin-top: 0; }
+.book-head { margin-bottom: var(--s-4); }

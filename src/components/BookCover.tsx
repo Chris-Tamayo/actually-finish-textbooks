@@ -5,7 +5,8 @@ import { shortName } from '../lib/today'
 /**
  * A book's cover: the Open Library image when the book has a cover id or an ISBN and a cover exists,
  * otherwise a generated tile with the title's initials. The tile is always drawn first,
- * so a slow or missing image never leaves a gap. Decorative: the title is always nearby.
+ * so a slow or missing image never leaves a gap. Always the large image: covers are
+ * up to 160 CSS px wide, so the medium one (about 180 px) blurs on 2x screens. Decorative: the title is always nearby.
  */
 export function BookCover({ title, isbn, coverId, size = 'sm' }: { title: string; isbn?: string; coverId?: number; size?: 'sm' | 'lg' }) {
   const [state, setState] = useState<'loading' | 'ok' | 'failed'>('loading')

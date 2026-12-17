@@ -96,9 +96,7 @@ export function LibraryPage({ shelf }: { shelf: Shelf }) {
                     {book.authors.join(', ')}
                     {book.edition ? ` · ${book.edition}` : ''}
                   </p>
-                  <p className="muted small">
-                    {total} chapters
-                  </p>
+                  {!started && <p className="muted small">{total} chapters</p>}
                 </div>
               </div>
               {started ? (
@@ -109,7 +107,7 @@ export function LibraryPage({ shelf }: { shelf: Shelf }) {
                   </div>
                   <p className="small book-card-status">
                     <span className="num">
-                      {readIds.size} of {total} read
+                      {readIds.size} of {total} chapters
                     </span>
                     {status ? <span className={status.daysBehind > 0 ? 'status-due' : 'muted'}>{status.label}</span> : <a href={href('book', id, 'plan')}>Make a plan</a>}
                   </p>
