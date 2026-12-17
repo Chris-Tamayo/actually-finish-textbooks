@@ -1,0 +1,863 @@
+{
+  "chapterId": "07",
+  "weight": "core",
+  "preview": "Writing code is often treated as the mechanical step after design, but it is full of small judgment calls that decide whether a system lasts. This chapter is about staying alert while you type: noticing your own unease, knowing why your code works, estimating its cost, reshaping it as you learn, using tests as design feedback, guarding against attackers and choosing names that say what you mean. Expect habits for the everyday act of coding rather than a single technique.",
+  "summary": "Coding is not transcription. Every few minutes you make decisions that need judgment, so stay alert.\n\nPart of that alertness is instinct. Reluctance to start, or code that fights you, is often experience signaling a problem you can't yet name. Step away, explain the problem out loud, or write a throwaway prototype until the doubt turns into something concrete.\n\nThe opposite failure is programming by coincidence: code that works because of undocumented behavior, an accidental environment or a pattern that isn't real. When it breaks you can't tell why. Program deliberately instead: rely only on documented behavior, write down your assumptions and test them.\n\nEstimate the cost of your algorithms. Big-O describes how time or memory grows with input, and loop structure usually reveals it. Then measure with realistic data, and remember the asymptotically best algorithm isn't always the right one.\n\nCode evolves like a garden, not a building. Refactor continuously, in small behavior-preserving steps backed by tests, and never while adding features; deferred cleanup only gets more expensive.\n\nTests pay off most while you think about them: writing one puts you in the caller's seat, which exposes coupling and fuzzy requirements. TDD helps, but only with a destination in mind; build thin end-to-end slices. Test units against their contracts, keep every test passing and turn ad hoc checks into permanent ones. Property-based tests let the computer generate inputs that expose assumptions you share between your code and your tests.\n\nAssume attackers are coming. Shrink the attack surface, use least privilege and secure defaults, encrypt secrets, apply updates promptly, and don't build your own crypto or authentication.\n\nFinally, name things for their role, follow the language's conventions and team vocabulary, and rename as soon as a name stops telling the truth.",
+  "preReadingQuestions": [
+    "You've been putting off starting a module for days. Could that reluctance be telling you something useful?",
+    "Your code works, but you added three calls until it did. Should you leave it alone?",
+    "If a routine handles 1,000 records in a second, how would you predict its time for a million?",
+    "If tests aren't mainly for finding bugs, what are they for?",
+    "Why might an obscure internal server with no public link still get attacked?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.07.k1",
+      "text": "Reluctance to start or a feeling that code is fighting you is often accumulated experience flagging a problem, so stop and give it room: step away, explain the problem aloud, or prototype throwaway code until the doubt becomes concrete."
+    },
+    {
+      "id": "pragprog-2e.07.k2",
+      "text": "Code that works by coincidence, through undocumented behavior, an accidental environment or a pattern that isn't really there, will eventually fail in ways you can't diagnose, because you never knew why it worked."
+    },
+    {
+      "id": "pragprog-2e.07.k3",
+      "text": "Programming deliberately means relying only on documented, reliable behavior, writing your assumptions down and checking them with assertions or tests, and not letting existing code dictate what comes next."
+    },
+    {
+      "id": "pragprog-2e.07.k4",
+      "text": "Big-O notation describes how an algorithm's time or memory grows with input size rather than how long it takes, and you can usually estimate it from the shape of the loops and recursion."
+    },
+    {
+      "id": "pragprog-2e.07.k5",
+      "text": "Estimates must be checked by measuring with realistic data in a realistic environment, and the asymptotically fastest algorithm is not always the best choice for small inputs or for code that isn't a proven bottleneck."
+    },
+    {
+      "id": "pragprog-2e.07.k6",
+      "text": "Refactoring is disciplined, behavior-preserving restructuring done continuously in small steps backed by tests, never mixed with adding features, because problems left alone grow more dependencies and cost more to fix."
+    },
+    {
+      "id": "pragprog-2e.07.k7",
+      "text": "Testing pays off mostly through the thinking it forces: testing code puts you in the position of its caller, which exposes coupling and unclear requirements and pushes the design toward something better."
+    },
+    {
+      "id": "pragprog-2e.07.k8",
+      "text": "Test-driven development keeps tests flowing but can trap you polishing easy pieces with no destination; software is best built incrementally as thin end-to-end slices, neither purely top-down nor purely bottom-up."
+    },
+    {
+      "id": "pragprog-2e.07.k9",
+      "text": "Unit tests should check a module against its contract, components before the modules built on them, and the suite should stay green and well kept, with every ad hoc check from debugging turned into a permanent test."
+    },
+    {
+      "id": "pragprog-2e.07.k10",
+      "text": "Property-based tests state contracts and invariants and let the computer generate inputs, catching wrong assumptions that the code and its hand-written tests share; each failure it finds should be pinned as a regular unit test."
+    },
+    {
+      "id": "pragprog-2e.07.k11",
+      "text": "Every connected system will be probed by attackers, so minimize the attack surface, use the least privilege for the shortest time, ship secure defaults, encrypt sensitive data, patch quickly, and use vetted tools rather than your own crypto or authentication."
+    },
+    {
+      "id": "pragprog-2e.07.k12",
+      "text": "Names should describe a thing's role and follow the language's and the team's conventions, and a name that has stopped telling the truth should be changed right away, because misleading names are worse than meaningless ones."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Lizard brain",
+      "definition": "The authors' name for your instincts: nonconscious pattern recognition built from experience that shows up as a feeling, such as unease, rather than as a thought."
+    },
+    {
+      "term": "Programming by coincidence",
+      "definition": "Writing code that appears to work through luck or accident, without knowing why it works."
+    },
+    {
+      "term": "Accident of implementation",
+      "definition": "Behavior your code depends on only because of how a routine happens to be written today, such as an undocumented response to bad input or a call order that happens to work."
+    },
+    {
+      "term": "Accident of context",
+      "definition": "An unstated dependency on the surrounding environment, such as a writable directory, a particular locale, a GUI being present or a fast network."
+    },
+    {
+      "term": "Big-O notation",
+      "definition": "A way to write the upper bound on how a resource such as time or memory grows with input size, keeping only the dominant term and dropping constants."
+    },
+    {
+      "term": "Refactoring",
+      "definition": "A disciplined technique for restructuring existing code, reshaping how it is built while keeping what it does the same."
+    },
+    {
+      "term": "Test-driven development",
+      "definition": "A short cycle of writing a failing test for a small piece of functionality, writing just enough code to pass it, then refactoring; also called test-first development."
+    },
+    {
+      "term": "Unit test",
+      "definition": "Code that sets up a controlled environment, exercises one module in isolation, and checks its results against known values or earlier runs."
+    },
+    {
+      "term": "Invariant",
+      "definition": "Something that stays true about a piece of state as it passes through a function, such as a sorted list keeping its length."
+    },
+    {
+      "term": "Property-based testing",
+      "definition": "Testing that states properties (contracts and invariants) of code and has a framework generate many inputs to check that they hold."
+    },
+    {
+      "term": "Attack surface",
+      "definition": "Every point in a system through which an attacker could send data in, get data out, or trigger a service."
+    },
+    {
+      "term": "Principle of least privilege",
+      "definition": "Every program and user should run with the smallest set of permissions needed for the job, held for the shortest time."
+    },
+    {
+      "term": "Secure defaults",
+      "definition": "Shipping the most secure settings as the default and letting each user choose to trade some security for convenience."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.07.c1",
+      "type": "basic",
+      "front": "What do the authors mean by your lizard brain, and how does it communicate?",
+      "back": "Your instincts: patterns your nonconscious brain has absorbed from experience. They aren't verbal, so they arrive as feelings, like nervousness or a sense that a task is too much work.",
+      "keyIdeaId": "pragprog-2e.07.k1",
+      "tags": [
+        "instincts",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c2",
+      "type": "basic",
+      "front": "Coding today feels like wading through mud: every step is slow and you keep backtracking. Why is pushing on harder probably the wrong move?",
+      "back": "The struggle is feedback that the work is unexpectedly hard: perhaps the design is wrong, you're solving the wrong problem, or you're breeding bugs. Stop and work out why before going further.",
+      "keyIdeaId": "pragprog-2e.07.k1",
+      "tags": [
+        "instincts",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c3",
+      "type": "basic",
+      "front": "You feel uneasy about a task but can't say why. What should you try, in order?",
+      "back": "First step away and do something unrelated and undemanding so the idea can surface. If that fails, externalize it: sketch it or explain it to someone (or a rubber duck). If still stuck, start a throwaway prototype.",
+      "keyIdeaId": "pragprog-2e.07.k1",
+      "tags": [
+        "instincts",
+        "debugging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c4",
+      "type": "cloze",
+      "front": "To get past a blank editor, tell yourself you are only {{c1::prototyping}}: the code is meant to fail and will be thrown away either way.",
+      "back": "Removing the stakes quiets the fear of making a mistake. Once you know what to do, delete the prototype and write the real code.",
+      "keyIdeaId": "pragprog-2e.07.k1",
+      "tags": [
+        "instincts",
+        "prototyping"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c5",
+      "type": "basic",
+      "front": "You're reading a colleague's code and it keeps doing things in ways that seem strange. What's a better approach than slogging through mechanically?",
+      "back": "Note each oddity and look for patterns among them. Once you see what drove their choices, you can apply their tacit patterns consciously and the code gets much easier to follow.",
+      "keyIdeaId": "pragprog-2e.07.k1",
+      "tags": [
+        "instincts",
+        "code-reading"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c6",
+      "type": "basic",
+      "front": "What is programming by coincidence, and why is it so hard to fix when it fails?",
+      "back": "Writing code that seems to work without knowing why. When it breaks you can't diagnose it, because you never understood what made it work in the first place.",
+      "keyIdeaId": "pragprog-2e.07.k2",
+      "tags": [
+        "assumptions",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c7",
+      "type": "code",
+      "front": "This returns each user's latest order in every test. What is it relying on?\n```sql\nSELECT id, total\nFROM orders\nWHERE user_id = $1\nLIMIT 1;\n```",
+      "back": "An accident of implementation: without ORDER BY, the database may return rows in any order. It happens to come back newest first today, but an index or plan change can break it silently.",
+      "keyIdeaId": "pragprog-2e.07.k2",
+      "tags": [
+        "assumptions",
+        "databases",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c8",
+      "type": "cloze",
+      "front": "A utility that quietly assumes a writable current directory, English-speaking users or a fast network depends on an {{c1::accident of context}}.",
+      "back": "Ask what your code relies on that nobody guaranteed, including when you paste an answer from the web that was written for someone else's situation.",
+      "keyIdeaId": "pragprog-2e.07.k2",
+      "tags": [
+        "assumptions",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c9",
+      "type": "basic",
+      "front": "A team's timestamps are often off by one hour, so each function adds or subtracts one where needed. Why is that dangerous?",
+      "back": "\"Only off by one\" is a coincidence masking a missing model of time handling. The fixes pile up and undo each other. In the authors' story, the codebase decayed into corrections until the project was scrapped.",
+      "keyIdeaId": "pragprog-2e.07.k2",
+      "tags": [
+        "assumptions",
+        "technical-debt"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c10",
+      "type": "cloze",
+      "front": "Copying code because it looks like a solution, without understanding whether your situation matches, produces {{c1::cargo cult}} code.",
+      "back": "It imitates the form of an answer without its substance. Something shaped like an answer can still be wrong.",
+      "keyIdeaId": "pragprog-2e.07.k2",
+      "tags": [
+        "assumptions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c11",
+      "type": "code",
+      "front": "What does this assertion add, besides catching a failure?\n```python\ndef page_of_results(rows):\n    # downstream UI can only render one page\n    assert len(rows) <= 100, \"query must paginate\"\n    return render(rows)\n```",
+      "back": "It turns an unwritten assumption into documentation that's checked at runtime. If the assumption holds, the code is clearer; if it fails, you learned something early.",
+      "keyIdeaId": "pragprog-2e.07.k3",
+      "tags": [
+        "assumptions",
+        "assertions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c12",
+      "type": "basic",
+      "front": "You call a library routine and can only make it work by relying on something its docs don't promise. What should you do?",
+      "back": "Prefer documented behavior. If you truly can't avoid it, document the assumption clearly where you rely on it, so it's visible when the library changes.",
+      "keyIdeaId": "pragprog-2e.07.k3",
+      "tags": [
+        "assumptions",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c13",
+      "type": "cloze",
+      "front": "Treat all existing code as {{c1::replaceable}}: what you've already written shouldn't constrain what you write next.",
+      "back": "Changing direction may hit the schedule, but the bet is that it costs less than living with the wrong code.",
+      "keyIdeaId": "pragprog-2e.07.k3",
+      "tags": [
+        "design",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c14",
+      "type": "basic",
+      "front": "What does Big-O notation tell you, and what does it deliberately hide?",
+      "back": "How time or memory grows as input grows, as an upper bound. It drops constants and lower-order terms, so it can't tell you that one algorithm is a thousand times faster than another of the same order.",
+      "keyIdeaId": "pragprog-2e.07.k4",
+      "tags": [
+        "algorithms",
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c15",
+      "type": "code",
+      "front": "What is the order of this function, and how could you make it linear?\n```python\ndef has_duplicate(items):\n    for i in range(len(items)):\n        for j in range(i + 1, len(items)):\n            if items[i] == items[j]:\n                return True\n    return False\n```",
+      "back": "O(n²): a loop nested inside a loop over the same input. Tracking seen values in a set gives O(n) time, at the cost of O(n) extra memory.",
+      "keyIdeaId": "pragprog-2e.07.k4",
+      "tags": [
+        "algorithms",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c16",
+      "type": "code",
+      "front": "What is the order of this loop, and why?\n```python\ndef steps_to_one(n):\n    steps = 0\n    while n > 1:\n        n //= 2\n        steps += 1\n    return steps\n```",
+      "back": "O(log n). Each pass halves what's left, so doubling n adds only one more iteration. Binary search and walking a balanced tree have the same shape.",
+      "keyIdeaId": "pragprog-2e.07.k4",
+      "tags": [
+        "algorithms",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c17",
+      "type": "cloze",
+      "front": "Algorithms that split the input, solve each part independently and combine the results, such as quicksort, use {{c1::divide and conquer}}, which tends to give O(n log n).",
+      "back": "This shape is the usual way to bring an O(n²) approach down. Quicksort can degrade on already-sorted input, but its average is O(n log n).",
+      "keyIdeaId": "pragprog-2e.07.k4",
+      "tags": [
+        "algorithms",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c18",
+      "type": "basic",
+      "front": "You spot a nested loop in a batch job. What question decides whether to worry about it?",
+      "back": "How large can the loop bounds get? If they're fixed and small, the cost is known. If they depend on external data, like records in a nightly run, consider what large values will do to time and memory.",
+      "keyIdeaId": "pragprog-2e.07.k5",
+      "tags": [
+        "algorithms",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c19",
+      "type": "basic",
+      "front": "You can't tell analytically how your code scales. How do you find out cheaply?",
+      "back": "Run it at a few different input sizes and plot the results. Three or four points show whether the curve bends up, is a straight line or flattens. A profiler can count step executions if timings are noisy.",
+      "keyIdeaId": "pragprog-2e.07.k5",
+      "tags": [
+        "performance",
+        "measurement"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c20",
+      "type": "basic",
+      "front": "Your benchmark used random keys and small inputs. Why might production still surprise you?",
+      "back": "Real data can be ordered or skewed, which some algorithms handle badly, and at large sizes the machine may start thrashing. The only timing that counts is real data in the production environment.",
+      "keyIdeaId": "pragprog-2e.07.k5",
+      "tags": [
+        "performance",
+        "measurement"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c21",
+      "type": "compare",
+      "front": "Insertion sort vs quicksort for a list that never holds more than a couple of dozen items: which, and why?",
+      "back": "Insertion sort is fine. On small inputs it performs as well and is simpler to write and debug. Also beware algorithms with high setup costs, which can dominate when inputs are small.",
+      "keyIdeaId": "pragprog-2e.07.k5",
+      "tags": [
+        "algorithms",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c22",
+      "type": "basic",
+      "front": "What are the two critical parts of the definition of refactoring?",
+      "back": "It's disciplined, not a free-for-all, and external behavior doesn't change, so it's not the time to add features.",
+      "keyIdeaId": "pragprog-2e.07.k6",
+      "tags": [
+        "refactoring",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c23",
+      "type": "basic",
+      "front": "Why do the authors prefer gardening over building construction as a metaphor for software?",
+      "back": "Construction implies plan, build, then maintain. Software keeps changing: parts get split, moved, pruned or removed as you learn what thrives, so ongoing reshaping is normal, not a failure.",
+      "keyIdeaId": "pragprog-2e.07.k6",
+      "tags": [
+        "refactoring",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c24",
+      "type": "cloze",
+      "front": "The safety net for refactoring is a suite of good automated {{c1::regression tests}}, run after each small step.",
+      "back": "Without them you can't show that external behavior stayed the same, and small steps keep any breakage easy to find.",
+      "keyIdeaId": "pragprog-2e.07.k6",
+      "tags": [
+        "refactoring",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c25",
+      "type": "compare",
+      "front": "\"It works, but I need a week to refactor it\" vs cleaning up each piece as you touch it: what's the difference, and how do you handle the first?",
+      "back": "A week-long job is a rewrite, not refactoring. Refactoring is small and continuous. If a rewrite really is needed, put it on the schedule and tell users of that code what's coming.",
+      "keyIdeaId": "pragprog-2e.07.k6",
+      "tags": [
+        "refactoring",
+        "project-management"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c26",
+      "type": "basic",
+      "front": "Your manager says there's no time to refactor now. What's the argument for doing it anyway?",
+      "back": "Deferred problems grow like a tumor: more code comes to depend on them, so removing them later is costlier and riskier. There won't be more time later.",
+      "keyIdeaId": "pragprog-2e.07.k6",
+      "tags": [
+        "refactoring",
+        "technical-debt"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c27",
+      "type": "basic",
+      "front": "If catching bugs isn't the main payoff of testing, what is?",
+      "back": "Most of the benefit arrives before any test runs, while you design the tests. That thinking is feedback on design, the API, coupling and whether you understand the requirement.",
+      "keyIdeaId": "pragprog-2e.07.k7",
+      "tags": [
+        "testing",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c28",
+      "type": "code",
+      "front": "You start to write a test for this. What does the attempt tell you about the design?\n```python\nfrom datetime import date\n\ndef overdue_invoices(invoices):\n    today = date.today()\n    return [i for i in invoices if i.due < today]\n```",
+      "back": "It's coupled to the real clock, so you can't test it on a chosen date. Thinking like its first client suggests passing the date in as a parameter, which also makes it more flexible.",
+      "keyIdeaId": "pragprog-2e.07.k7",
+      "tags": [
+        "testing",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c29",
+      "type": "cloze",
+      "front": "Writing a test makes it the earliest {{c1::client}} of your code, so you see the code from outside, the way its callers will.",
+      "back": "Code that's hard to test is usually tightly coupled, so making it testable tends to reduce coupling.",
+      "keyIdeaId": "pragprog-2e.07.k7",
+      "tags": [
+        "testing",
+        "coupling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c30",
+      "type": "basic",
+      "front": "What is the test-driven development cycle?",
+      "back": "Pick a small piece of functionality, write a test that fails until it exists, write the least code to pass it, then refactor with all tests green. Each loop takes minutes.",
+      "keyIdeaId": "pragprog-2e.07.k8",
+      "tags": [
+        "testing",
+        "tdd",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c31",
+      "type": "basic",
+      "front": "What are signs that a team has become a slave to TDD?",
+      "back": "Chasing complete coverage for its own sake, piling up redundant tests (like one that only checks a class exists), and designs that grow only bottom-up.",
+      "keyIdeaId": "pragprog-2e.07.k8",
+      "tags": [
+        "testing",
+        "tdd"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c32",
+      "type": "basic",
+      "front": "A developer spends a week test-driving a solver's data model, with every test green, and never gets to the actual solving. What went wrong?",
+      "back": "Small steps with no destination: passing tests felt like progress while the hard problem was ignored. Start from an understanding of how the problem is solved and check the big picture often. (The authors cite a public attempt at a Sudoku solver.)",
+      "keyIdeaId": "pragprog-2e.07.k8",
+      "tags": [
+        "tdd",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c33",
+      "type": "compare",
+      "front": "Top-down design, bottom-up design, or thin end-to-end slices: which do the authors recommend, and why?",
+      "back": "End-to-end slices. Top-down assumes you can state the whole requirement up front, and bottom-up assumes you know which layers you'll need. You don't know either at the start, so build small working pieces and learn as you go.",
+      "keyIdeaId": "pragprog-2e.07.k8",
+      "tags": [
+        "design",
+        "feedback"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c34",
+      "type": "basic",
+      "front": "What is a unit test?",
+      "back": "Code that exercises one module in isolation: it builds an artificial environment, calls the module, and checks the results against known values or earlier runs.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c35",
+      "type": "basic",
+      "front": "What two things do you learn by unit testing a module against its contract?",
+      "back": "Whether the code satisfies its contract, and whether that contract says what you believe it says.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "contracts"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c36",
+      "type": "basic",
+      "front": "Module A uses components B and C. Why test B's and C's contracts fully before testing A?",
+      "back": "If B and C pass but A fails, the bug is almost certainly in A or in how A uses them, so you don't waste time re-examining the components.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "debugging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c37",
+      "type": "basic",
+      "front": "You found a bug by poking at the code in a REPL. What should happen to that check?",
+      "back": "Turn it into a permanent unit test. Code that broke once is likely to break again.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "debugging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c38",
+      "type": "code",
+      "front": "Why is this test likely to cause trouble?\n```python\ndef test_rejects_negative_quantity():\n    with pytest.raises(ValueError) as err:\n        add_to_cart(\"sku-1\", -3)\n    assert str(err.value) == (\n        \"Quantity must be a positive whole number (got -3).\"\n    )\n```",
+      "back": "It depends on the exact wording of the message, which isn't part of the behavior that matters. A copy edit breaks it. Treat test code like production code and test the contract: that a ValueError is raised.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c39",
+      "type": "basic",
+      "front": "Why does a handful of tests that \"always fail\" damage a test suite?",
+      "back": "Once people ignore some failures, it's easy to ignore all of them, and the suite decays. A testing culture means every test passes all the time.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "technical-debt"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c40",
+      "type": "compare",
+      "front": "Test first, test during, or \"test later\": how do they rank?",
+      "back": "Test first usually wins because it guarantees testing happens. Test during (write a bit of code, then its tests) is a reasonable fallback. Test later in practice means never, and your customers end up finding the bugs.",
+      "keyIdeaId": "pragprog-2e.07.k9",
+      "tags": [
+        "testing",
+        "tdd"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c41",
+      "type": "basic",
+      "front": "What is property-based testing, and what weakness of hand-written unit tests does it address?",
+      "back": "You state properties the code must satisfy and a framework generates many inputs to check them. It helps because if you write both code and tests, the same wrong assumption can sit in both; generated inputs don't share it.",
+      "keyIdeaId": "pragprog-2e.07.k10",
+      "tags": [
+        "testing",
+        "property-based-testing",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c42",
+      "type": "cloze",
+      "front": "Something that stays true about state as it passes through a function, like a list keeping its length when sorted, is an {{c1::invariant}}.",
+      "back": "Contracts and invariants together are the properties that property-based tests check.",
+      "keyIdeaId": "pragprog-2e.07.k10",
+      "tags": [
+        "property-based-testing",
+        "contracts",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c43",
+      "type": "code",
+      "front": "What property does this test check, and what should you do if it finds a failing input?\n```python\nfrom hypothesis import given, strategies as st\n\n@given(st.text())\ndef test_slug_round_trip(s):\n    assert unslugify(slugify(s)) == s\n```",
+      "back": "That decoding undoes encoding for any string. On failure, copy the reported input into a regular unit test: it isolates the bug and, since generated inputs vary between runs, guards against regressions.",
+      "keyIdeaId": "pragprog-2e.07.k10",
+      "tags": [
+        "property-based-testing",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c44",
+      "type": "compare",
+      "front": "Hand-written unit tests vs property-based tests: should one replace the other?",
+      "back": "No, they're complementary. Unit tests pin specific cases and regressions; property tests explore many inputs and make you think in contracts and invariants, which often removes edge cases from the design.",
+      "keyIdeaId": "pragprog-2e.07.k10",
+      "tags": [
+        "property-based-testing",
+        "testing"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c45",
+      "type": "cloze",
+      "front": "Assuming an internal server is safe because nobody knows it exists is {{c1::security through obscurity}}, and it doesn't protect you.",
+      "back": "Nearly everything is connected and constantly scanned by attackers of every kind; an unpatched machine on the open internet can be compromised within minutes.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c46",
+      "type": "basic",
+      "front": "What is a system's attack surface, and why does complex code enlarge it?",
+      "back": "All the points where an attacker can put data in, get data out or invoke a service. Complex code has more unexpected side effects and is harder to reason about, so it hides more holes.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c47",
+      "type": "code",
+      "front": "What's the vulnerability, and what's the fix?\n```python\ndef find_user(conn, name):\n    sql = f\"SELECT * FROM users WHERE name = '{name}'\"\n    return conn.execute(sql).fetchone()\n```",
+      "back": "SQL injection: external input goes straight into the query, so a crafted name can run arbitrary SQL. Never trust outside data; use a parameterized query so input is treated as a value.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "databases"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c48",
+      "type": "code",
+      "front": "Why is this login response a security weakness?\n```python\nif user is None:\n    return error(\"No account uses that email\")\nif not check_password(user, password):\n    return error(\"Wrong password\")\n```",
+      "back": "Output is an attack vector: the messages reveal which emails have accounts. Return one generic message for both cases and give away nothing the caller isn't authorized to know.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c49",
+      "type": "basic",
+      "front": "How do you apply the principle of least privilege when a task briefly needs admin rights?",
+      "back": "Take the higher privilege only for the work that needs it, then drop it immediately, as a login program does after authenticating. In apps, prefer fine-grained permissions over a blunt admin vs user split.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c50",
+      "type": "cloze",
+      "front": "With {{c1::secure defaults}}, an app ships the safest settings and lets each user decide to trade some security for convenience.",
+      "back": "Masking passwords as they're typed is a sensible default, with an option to show them for users who need it.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c51",
+      "type": "basic",
+      "front": "A security patch breaks part of your app, so the team wants to delay it. Why is that a bad trade?",
+      "back": "Until you update, you're exposed to a known, published exploit. Many of the largest breaches came from systems that were behind on updates. Take the patch and deal with the breakage.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c52",
+      "type": "basic",
+      "front": "Everything for the project goes in version control. What's the big exception?",
+      "back": "Secrets: API keys, SSH keys, passwords and other credentials. Manage them separately, for example through deployment-time config or environment variables.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "configuration"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c53",
+      "type": "compare",
+      "front": "Building your own password login vs using a third-party authentication provider: which, and why?",
+      "back": "Usually the provider. Doing it yourself means getting hashing, salting and attack defenses exactly right and then guarding the data forever. Specialists do this full time. The same goes for crypto: never roll your own.",
+      "keyIdeaId": "pragprog-2e.07.k11",
+      "tags": [
+        "security",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c54",
+      "type": "basic",
+      "front": "Why should you name things by their role rather than by what they generically are?",
+      "back": "Asking why something exists makes you think about what's special about it. A role name like buyer reminds every reader of intent, and failing to find a good name often reveals the design makes no sense.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c55",
+      "type": "code",
+      "front": "What's wrong with this name, and what would be better?\n```python\ndef check(account):\n    if account.balance < 0:\n        account.frozen = True\n        notify_collections(account)\n```",
+      "back": "\"check\" suggests a harmless query, but the function changes state and triggers a side effect. A name like freeze_overdrawn_account states its real role.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c56",
+      "type": "basic",
+      "front": "Why does a misleading name do more harm than you'd expect?",
+      "back": "The brain reads words fast and trusts them; the Stroop effect shows how hard it is to override a word with what you see. Readers believe the name over the code.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c57",
+      "type": "basic",
+      "front": "Is a single-letter variable name always bad style?",
+      "back": "No, it depends on the language's culture. Where i and j are the norm for loop indices, they're right; elsewhere they're jarring. Follow the local conventions for casing and naming too.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming",
+        "conventions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c58",
+      "type": "basic",
+      "front": "How does a team keep its domain jargon used consistently?",
+      "back": "Lots of communication, such as frequently rotating pairs, and a lightweight project glossary of words with special meaning. Shared vocabulary then becomes precise shorthand.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming",
+        "communication"
+      ]
+    },
+    {
+      "id": "pragprog-2e.07.c59",
+      "type": "basic",
+      "front": "You notice a name no longer matches what the code does, but renaming it is hard. What does that tell you?",
+      "back": "The code is hard to change, a deeper design problem. Fix that first, then rename. With good regression tests, renaming should be easy and frequent.",
+      "keyIdeaId": "pragprog-2e.07.k12",
+      "tags": [
+        "naming",
+        "refactoring"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.07.q1",
+      "type": "mcq",
+      "question": "You've been unable to start a new service for two days and can't say why. Which response best fits the chapter's advice?",
+      "options": [
+        "Force yourself to write the production code anyway; the feeling will pass",
+        "Wait until the requirements are fully specified",
+        "Step away, explain the problem to someone, and if still stuck, write a throwaway prototype",
+        "Hand the task to a more experienced colleague"
+      ],
+      "answer": "Step away, explain the problem to someone, and if still stuck, write a throwaway prototype",
+      "explanation": "Reluctance is often experience signaling a doubt. Giving it time, externalizing it, and lowering the stakes with a disposable prototype let the doubt surface as a concrete concern you can address."
+    },
+    {
+      "id": "pragprog-2e.07.q2",
+      "type": "short",
+      "question": "Tests pass on every laptop and the build server but fail intermittently in production containers. Using the chapter's ideas, how should you approach it?",
+      "answer": "Suspect an accident of context or implementation: something the code relies on that differs in production, such as CPU count, timing or environment. Don't guess from the pattern; find and prove the actual cause, then remove the hidden dependency or make the assumption explicit and tested.",
+      "explanation": "Code that works only in some environments was working by coincidence. Programming deliberately means identifying what you rely on and checking it rather than assuming."
+    },
+    {
+      "id": "pragprog-2e.07.q3",
+      "type": "mcq",
+      "question": "Algorithm A is O(n log n) and algorithm B is O(n²). Which conclusion is justified by Big-O alone?",
+      "options": [
+        "A is faster than B for every input",
+        "For large enough inputs, A's running time grows more slowly than B's",
+        "A uses less memory than B",
+        "B should never be used in production"
+      ],
+      "answer": "For large enough inputs, A's running time grows more slowly than B's",
+      "explanation": "Big-O describes growth and drops constants, so B can be faster on small inputs. It says nothing about memory unless stated, and for small bounded inputs B may be the pragmatic choice."
+    },
+    {
+      "id": "pragprog-2e.07.q4",
+      "type": "mcq",
+      "question": "While renaming a module's internals, you notice a missing validation rule and want to add it. What does the chapter recommend?",
+      "options": [
+        "Add it now, since you're already in the code",
+        "Finish the refactoring with tests green, then add the rule as a separate change",
+        "Skip the tests during refactoring to save time, then add the rule",
+        "Schedule a full rewrite that covers both"
+      ],
+      "answer": "Finish the refactoring with tests green, then add the rule as a separate change",
+      "explanation": "Refactoring must not change external behavior. Mixing in features makes it impossible to tell whether a test failure came from the restructuring or the new behavior."
+    },
+    {
+      "id": "pragprog-2e.07.q5",
+      "type": "short",
+      "question": "A colleague says the only reason to write tests is to catch bugs, so code that's been in production for a year doesn't need them. What's the chapter's counterpoint?",
+      "answer": "Much of testing's value is design feedback: writing a test makes you the code's first client, which exposes coupling, unclear requirements and awkward APIs. Tests also make refactoring safe and communicate intent to other developers.",
+      "explanation": "The authors argue the biggest benefits come from thinking about and writing tests, not just running them."
+    },
+    {
+      "id": "pragprog-2e.07.q6",
+      "type": "mcq",
+      "question": "A property-based test fails on an input the framework generated. What's the best next step?",
+      "options": [
+        "Rerun until it passes, since the input was random",
+        "Narrow the generator so it no longer produces that input",
+        "Copy the failing input into a regular unit test, then fix the bug",
+        "Delete the property test, since it's flaky"
+      ],
+      "answer": "Copy the failing input into a regular unit test, then fix the bug",
+      "explanation": "The unit test isolates the problem from the framework's many calls and, because generated inputs differ between runs, ensures the bug can't quietly return."
+    },
+    {
+      "id": "pragprog-2e.07.q7",
+      "type": "mcq",
+      "question": "Which change most directly applies the principle of least privilege?",
+      "options": [
+        "Encrypting the database at rest",
+        "Running a nightly import job as a user that can only write to the import tables, instead of as the database owner",
+        "Hiding the admin page at an unguessable URL",
+        "Requiring users to change their passwords every month"
+      ],
+      "answer": "Running a nightly import job as a user that can only write to the import tables, instead of as the database owner",
+      "explanation": "Least privilege limits what a compromised component can do. Encryption protects exposed data, an obscure URL is security through obscurity, and forced password rotation tends to weaken passwords."
+    },
+    {
+      "id": "pragprog-2e.07.q8",
+      "type": "short",
+      "question": "A function called fetchProfile now also updates a last-seen timestamp and sends analytics. Nobody renames it because it's called in many places. What does the chapter say about this?",
+      "answer": "The name has become misleading, which is worse than meaningless. Rename it when meaning drifts; if renaming is too hard, that's a sign the code is hard to change, so fix that first, relying on regression tests to catch missed call sites.",
+      "explanation": "Names shape how readers understand code, and stale names spread confusion. Easy, frequent renaming is part of keeping code healthy."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a piece of code you've worked on that \"just works\" but you couldn't fully explain. What is it relying on, documented or not, and how would you turn those assumptions into assertions or tests?",
+    "Choose a function you wrote recently and imagine writing its first test. What would you have to set up, and what does that tell you about its coupling or its API?",
+    "List the entry points of a service you maintain: inputs, outputs, accounts, debug endpoints. Which could you remove or lock down, and which run with more privilege than they need?"
+  ]
+}

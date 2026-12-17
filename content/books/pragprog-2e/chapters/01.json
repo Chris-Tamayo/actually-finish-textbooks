@@ -131,7 +131,7 @@
       "id": "pragprog-2e.01.c5",
       "type": "basic",
       "front": "When is it right to decline a responsibility?",
-      "back": "When the situation is impossible, the risks are too great, or the ethics are questionable. It's a judgment call on your own values, made before you accept, since accepting means being held accountable.",
+      "back": "When the situation is impossible, the risks are unacceptable, or the ethics look wrong. It's a judgment call on your own values, made before you accept, since accepting means being held accountable.",
       "keyIdeaId": "pragprog-2e.01.k2",
       "tags": ["responsibility"]
     },
@@ -283,7 +283,7 @@
       "id": "pragprog-2e.01.c24",
       "type": "basic",
       "front": "Why learn a programming language you'll probably never use at work?",
-      "back": "Different languages solve the same problems in different ways, so learning one broadens how you think and changes how you write in your main language, even if you never ship it.",
+      "back": "Each language approaches common problems its own way, so learning one broadens how you think and changes how you write in your main language, even if you never ship it.",
       "keyIdeaId": "pragprog-2e.01.k8",
       "tags": ["learning"]
     },

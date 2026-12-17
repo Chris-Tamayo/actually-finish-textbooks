@@ -1,0 +1,511 @@
+{
+  "chapterId": "08",
+  "weight": "supporting",
+  "preview": "Before much code gets written, a team has to work out what it is building, get past problems that look unsolvable, and settle how it will work together. This chapter treats requirements as something discovered with the client rather than collected from them, looks at telling real constraints from assumed ones, argues for solving problems together at the keyboard, and asks what being agile actually means once you strip away the packaged processes. Expect a stance on feedback more than a method.",
+  "summary": "Requirements are rarely waiting to be collected. They sit under assumptions and politics, and often nobody has fully worked them out. A client's first statement of need is where exploration starts, not a spec: you probe edge cases, explain the consequences of what they asked for, and let them decide. That exploration is a feedback loop, so mockups, prototypes and short iterations that end with client feedback are how requirements get learned, and the whole project is a requirements exercise. The same loop keeps scope creep visible, because the client sees each added feature push something else out. Doing a user's job for a while reveals how people actually use the system and builds trust.\n\nKeep requirements abstract. State the need, not the design, architecture or interface, and treat business policy as data the system is configured with rather than logic baked into code. Write requirements down for the team's planning, as short story cards that invite questions, not as huge documents for clients to sign. Keep a shared glossary so everyone means the same thing by the same word.\n\nWhen a problem seems impossible, separate the constraints that are truly fixed from the ones you've assumed, list every option, and make yourself prove why each fails. If you're still stuck, step away and let your unconscious mind work, or explain the problem to someone.\n\nWorking together means solving problems together while coding, through pairing or mobbing, ideally with users in the room. Team structure shows up in the software, as Conway's law observes.\n\nFinally, agility is a way of working, not a process you can buy. Work out where you are, take the smallest meaningful step, check the result and fix what broke, at every level. That only works if your design makes changes cheap to undo.",
+  "preReadingQuestions": [
+    "A client hands you a one-line feature request that looks trivial. Why might implementing it exactly as written be a mistake?",
+    "Why could a detailed, signed-off requirements document give you less useful feedback than a rough prototype?",
+    "What's the difference between a requirement and a business policy, and why would it change how you design the code?",
+    "When a problem seems impossible, how do you tell which of its constraints are real?",
+    "If agility means responding to change, can there be such a thing as an agile process?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.08.k1",
+      "text": "A client's initial statement of need is a starting point for exploration rather than a specification, so the developer's job is to surface edge cases and consequences and let the client make the decisions."
+    },
+    {
+      "id": "pragprog-2e.08.k2",
+      "text": "Requirements are discovered through a feedback loop of mockups, prototypes and short iterations ending in client feedback, which makes the whole project a requirements exercise."
+    },
+    {
+      "id": "pragprog-2e.08.k3",
+      "text": "Spending time doing your users' job shows you how they actually work, which reveals not just what the system must do but how it must fit their hands, and it builds trust."
+    },
+    {
+      "id": "pragprog-2e.08.k4",
+      "text": "Business policy changes, so implement the general mechanism and treat the current policy as data the system is configured with."
+    },
+    {
+      "id": "pragprog-2e.08.k5",
+      "text": "Written requirements are a planning aid for developers, not a deliverable for clients to sign; short story cards work better because they force clarifying conversations."
+    },
+    {
+      "id": "pragprog-2e.08.k6",
+      "text": "Good requirements are the simplest accurate statement of the business need; architecture, design and interface choices don't belong in them."
+    },
+    {
+      "id": "pragprog-2e.08.k7",
+      "text": "Iterating with constant client feedback controls scope creep, because the client sees that each added feature displaces something else."
+    },
+    {
+      "id": "pragprog-2e.08.k8",
+      "text": "A shared project glossary prevents users and developers from using different names for one thing, or one name for different things."
+    },
+    {
+      "id": "pragprog-2e.08.k9",
+      "text": "Apparently impossible problems usually yield once you separate real constraints from assumed ones: list every option, prove why each one fails, and fit the rest inside the tightest constraint."
+    },
+    {
+      "id": "pragprog-2e.08.k10",
+      "text": "When stuck, deliberately stepping away or explaining the problem to someone often works better than more conscious effort, and a store of recorded experience gives your mind material to draw on."
+    },
+    {
+      "id": "pragprog-2e.08.k11",
+      "text": "Working together means solving problems together while the code is being written, as in pair and mob programming, rather than through documents and meetings."
+    },
+    {
+      "id": "pragprog-2e.08.k12",
+      "text": "Agility is responding to feedback in context, so no fixed process can deliver it; instead you repeatedly assess where you are, take the smallest meaningful step, and evaluate and fix the result, at every level."
+    },
+    {
+      "id": "pragprog-2e.08.k13",
+      "text": "The agile loop depends on good design, because fixing what a step broke must be cheap or people will leave it broken."
+    }
+  ],
+  "terms": [
+    {
+      "term": "User story",
+      "definition": "A short description, small enough for an index card, of one thing a user needs the application to do, written from that user's perspective."
+    },
+    {
+      "term": "Requirements creep",
+      "definition": "The gradual growth of a project's scope through a stream of small additions; also called feature bloat or creeping featurism."
+    },
+    {
+      "term": "Project glossary",
+      "definition": "A single, widely accessible place that defines the project's specific terms so everyone from users to support staff uses them consistently."
+    },
+    {
+      "term": "Policy",
+      "definition": "A current business rule, such as who may see a record, that is likely to change and so is better treated as configurable data than as a fixed requirement."
+    },
+    {
+      "term": "Pair programming",
+      "definition": "Two developers working on one problem at one keyboard: one types while the other thinks about higher-level issues, swapping as needed."
+    },
+    {
+      "term": "Mob programming",
+      "definition": "An extension of pairing where a larger group, which can include users, testers and sponsors, works on one problem with a single typist."
+    },
+    {
+      "term": "Conway's law",
+      "definition": "The observation that organizations design systems whose structure copies their own communication structure."
+    },
+    {
+      "term": "Agile Manifesto",
+      "definition": "A short statement of values for software development that prefers individuals and interactions, working software, customer collaboration and responding to change over their more formal counterparts."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.08.c1",
+      "type": "basic",
+      "front": "Why is it a mistake to implement a client's first description of a feature exactly as stated?",
+      "back": "That first statement is rarely a full requirement; it's a starting point. The real need sits under assumptions the client hasn't examined, and only questions and feedback bring it out.",
+      "keyIdeaId": "pragprog-2e.08.k1",
+      "tags": ["requirements"]
+    },
+    {
+      "id": "pragprog-2e.08.c2",
+      "type": "code",
+      "front": "The request was \"customers can cancel an order within a day\". What should you ask the client before shipping this?\n```python\ndef can_cancel(order, now):\n    return now - order.created_at < timedelta(days=1)\n```",
+      "back": "Edge cases the code silently decides: a day from placing or from payment, which time zone, what if part of the order already shipped, and is it a calendar day or 24 hours? The client may have assumed answers you didn't.",
+      "keyIdeaId": "pragprog-2e.08.k1",
+      "tags": ["requirements", "edge-cases"]
+    },
+    {
+      "id": "pragprog-2e.08.c3",
+      "type": "basic",
+      "front": "You spot that a requested pricing rule lets customers exploit it. What's your role in the conversation that follows?",
+      "back": "Lay out the facts and the consequence, then stop and let the client decide what to do. You interpret and feed back implications; the business decision is theirs.",
+      "keyIdeaId": "pragprog-2e.08.k1",
+      "tags": ["requirements", "communication"]
+    },
+    {
+      "id": "pragprog-2e.08.c4",
+      "type": "compare",
+      "front": "Specify everything up front vs learn requirements through feedback: when did the up-front approach make sense, and why doesn't it now?",
+      "back": "When machine time cost more than people's and problems were small enough to understand fully in advance. Today's problems are messy and changing, so exact specifications are rarely possible.",
+      "keyIdeaId": "pragprog-2e.08.k2",
+      "tags": ["requirements", "feedback"]
+    },
+    {
+      "id": "pragprog-2e.08.c5",
+      "type": "basic",
+      "front": "You don't know the domain well enough to describe consequences in words. How do you still get feedback on requirements?",
+      "back": "Build mockups or prototypes and let the client try them, ideally flexible enough to change during the conversation, so \"that's not what I meant\" can be answered with \"more like this?\"",
+      "keyIdeaId": "pragprog-2e.08.k2",
+      "tags": ["requirements", "prototyping"]
+    },
+    {
+      "id": "pragprog-2e.08.c6",
+      "type": "basic",
+      "front": "Why treat the whole project, not just its start, as requirements work?",
+      "back": "You're still interpreting what clients want at the end, and by then there are more of them (QA, ops, marketing). Short iterations ending in client feedback keep you on course and limit time lost going the wrong way.",
+      "keyIdeaId": "pragprog-2e.08.k2",
+      "tags": ["requirements", "iteration"]
+    },
+    {
+      "id": "pragprog-2e.08.c7",
+      "type": "cloze",
+      "front": "Requirements aren't gathered once; they're learned in a {{c1::feedback loop}} with the client.",
+      "back": "You generate feedback on the consequences of what they asked for, and they use it to refine their thinking.",
+      "keyIdeaId": "pragprog-2e.08.k2",
+      "tags": ["requirements", "feedback"]
+    },
+    {
+      "id": "pragprog-2e.08.c8",
+      "type": "basic",
+      "front": "You're building a tool for a support team. Besides interviews, what's a strong way to learn its requirements?",
+      "back": "Do the job alongside them for a few days, such as taking calls with an experienced agent. You learn how people actually use the system, and asking to sit in builds trust. Just don't get in the way.",
+      "keyIdeaId": "pragprog-2e.08.k3",
+      "tags": ["requirements", "users"]
+    },
+    {
+      "id": "pragprog-2e.08.c9",
+      "type": "basic",
+      "front": "A system offers every function its users need, yet they find it harder to use than the old one. What went wrong in requirements?",
+      "back": "It met what users needed but not how they work. Tools have to fit the habits of the people using them; the book's example is a mixing console whose features were complete but hidden behind keyboard and mouse instead of the faders engineers use by feel.",
+      "keyIdeaId": "pragprog-2e.08.k3",
+      "tags": ["requirements", "users", "usability"]
+    },
+    {
+      "id": "pragprog-2e.08.c10",
+      "type": "code",
+      "front": "The client said only managers and HR may view an employee's record. What's the long-term problem with this, and the alternative?\n```python\ndef view_record(user, employee):\n    if user.role in (\"manager\", \"hr\"):\n        return employee.record\n    raise PermissionDenied()\n```",
+      "back": "The rule is current policy, and it will change, so checks like this end up scattered and need code edits. Build a general access-control mechanism and store who may see what as data; then a policy change is a configuration change.",
+      "keyIdeaId": "pragprog-2e.08.k4",
+      "tags": ["requirements", "policy", "configuration"]
+    },
+    {
+      "id": "pragprog-2e.08.c11",
+      "type": "basic",
+      "front": "What's the difference between a requirement and a policy?",
+      "back": "A requirement is the lasting need (only authorized users may see a record). A policy is today's specific rule for meeting it (managers and HR), which changes over time and belongs in data.",
+      "keyIdeaId": "pragprog-2e.08.k4",
+      "tags": ["requirements", "policy", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c12",
+      "type": "cloze",
+      "front": "Implement the general case and treat the client's current business rules as {{c1::metadata}} the system is configured with.",
+      "back": "Gathering requirements this way naturally leads to a design that is easy to reconfigure when policy changes.",
+      "keyIdeaId": "pragprog-2e.08.k4",
+      "tags": ["policy", "configuration"]
+    },
+    {
+      "id": "pragprog-2e.08.c13",
+      "type": "basic",
+      "front": "Why is a huge requirements document a poor way to get client sign-off?",
+      "back": "It builds a detailed structure on needs the client hasn't worked out yet, and the client won't actually read it: it's written for developers, full of detail that bores or baffles them.",
+      "keyIdeaId": "pragprog-2e.08.k5",
+      "tags": ["requirements", "documentation"]
+    },
+    {
+      "id": "pragprog-2e.08.c14",
+      "type": "compare",
+      "front": "A detailed requirements spec vs a board of short story cards: which serves the team better for planning, and why?",
+      "back": "Story cards. They can be moved to show status and priority, and because a card can't hold everything, developers have to ask clarifying questions, which keeps the client feedback going.",
+      "keyIdeaId": "pragprog-2e.08.k5",
+      "tags": ["requirements", "planning", "documentation"]
+    },
+    {
+      "id": "pragprog-2e.08.c15",
+      "type": "basic",
+      "front": "What is a user story?",
+      "back": "A short description, small enough for an index card, of one thing a user needs the application to do, from the perspective of the person using it.",
+      "keyIdeaId": "pragprog-2e.08.k5",
+      "tags": ["requirements", "planning", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c16",
+      "type": "basic",
+      "front": "If requirements documents aren't for clients, why write them at all?",
+      "back": "The team needs a shared picture of what it is building. The written requirements are mileposts that guide implementation; the real record of what the client wants is working code.",
+      "keyIdeaId": "pragprog-2e.08.k5",
+      "tags": ["requirements", "documentation"]
+    },
+    {
+      "id": "pragprog-2e.08.c17",
+      "type": "compare",
+      "front": "\"Search results must appear without noticeable delay\" vs \"The app will use a front-end process talking to a back-end server\": which is a genuine requirement?",
+      "back": "The first: it states a need. The second is an architecture decision, which belongs to design, not to the requirements.",
+      "keyIdeaId": "pragprog-2e.08.k6",
+      "tags": ["requirements", "design"]
+    },
+    {
+      "id": "pragprog-2e.08.c18",
+      "type": "basic",
+      "front": "\"Good requirements are abstract.\" Doesn't that make them vague?",
+      "back": "No. You still capture the essential rules that must always hold; you just leave out today's work practices (record those as policy) and any design, architecture or interface choices.",
+      "keyIdeaId": "pragprog-2e.08.k6",
+      "tags": ["requirements"]
+    },
+    {
+      "id": "pragprog-2e.08.c19",
+      "type": "basic",
+      "front": "How do short iterations with the client help keep requirements creep in check?",
+      "back": "The client sees each new story join the board and has to help choose what moves out of the next iteration to make room, so the cost of one more feature is felt, not hidden.",
+      "keyIdeaId": "pragprog-2e.08.k7",
+      "tags": ["requirements", "scope", "iteration"]
+    },
+    {
+      "id": "pragprog-2e.08.c20",
+      "type": "cloze",
+      "front": "A project's scope swelling through a stream of small additions is called {{c1::requirements creep}}.",
+      "back": "It's a version of the boiled-frog problem: each addition seems too small to matter.",
+      "keyIdeaId": "pragprog-2e.08.k7",
+      "tags": ["requirements", "scope", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c21",
+      "type": "basic",
+      "front": "Your users distinguish \"members\" from \"subscribers\", but the code uses the words interchangeably. Why does that matter, and what's the fix?",
+      "back": "It's hard to succeed when people call one thing by different names or use one name for different things. Keep a project glossary everyone uses, from users to support staff, and make it easy to find.",
+      "keyIdeaId": "pragprog-2e.08.k8",
+      "tags": ["requirements", "communication", "naming"]
+    },
+    {
+      "id": "pragprog-2e.08.c22",
+      "type": "compare",
+      "front": "Ignoring constraints (\"thinking outside the box\") vs working out exactly where the box's edges are: why do the authors prefer the second for hard problems?",
+      "back": "The box is the set of real constraints, and it's often larger than you assume. The job isn't to ignore constraints but to work out which ones are real; the solution lies in the freedom left inside them.",
+      "keyIdeaId": "pragprog-2e.08.k9",
+      "tags": ["problem-solving", "constraints"]
+    },
+    {
+      "id": "pragprog-2e.08.c23",
+      "type": "basic",
+      "front": "You're stuck on a problem that seems impossible. What systematic step can reveal a way out?",
+      "back": "List every possible approach, however silly, then go through and explain why each one can't work. Demand proof; often an option you dismissed turns out to be blocked only by an assumption.",
+      "keyIdeaId": "pragprog-2e.08.k9",
+      "tags": ["problem-solving", "constraints"]
+    },
+    {
+      "id": "pragprog-2e.08.c24",
+      "type": "basic",
+      "front": "Once you've found the real constraints, in what order should you deal with them?",
+      "back": "Most restrictive first, then fit the others inside it, the way a woodworker cuts the longest pieces before the small ones.",
+      "keyIdeaId": "pragprog-2e.08.k9",
+      "tags": ["problem-solving", "constraints"]
+    },
+    {
+      "id": "pragprog-2e.08.c25",
+      "type": "compare",
+      "front": "An absolute constraint vs a preconceived one: how should each shape your solution?",
+      "back": "Honor absolute constraints however awkward they seem. Preconceived ones are assumptions you can drop once you show they aren't really required, and that's where unexpected solutions come from.",
+      "keyIdeaId": "pragprog-2e.08.k9",
+      "tags": ["problem-solving", "constraints"]
+    },
+    {
+      "id": "pragprog-2e.08.c26",
+      "type": "compare",
+      "front": "You've been grinding on a bug all afternoon and it feels like there must be an easier way. Keep pushing vs walk away for a while: which, and why?",
+      "back": "Walk away, or sleep on it. Your unconscious, associative mind keeps working when you're distracted, and the answer often surfaces on its own. If you won't stop, explain the problem to someone instead.",
+      "keyIdeaId": "pragprog-2e.08.k10",
+      "tags": ["problem-solving", "debugging"]
+    },
+    {
+      "id": "pragprog-2e.08.c27",
+      "type": "basic",
+      "front": "When you explain a stuck problem to a colleague, what questions should they ask you?",
+      "back": "Why you're solving it, what solving it gains, whether the trouble is all edge cases you could eliminate, and whether there's a simpler related problem you could solve instead.",
+      "keyIdeaId": "pragprog-2e.08.k10",
+      "tags": ["problem-solving", "communication"]
+    },
+    {
+      "id": "pragprog-2e.08.c28",
+      "type": "basic",
+      "front": "Why does keeping a daybook of what worked and what didn't make flashes of insight more likely?",
+      "back": "Insight draws on past experience, so the more raw material your mind has stored and reflected on, the more it has to connect when you're stuck.",
+      "keyIdeaId": "pragprog-2e.08.k10",
+      "tags": ["problem-solving", "learning"]
+    },
+    {
+      "id": "pragprog-2e.08.c29",
+      "type": "basic",
+      "front": "What do the authors mean by \"working with\" users, beyond asking them questions?",
+      "back": "Asking questions and discussing while you're actually writing the code together, so problems get solved at the keyboard rather than through memos, meetings and heavy documents.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "users"]
+    },
+    {
+      "id": "pragprog-2e.08.c30",
+      "type": "basic",
+      "front": "In pair programming, why does splitting typing from thinking help?",
+      "back": "The typist's attention goes on syntax and detail, freeing the other person to consider design and scope. Having a second watcher also discourages lazy shortcuts like meaningless names.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "pair-programming", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c31",
+      "type": "compare",
+      "front": "Pairing vs a mob session: you need to brainstorm or diagnose a thorny issue with a user and a tester present. Which fits?",
+      "back": "A mob: a group with one typist can include people outside the dev team, such as users, testers and sponsors. Pairing suits steady day-to-day coding.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "pair-programming", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c32",
+      "type": "basic",
+      "front": "Your team wants to try pairing or mobbing for the first time. What helps it go well?",
+      "back": "Start small with short sessions, criticize the code rather than the person, check your ego, listen to differing views, and hold regular retrospectives. Learn the style's guidelines before using it on your hardest code.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "team"]
+    },
+    {
+      "id": "pragprog-2e.08.c33",
+      "type": "cloze",
+      "front": "The observation that a system's structure mirrors the communication structure of the organization that built it is {{c1::Conway's law}}.",
+      "back": "A team split in two tends to produce a two-part system. It also works in reverse: shape the team the way you want the code to look, and include users if you want the software to reflect them.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "architecture", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c34",
+      "type": "basic",
+      "front": "A consultant offers a process that guarantees your team will be agile if followed. Why is that claim wrong by definition?",
+      "back": "Agility means responding to the unknowns you meet along the way, which depend on your team, product and context. A fixed recipe can't respond, so it can't be agile.",
+      "keyIdeaId": "pragprog-2e.08.k12",
+      "tags": ["agile", "process"]
+    },
+    {
+      "id": "pragprog-2e.08.c35",
+      "type": "cloze",
+      "front": "Agile is best understood as {{c1::an adjective}}: a description of how you work, not a thing you adopt.",
+      "back": "You can be an agile developer on a team that responds to change with agility; there is no agile product to install.",
+      "keyIdeaId": "pragprog-2e.08.k12",
+      "tags": ["agile"]
+    },
+    {
+      "id": "pragprog-2e.08.c36",
+      "type": "basic",
+      "front": "What are the three steps of the authors' loop for working in an agile way?",
+      "back": "Work out where you are, take the smallest meaningful step toward where you want to be, then evaluate where you landed and fix what you broke. Repeat until done.",
+      "keyIdeaId": "pragprog-2e.08.k12",
+      "tags": ["agile", "feedback", "iteration"]
+    },
+    {
+      "id": "pragprog-2e.08.c37",
+      "type": "basic",
+      "front": "At what scale should the small-step feedback loop be applied?",
+      "back": "Every scale: choosing a variable name, shaping a feature, deciding whether a project needs software at all, and reviewing the team's own process. A team that never experiments with its process isn't agile.",
+      "keyIdeaId": "pragprog-2e.08.k12",
+      "tags": ["agile", "feedback", "process"]
+    },
+    {
+      "id": "pragprog-2e.08.c38",
+      "type": "basic",
+      "front": "What does the Agile Manifesto value, and what does it not tell you?",
+      "back": "It prefers individuals and interactions, working software, customer collaboration and responding to change over processes, documentation, contracts and plans. It tells you what to look for, not what to do.",
+      "keyIdeaId": "pragprog-2e.08.k12",
+      "tags": ["agile", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c39",
+      "type": "basic",
+      "front": "Why does working in an agile way depend on good design?",
+      "back": "The loop's last step is fixing what you broke. If changes are painful to undo, people shrug and leave them, and the code starts to rot. Easy-to-change design is what keeps the loop cheap.",
+      "keyIdeaId": "pragprog-2e.08.k13",
+      "tags": ["agile", "design", "technical-debt"]
+    },
+    {
+      "id": "pragprog-2e.08.c40",
+      "type": "cloze",
+      "front": "Extending pairing to a larger group, possibly including users and testers, all working on one problem with a single typist, is {{c1::mob programming}}.",
+      "back": "Useful for brainstorming or diagnosing thorny problems. The typist rotates every few minutes, and it's best to start with a small group.",
+      "keyIdeaId": "pragprog-2e.08.k11",
+      "tags": ["collaboration", "term"]
+    },
+    {
+      "id": "pragprog-2e.08.c41",
+      "type": "cloze",
+      "front": "One widely accessible place that defines a project's specific vocabulary, used by everyone from users to support staff, is a {{c1::project glossary}}.",
+      "back": "It keeps distinctions the users care about, such as between two kinds of customer, from being blurred in the code and conversations.",
+      "keyIdeaId": "pragprog-2e.08.k8",
+      "tags": ["requirements", "naming", "term"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.08.q1",
+      "type": "mcq",
+      "question": "A product owner asks for \"a weekly email summary for all active users\". What's the best first move?",
+      "options": [
+        "Implement it as written, since the request is clear",
+        "Write a detailed specification and ask them to sign it",
+        "Ask about the cases it leaves open, such as what counts as active, and show them a sample email",
+        "Make every part configurable so you don't have to decide"
+      ],
+      "answer": "Ask about the cases it leaves open, such as what counts as active, and show them a sample email",
+      "explanation": "The first statement of need opens an exploration. Questions and a quick mockup create the feedback that turns it into a real requirement; a signed spec gets little real feedback."
+    },
+    {
+      "id": "pragprog-2e.08.q2",
+      "type": "short",
+      "question": "A requirement reads \"refunds over a set amount must be approved by the finance lead\". How would you design for it, and why?",
+      "answer": "Treat the approver and the threshold as policy: build a general approval mechanism and store who approves what, and above what amount, as configuration, rather than hard-coding a check for the finance lead.",
+      "explanation": "Policies change. Keeping them as data means a change in who approves is a configuration update, not a code change scattered across the app."
+    },
+    {
+      "id": "pragprog-2e.08.q3",
+      "type": "mcq",
+      "question": "Which of these is a genuine requirement rather than design or policy?",
+      "options": [
+        "Error dialogs use a red title bar",
+        "The service is split into three microservices",
+        "A customer's saved payment details are never shown to other customers",
+        "The support team leader approves all account deletions"
+      ],
+      "answer": "A customer's saved payment details are never shown to other customers",
+      "explanation": "It states a lasting need. Colors and service boundaries are interface and architecture decisions, and who approves deletions is current policy that's likely to change."
+    },
+    {
+      "id": "pragprog-2e.08.q4",
+      "type": "short",
+      "question": "Mid-project, the client keeps adding \"small\" features and the deadline is slipping. How does working in short iterations with them help?",
+      "answer": "Each new request becomes a card on the board, and the client must help choose what moves out of the next iteration to make room, so they see the trade-off directly instead of it accumulating unnoticed.",
+      "explanation": "Requirements creep is gradual and easy to miss; continuous feedback makes each addition's cost visible to the person asking for it."
+    },
+    {
+      "id": "pragprog-2e.08.q5",
+      "type": "mcq",
+      "question": "You're told a new reporting job must run inside the existing nightly batch window, which already looks full. What should you do first?",
+      "options": [
+        "Assume it's impossible and escalate",
+        "Optimize the existing jobs until it fits",
+        "Check which constraints are real: must it be nightly, inside that window, or even a batch job?",
+        "Rewrite the batch system"
+      ],
+      "answer": "Check which constraints are real: must it be nightly, inside that window, or even a batch job?",
+      "explanation": "Hard problems often depend on assumptions nobody has tested. Separating absolute constraints from preconceived ones shows how much freedom you really have."
+    },
+    {
+      "id": "pragprog-2e.08.q6",
+      "type": "mcq",
+      "question": "A company announces it has \"gone agile\" by adopting a new framework, adding a reporting layer and buying a tracking tool. What's the strongest criticism from this chapter?",
+      "options": [
+        "The tool is probably too expensive",
+        "It emphasizes process and tools, and treats agility as a fixed recipe rather than responding to feedback",
+        "It should have chosen a different framework",
+        "Agility only works on small teams"
+      ],
+      "answer": "It emphasizes process and tools, and treats agility as a fixed recipe rather than responding to feedback",
+      "explanation": "Agility is a way of working: small steps, evaluation and correction in context. Anything that raises process and tools over people and feedback works against it."
+    },
+    {
+      "id": "pragprog-2e.08.q7",
+      "type": "short",
+      "question": "Why would a team whose code is hard to change struggle to be agile even with the right habits?",
+      "answer": "The agile loop relies on evaluating each step and fixing what broke. If fixes are costly, people skip them, problems accumulate, and the loop stops working.",
+      "explanation": "Good design is what makes change cheap, and cheap change is what lets you adjust at every level without hesitating."
+    }
+  ],
+  "applyPrompts": [
+    "Take a requirement on your current project and rewrite it as the simplest statement of the need. Which parts were really design, interface or policy, and where should those live instead?",
+    "Think of a problem your team has called impossible. List the constraints it's under, and for each one ask who imposed it and whether it still applies.",
+    "Pick one piece of work this week and run it as explicit small steps: where are you, what's the smallest meaningful step, and what did checking the result tell you? What made fixing mistakes easy or hard?"
+  ]
+}

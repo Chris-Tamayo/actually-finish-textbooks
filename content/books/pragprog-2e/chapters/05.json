@@ -195,7 +195,7 @@
       "id": "pragprog-2e.05.c10",
       "type": "basic",
       "front": "What does the Law of Demeter allow a method to call, and why do the authors now prefer a simpler rule?",
-      "back": "Methods on its own object, its parameters, and objects it creates (plus globals, a clause the authors now dislike). Checking it is tedious, so they boil it down to: don't chain method calls.",
+      "back": "Methods on its own object, its parameters, and objects it creates (plus globals, a clause the authors now dislike). Checking it is tedious, so they reduce it to a simpler rule: avoid long chains of calls.",
       "keyIdeaId": "pragprog-2e.05.k3",
       "tags": ["coupling", "term"]
     },

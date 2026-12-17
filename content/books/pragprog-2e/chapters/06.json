@@ -1,0 +1,659 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "preview": "Real systems deal with users, networks and services that all act at once, so concurrency isn't optional any more. This chapter is about finding where work can overlap, why letting several pieces of code touch the same mutable data goes wrong so easily, and two designs that sidestep the problem: independent actors that only exchange messages, and shared blackboards where independent agents post and react to facts. Expect fewer locking tricks and more reasons to avoid needing them.",
+  "summary": "Concurrency means code behaves as if several things happen at once; parallelism means they really do, on multiple cores or machines. Any decent-sized system needs concurrency, because the world it talks to is asynchronous.\n\nA hidden form of coupling is temporal coupling: code that imposes an order the problem doesn't require, such as calling independent services one after another. Analyze workflows, for instance with an activity diagram, to see which steps truly depend on others. The best concurrency opportunities are waits that take time but not your CPU, like database queries and remote calls. Parallelism suits work you can split into independent chunks and combine.\n\nThe hard part is shared mutable state. Checking a value and then acting on it isn't atomic, so another thread can change it in between and your decision is based on a stale copy. Locks and semaphores help only if every piece of code follows the convention, so it's better to make the resource itself transactional: one call that checks and updates under its own lock, released even on exceptions. An operation that needs several resources is best treated as a resource of its own. Shared state isn't only memory: files, databases, services and process-wide settings like the current directory count too, and random failures often point to concurrency bugs. Managing this by hand is error prone, so avoid it.\n\nActors avoid shared state entirely: each has private state and a mailbox, handles one message at a time, and talks to others only through one-way messages. The same code runs on one core or many machines. Blackboards let independent agents post and consume facts without knowing about each other, which suits workflows where data arrives in any order and triggers rules. Both trade away directness, so invest in message schemas and tracing.",
+  "preReadingQuestions": [
+    "What's the difference between code that runs concurrently and code that runs in parallel?",
+    "Why might a page that calls three backend services take three times longer than it needs to?",
+    "Two checkout terminals both confirm there's money in a shared account. How can the bank still end up overdrawn?",
+    "Your build fails at random in different places after you added threads. What kind of bug should you suspect?",
+    "How can independent components coordinate a long workflow without any of them knowing the others exist?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "pragprog-2e.06.k1",
+      "text": "Concurrency is a software property, code acting as if things happen at once, while parallelism is a hardware one, things actually happening at once; real systems need concurrency because the world they deal with is asynchronous."
+    },
+    {
+      "id": "pragprog-2e.06.k2",
+      "text": "Temporal coupling, imposing an order the problem doesn't require, makes systems rigid and slow, so treat time and ordering as explicit design decisions."
+    },
+    {
+      "id": "pragprog-2e.06.k3",
+      "text": "Analyzing a workflow's real dependencies, for example with an activity diagram, reveals steps that could run in parallel but are being done one after another."
+    },
+    {
+      "id": "pragprog-2e.06.k4",
+      "text": "The best targets for concurrency are waits during which your code would sit idle, such as I/O, while parallelism pays off for work split into independent chunks whose results are combined."
+    },
+    {
+      "id": "pragprog-2e.06.k5",
+      "text": "Shared mutable state breaks because checking a value and then acting on it isn't atomic, so another actor can change the value in between and your decision rests on a stale copy."
+    },
+    {
+      "id": "pragprog-2e.06.k6",
+      "text": "Locks only protect a resource if every piece of code follows the locking convention, so it's safer to make the resource transactional, checking and updating in one call that guards itself and always releases its lock."
+    },
+    {
+      "id": "pragprog-2e.06.k7",
+      "text": "When an operation needs several resources, model the combination as a resource of its own that succeeds or fails as a whole, instead of claiming and returning each part in client code."
+    },
+    {
+      "id": "pragprog-2e.06.k8",
+      "text": "Shared state includes files, databases, external services and process-wide settings, not just memory, and failures that appear at random in different places often point to a concurrency bug."
+    },
+    {
+      "id": "pragprog-2e.06.k9",
+      "text": "Coordinating access to shared resources by hand is hard to get right, so prefer designs that avoid sharing mutable state at all."
+    },
+    {
+      "id": "pragprog-2e.06.k10",
+      "text": "Actors give concurrency without shared state: each has private state and a mailbox, processes one message at a time, communicates only by one-way messages, and runs unchanged on one core or many machines."
+    },
+    {
+      "id": "pragprog-2e.06.k11",
+      "text": "A blackboard lets independent agents post and react to facts without knowing about each other, which suits workflows where data arrives in any order and new facts trigger new rules."
+    },
+    {
+      "id": "pragprog-2e.06.k12",
+      "text": "Actor, blackboard and messaging designs remove whole classes of concurrency bugs but make behavior indirect, so they need shared message definitions, end-to-end tracing and more deployment effort."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Concurrency",
+      "definition": "Two or more pieces of code behaving as if they run at the same time, made possible by an environment that switches between them, such as threads, fibers or processes."
+    },
+    {
+      "term": "Parallelism",
+      "definition": "Two or more pieces of code actually running at the same time, which requires hardware such as multiple cores, CPUs or machines."
+    },
+    {
+      "term": "Temporal coupling",
+      "definition": "Coupling in time: code that requires things to happen in a particular order or one at a time when the problem doesn't demand it."
+    },
+    {
+      "term": "Activity diagram",
+      "definition": "A workflow diagram of actions connected by arrows and synchronization bars, showing which actions depend on others and which could run concurrently."
+    },
+    {
+      "term": "Shared state",
+      "definition": "Any mutable data or resource that two or more pieces of code hold references to or can access at the same time."
+    },
+    {
+      "term": "Atomic operation",
+      "definition": "An operation that happens as one indivisible step, so no other code can see or change the data partway through it."
+    },
+    {
+      "term": "Semaphore",
+      "definition": "A token only one party can hold at a time, which everyone agrees to hold before touching a shared resource; mutexes and monitors are similar mechanisms."
+    },
+    {
+      "term": "Actor",
+      "definition": "An independent virtual processor with private state and a mailbox, which processes one message at a time and can send messages, create actors and set its next state."
+    },
+    {
+      "term": "Blackboard",
+      "definition": "A shared store where independent agents post facts and watch for facts that interest them, coordinating without knowing about one another."
+    }
+  ],
+  "cards": [
+    {
+      "id": "pragprog-2e.06.c1",
+      "type": "compare",
+      "front": "Concurrency vs parallelism: what's the difference, and what does each require?",
+      "back": "Concurrency is code acting as if it runs at the same time, which needs a runtime that switches between tasks. Parallelism is code really running at the same time, which needs hardware with more than one core or machine.",
+      "keyIdeaId": "pragprog-2e.06.k1",
+      "tags": [
+        "concurrency",
+        "parallelism",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c2",
+      "type": "basic",
+      "front": "Why is it almost impossible to avoid concurrency in a decent-sized system?",
+      "back": "It talks to users, networks and other services that all act independently and unpredictably. Forcing everything into a strict sequence makes the system sluggish and wastes the hardware.",
+      "keyIdeaId": "pragprog-2e.06.k1",
+      "tags": [
+        "concurrency"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c3",
+      "type": "cloze",
+      "front": "Code that requires things to happen in an order the problem doesn't actually demand suffers from {{c1::temporal coupling}}.",
+      "back": "Examples: an init() that must run before anything else, independent reports processed strictly one at a time, or services called one after another when they don't depend on each other.",
+      "keyIdeaId": "pragprog-2e.06.k2",
+      "tags": [
+        "coupling",
+        "concurrency",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c4",
+      "type": "code",
+      "front": "This handler takes as long as all three calls added together. What's the problem and the fix?\n```js\nasync function dashboard(id) {\n  const user = await fetchUser(id)\n  const orders = await fetchOrders(id)\n  const news = await fetchNews()\n  return { user, orders, news }\n}\n```",
+      "back": "Temporal coupling: the calls don't depend on each other but are made one after another. Start them together, for example with `Promise.all`, so the total is roughly the slowest call.",
+      "keyIdeaId": "pragprog-2e.06.k2",
+      "tags": [
+        "concurrency",
+        "coupling",
+        "async"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c5",
+      "type": "basic",
+      "front": "Why do first designs tend to be temporally coupled?",
+      "back": "People naturally think linearly: do this, then that. Unless you consider concurrency and ordering deliberately, that sequence gets baked into the design even where it isn't needed.",
+      "keyIdeaId": "pragprog-2e.06.k2",
+      "tags": [
+        "concurrency",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c6",
+      "type": "basic",
+      "front": "How does an activity diagram show what can run concurrently?",
+      "back": "Actions are boxes joined by arrows to the actions that must follow them. A synchronization bar waits for all its incoming actions; any action with no incoming arrow can start at any time.",
+      "keyIdeaId": "pragprog-2e.06.k3",
+      "tags": [
+        "concurrency",
+        "workflows",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c7",
+      "type": "basic",
+      "front": "A requirements document lists a process as numbered steps. Why shouldn't you implement them in that order as given?",
+      "back": "A written list is serial even when the work isn't. Mapping each step's real dependencies often shows that many steps could start up front or run side by side.",
+      "keyIdeaId": "pragprog-2e.06.k3",
+      "tags": [
+        "workflows",
+        "requirements"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c8",
+      "type": "cloze",
+      "front": "An activity diagram shows where concurrency is possible; {{c1::design}} decides where it's worth exploiting.",
+      "back": "Five tasks that could start at once don't all need to. Look for long waits during which other work can fit.",
+      "keyIdeaId": "pragprog-2e.06.k4",
+      "tags": [
+        "concurrency",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c9",
+      "type": "cloze",
+      "front": "The best opportunities for concurrency are {{c1::waits}}, such as database queries or remote calls, during which your own code would otherwise sit idle.",
+      "back": "Without concurrency the program just stalls until the wait ends; with it, other useful work fills the gap.",
+      "keyIdeaId": "pragprog-2e.06.k4",
+      "tags": [
+        "concurrency",
+        "performance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c10",
+      "type": "code",
+      "front": "What makes this work a good fit for parallelism?\n```python\nfrom multiprocessing import Pool\n\nwith Pool() as pool:\n    counts = pool.map(count_words, chapters)\ntotal = sum(counts)\n```",
+      "back": "Each chapter can be counted without waiting on any other, so the chunks run independently on separate cores and the results are simply combined at the end: split, process, combine.",
+      "keyIdeaId": "pragprog-2e.06.k4",
+      "tags": [
+        "parallelism"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c11",
+      "type": "basic",
+      "front": "A compiler builds each module of a project in parallel, but some modules depend on others. How can it still use every core?",
+      "back": "Start every module at once and let one pause only when it needs a dependency that isn't built yet, resuming when that result arrives. Independent work proceeds; real dependencies wait. The Elixir compiler works this way.",
+      "keyIdeaId": "pragprog-2e.06.k4",
+      "tags": [
+        "parallelism",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c12",
+      "type": "code",
+      "front": "Two requests call this at the same moment for the same free seat. What can go wrong?\n```python\ndef book(seat_id, user):\n    seat = seats[seat_id]\n    if seat.owner is None:\n        seat.owner = user\n        return True\n    return False\n```",
+      "back": "Both can see `owner is None` before either writes, so both get True and one booking silently overwrites the other. The check and the update aren't atomic.",
+      "keyIdeaId": "pragprog-2e.06.k5",
+      "tags": [
+        "concurrency",
+        "shared-state"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c13",
+      "type": "basic",
+      "front": "With shared state, the problem isn't really that two threads can write the same memory. What is it?",
+      "back": "Each one decides based on a value it read earlier, and that value may already be out of date by the time it acts on it.",
+      "keyIdeaId": "pragprog-2e.06.k5",
+      "tags": [
+        "shared-state",
+        "concurrency"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c14",
+      "type": "cloze",
+      "front": "Check-then-act on shared data is unsafe unless the check and the update form an {{c1::atomic}} operation.",
+      "back": "Atomic means nothing else can see or change the data partway through.",
+      "keyIdeaId": "pragprog-2e.06.k5",
+      "tags": [
+        "shared-state",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c15",
+      "type": "basic",
+      "front": "What is shared state, and why is it more than global variables?",
+      "back": "Any mutable data that two or more pieces of code hold references to at once. Two objects holding the same list or record share state just as much as two functions reading a global.",
+      "keyIdeaId": "pragprog-2e.06.k5",
+      "tags": [
+        "shared-state",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c16",
+      "type": "basic",
+      "front": "What is a semaphore, and what is its biggest weakness when used to protect a resource?",
+      "back": "A token only one holder can own at a time; by convention you hold it before touching the resource. It only works if every piece of code follows that convention, and one forgetful developer brings the chaos back.",
+      "keyIdeaId": "pragprog-2e.06.k6",
+      "tags": [
+        "concurrency",
+        "locking",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c17",
+      "type": "compare",
+      "front": "Callers lock the inventory before checking and decrementing it vs the inventory offers one `take_if_available()` call: which, and why?",
+      "back": "The single call. It centralizes the protection in the resource instead of trusting every caller to follow the locking convention, and callers can no longer split the check from the update.",
+      "keyIdeaId": "pragprog-2e.06.k6",
+      "tags": [
+        "concurrency",
+        "locking",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c18",
+      "type": "code",
+      "front": "This method moves the check and update into the resource. What can still go badly wrong?\n```python\ndef take_if_available(self, item):\n    self.lock.acquire()\n    if self.stock[item] > 0:\n        self.audit.record(item)\n        self.stock[item] -= 1\n        self.lock.release()\n        return True\n    self.lock.release()\n    return False\n```",
+      "back": "If `audit.record` raises, the lock is never released and every later call hangs forever. Use a construct that always releases it, such as `with self.lock:`.",
+      "keyIdeaId": "pragprog-2e.06.k6",
+      "tags": [
+        "concurrency",
+        "locking",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c19",
+      "type": "basic",
+      "front": "You've moved all access to a shared resource into one method on that resource. Why do you still need a lock inside it?",
+      "back": "Centralizing the code doesn't stop several threads from calling the method at the same time. The method still has to make its check and update exclusive.",
+      "keyIdeaId": "pragprog-2e.06.k6",
+      "tags": [
+        "concurrency",
+        "locking"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c20",
+      "type": "code",
+      "front": "A combo order needs a burger and fries. What's wrong with handling it like this in the order code?\n```python\nburger = grill.take_if_available(\"burger\")\nfries = fryer.take_if_available(\"fries\")\nif burger and fries:\n    serve(burger, fries)\n```",
+      "back": "If the fries are gone you're left holding a burger nobody else can have. Adding give-back and exception handling buries the logic, so treat the combo as its own resource that succeeds or fails as a whole.",
+      "keyIdeaId": "pragprog-2e.06.k7",
+      "tags": [
+        "concurrency",
+        "transactions"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c21",
+      "type": "basic",
+      "front": "There are dozens of composite items, each needing several resources. How do you avoid writing a separate module for every one?",
+      "back": "Describe each composite as data listing its components, and write one generic routine that claims them all or none, handling the give-backs in one place.",
+      "keyIdeaId": "pragprog-2e.06.k7",
+      "tags": [
+        "transactions",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c22",
+      "type": "code",
+      "front": "This works single-threaded. After running several `build` calls on parallel threads, files randomly go missing. Why?\n```python\ndef build(module):\n    original = os.getcwd()\n    os.chdir(module.path)\n    compile_all()\n    os.chdir(original)\n```",
+      "back": "The current directory belongs to the whole process, so threads share it. One thread changes it while another is relying on it. The authors hit exactly this when parallelizing their own build toolchain.",
+      "keyIdeaId": "pragprog-2e.06.k8",
+      "tags": [
+        "concurrency",
+        "shared-state"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c23",
+      "type": "cloze",
+      "front": "Intermittent failures that move around between runs should make you suspect a {{c1::concurrency}} problem.",
+      "back": "Something shared is being touched by more than one thread or process, and the outcome depends on timing.",
+      "keyIdeaId": "pragprog-2e.06.k8",
+      "tags": [
+        "concurrency",
+        "debugging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c24",
+      "type": "basic",
+      "front": "Besides variables in memory, what can be shared state between concurrent code?",
+      "back": "Anything mutable that several instances can reach at once: files, databases, external services, and process-wide settings like the current directory or environment.",
+      "keyIdeaId": "pragprog-2e.06.k8",
+      "tags": [
+        "shared-state",
+        "concurrency"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c25",
+      "type": "basic",
+      "front": "Your language makes data immutable by default or enforces single ownership of mutable data. Have concurrency problems gone away?",
+      "back": "They're easier, but not gone. Sooner or later the program touches the mutable outside world, such as files, databases and services, and the same coordination problems return there.",
+      "keyIdeaId": "pragprog-2e.06.k9",
+      "tags": [
+        "concurrency",
+        "immutability"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c26",
+      "type": "basic",
+      "front": "What's the pragmatic conclusion about managing concurrent access to shared resources yourself?",
+      "back": "It's difficult and full of traps, and every workaround is error prone. The best fix is not to do it: choose designs, like actors, that don't share mutable state.",
+      "keyIdeaId": "pragprog-2e.06.k9",
+      "tags": [
+        "concurrency",
+        "shared-state"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c27",
+      "type": "basic",
+      "front": "What is an actor, and what can it do when it handles a message?",
+      "back": "An independent virtual processor with private state and a mailbox that wakes for each message. While handling one it can send messages, create new actors, and set the state for its next message.",
+      "keyIdeaId": "pragprog-2e.06.k10",
+      "tags": [
+        "actors",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c28",
+      "type": "code",
+      "front": "This is an actor's message handler. Why does it need no lock, and how does a caller get the count back?\n```python\ndef counter(msg, state):\n    if msg[\"type\"] == \"add\":\n        return state + msg[\"n\"]\n    if msg[\"type\"] == \"get\":\n        send(msg[\"reply_to\"], {\"count\": state})\n    return state\n```",
+      "back": "Only this actor can touch its state, and it handles one message at a time, so there's nothing to race on. Messages are one way, so the caller includes its own address and gets the answer as a later message.",
+      "keyIdeaId": "pragprog-2e.06.k10",
+      "tags": [
+        "actors",
+        "concurrency"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c29",
+      "type": "cloze",
+      "front": "In the actor model, nothing {{c1::orchestrates}} the flow: each actor reacts to the messages it receives, and the overall behavior emerges from that.",
+      "back": "There's no scheduler or controller deciding what happens next, and no end-to-end \"do this, then that\" code.",
+      "keyIdeaId": "pragprog-2e.06.k10",
+      "tags": [
+        "actors",
+        "design"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c30",
+      "type": "basic",
+      "front": "You prototype a system of actors on your laptop. What has to change to run it across many cores or machines?",
+      "back": "Nothing in the actors' code. They share no state and only exchange messages, so the runtime can place them on one processor, many cores or networked machines.",
+      "keyIdeaId": "pragprog-2e.06.k10",
+      "tags": [
+        "actors",
+        "parallelism"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c31",
+      "type": "basic",
+      "front": "Besides lightweight isolated processes that exchange messages, what do Erlang-style runtimes add that makes them so reliable?",
+      "back": "Supervision, which restarts processes or groups of them when they fail, and hot code loading, which swaps in new code while the system keeps running.",
+      "keyIdeaId": "pragprog-2e.06.k10",
+      "tags": [
+        "actors",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c32",
+      "type": "basic",
+      "front": "What is a blackboard system, and what do its participants need to know about each other?",
+      "back": "A shared space where agents post facts and watch for facts they care about. They need to know nothing about each other, and they can join, leave or work at different times.",
+      "keyIdeaId": "pragprog-2e.06.k11",
+      "tags": [
+        "blackboards",
+        "coupling",
+        "term"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c33",
+      "type": "compare",
+      "front": "A loan application gathers data from many people and systems, in any order, and new data can trigger new requirements. Hard-coded workflow vs blackboard plus rules engine: which, and why?",
+      "back": "Blackboard plus rules. Arrival order stops mattering because each posted fact triggers the relevant rules, whose output can post more facts. A fixed workflow must be rewritten every time regulations change.",
+      "keyIdeaId": "pragprog-2e.06.k11",
+      "tags": [
+        "blackboards",
+        "workflows"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c34",
+      "type": "basic",
+      "front": "How can a modern messaging system serve as a blackboard?",
+      "back": "Many keep messages in a persistent event log and let consumers select messages by pattern, so services can post facts and react to the ones they care about. Kafka and NATS are examples.",
+      "keyIdeaId": "pragprog-2e.06.k11",
+      "tags": [
+        "blackboards",
+        "messaging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c35",
+      "type": "cloze",
+      "front": "To follow one business operation through many actors or services, attach a unique {{c1::trace id}} when it starts and pass it along in every message.",
+      "back": "You can then reconstruct what happened to that request from the logs.",
+      "keyIdeaId": "pragprog-2e.06.k12",
+      "tags": [
+        "observability",
+        "messaging"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c36",
+      "type": "basic",
+      "front": "What do you give up when you move to actors, blackboards or message-passing services, and what helps?",
+      "back": "Directness: behavior is spread across indirect messages, so it's harder to reason about and there are more parts to deploy. A central registry of message formats and good tracing help.",
+      "keyIdeaId": "pragprog-2e.06.k12",
+      "tags": [
+        "messaging",
+        "architecture"
+      ]
+    },
+    {
+      "id": "pragprog-2e.06.c37",
+      "type": "compare",
+      "front": "One monolith vs many independent actors or services: which is easier to deploy, and which is easier to update?",
+      "back": "The monolith has fewer moving parts to deploy and manage. The granular design can be updated by replacing one actor at a time instead of the whole system, which partly offsets its operational cost.",
+      "keyIdeaId": "pragprog-2e.06.k12",
+      "tags": [
+        "architecture",
+        "deployment"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "pragprog-2e.06.q1",
+      "type": "mcq",
+      "question": "A single-core machine runs a web server that handles many requests by switching between them while each waits on the database. What is this?",
+      "options": [
+        "Parallelism but not concurrency",
+        "Concurrency but not parallelism",
+        "Both concurrency and parallelism",
+        "Neither, since only one thing runs at a time"
+      ],
+      "answer": "Concurrency but not parallelism",
+      "explanation": "The requests behave as if they run at the same time because the runtime switches between them, which is concurrency. Parallelism would need hardware actually running them simultaneously."
+    },
+    {
+      "id": "pragprog-2e.06.q2",
+      "type": "short",
+      "question": "A checkout flow validates the cart, then checks fraud, then reserves stock, then charges the card, each waiting for the previous one. How would you decide which steps could overlap?",
+      "answer": "Map the real dependencies between steps, for example in an activity diagram. Steps that don't need each other's results, perhaps fraud checking and stock reservation, can start together; only steps that genuinely depend on another, like charging after both pass, must wait.",
+      "explanation": "Imposing an order the problem doesn't need is temporal coupling. Long waits on remote services are the best places to overlap work."
+    },
+    {
+      "id": "pragprog-2e.06.q3",
+      "type": "mcq",
+      "question": "Two threads run `if balance >= price: balance -= price` on the same account at the same time. Why can the account be overdrawn?",
+      "options": [
+        "Integer arithmetic isn't thread-safe",
+        "Both can pass the check before either subtracts, because check and update aren't atomic",
+        "The second thread's write is always lost",
+        "The compiler may reorder the subtraction before the comparison"
+      ],
+      "answer": "Both can pass the check before either subtracts, because check and update aren't atomic",
+      "explanation": "Each thread decides based on a value that can change before it acts, so both see enough money and both spend it."
+    },
+    {
+      "id": "pragprog-2e.06.q4",
+      "type": "mcq",
+      "question": "Which design best protects a shared counter of available licenses?",
+      "options": [
+        "Document that callers must hold a lock before reading and updating it",
+        "Have each caller re-read the value just before writing",
+        "Give the license pool one method that checks and claims a license under its own lock, released even on errors",
+        "Make the counter a global so every module sees the same value"
+      ],
+      "answer": "Give the license pool one method that checks and claims a license under its own lock, released even on errors",
+      "explanation": "Making the resource transactional centralizes the protection instead of relying on every caller to follow a convention, and releasing the lock on errors prevents a permanent hang."
+    },
+    {
+      "id": "pragprog-2e.06.q5",
+      "type": "short",
+      "question": "After parallelizing a test suite, tests fail intermittently with errors that move around between runs. The tests don't share any variables. Where would you look?",
+      "answer": "At other shared resources: files or temp directories, a shared database, an external service, or process-wide settings such as the current directory or environment variables that tests change.",
+      "explanation": "Random, moving failures often signal concurrency bugs, and shared state includes anything mutable that concurrent code can reach, not just memory."
+    },
+    {
+      "id": "pragprog-2e.06.q6",
+      "type": "mcq",
+      "question": "In an actor system, how does actor A get a result from actor B?",
+      "options": [
+        "A calls a method on B and waits for its return value",
+        "A reads B's state directly once B has finished",
+        "A includes its own address in a message to B, and B later sends the result as a new message",
+        "Both write to a shared variable protected by a lock"
+      ],
+      "answer": "A includes its own address in a message to B, and B later sends the result as a new message",
+      "explanation": "Messages are one way and an actor's state is private, so replies are just more messages sent to the address the requester supplied."
+    },
+    {
+      "id": "pragprog-2e.06.q7",
+      "type": "short",
+      "question": "An insurance claim needs a police report, photos, an adjuster's estimate and a fraud score, which arrive in any order from different teams, and some results trigger extra checks. Why might a blackboard suit this better than a fixed workflow?",
+      "answer": "Contributors don't need to know about each other or follow a sequence; each posted fact can trigger the rules that depend on it, and rule outputs can post more facts. Changes in policy mean changing rules, not rewiring a workflow.",
+      "explanation": "Blackboards decouple participants in both identity and time, which fits workflows with unpredictable arrival order and evolving rules."
+    },
+    {
+      "id": "pragprog-2e.06.q8",
+      "type": "mcq",
+      "question": "Your team is moving from a lock-heavy monolith to message-passing services. Which practice addresses the main new risk?",
+      "options": [
+        "Adding more locks around message handlers",
+        "Propagating a trace id through every message and keeping a central registry of message formats",
+        "Running every service on a single machine",
+        "Making all messages synchronous request/response calls"
+      ],
+      "answer": "Propagating a trace id through every message and keeping a central registry of message formats",
+      "explanation": "These designs remove many concurrency bugs but make behavior indirect and hard to follow; tracing and shared message definitions restore visibility."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a request path in a system you work on and list every remote call it makes. Which ones wait on each other without needing to, and what would it take to run them concurrently?",
+    "Find a piece of shared mutable state in your codebase (a cache, a counter, a file, a database row). Who can change it, how is access coordinated, and could it be made transactional or owned by a single component instead?",
+    "Think of a workflow where data arrives from several people or systems in unpredictable order. Sketch how it would look as a blackboard with rules, and note what tracing you'd need to debug it."
+  ],
+  "compareTables": [
+    {
+      "id": "pragprog-2e.06.t1",
+      "title": "Ways to coordinate concurrent work",
+      "columns": [
+        "Shares mutable state?",
+        "Who keeps it safe",
+        "Best fit",
+        "Main drawback"
+      ],
+      "rows": [
+        {
+          "label": "Locks held by callers",
+          "cells": [
+            "Yes",
+            "Every caller, by convention",
+            "Small, contained critical sections",
+            "One forgetful caller breaks it"
+          ]
+        },
+        {
+          "label": "Transactional resource",
+          "cells": [
+            "Yes, behind one API",
+            "The resource itself",
+            "A shared resource with a clear owner",
+            "Multi-resource operations get awkward"
+          ]
+        },
+        {
+          "label": "Actors",
+          "cells": [
+            "No; private state only",
+            "Message passing by design",
+            "Concurrency from one core to many machines",
+            "Indirect flow is harder to follow"
+          ]
+        },
+        {
+          "label": "Blackboard",
+          "cells": [
+            "Only posted facts",
+            "The board and its rules",
+            "Workflows with data in any order",
+            "Needs tracing and agreed formats"
+          ]
+        }
+      ]
+    }
+  ]
+}
