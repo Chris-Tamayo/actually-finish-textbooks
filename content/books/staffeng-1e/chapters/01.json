@@ -1,0 +1,437 @@
+{
+  "chapterId": "01",
+  "weight": "supporting",
+  "preview": "Above senior level, the engineering track stops being about doing more of the same work and starts being about something different, but few companies agree on what. This chapter asks why an organization needs very senior engineers at all, sets out what stays true of the role everywhere, and gives you a vocabulary for the parts that vary from one job to the next. It ends with a way to make sure you and your manager agree on what your job is.",
+  "summary": "Many companies now let engineers keep growing without becoming managers, and the first rung above senior is often called staff. Titles matter here: they lend authority to people who might not be granted it automatically and they shape the next job you're offered.\n\nOrganizations need staff engineers for three kinds of work. Big-picture thinking avoids local maxima, where each team picks what's best for itself and the company pays for it. Managers could own that judgment on a small team, but at scale their authority makes people reluctant to argue and people management competes for their time. Cross-team projects need someone who feels ownership of the whole and holds the engineering bar, which is a different job from a program manager's focus on delivery. And because norms follow what respected engineers actually do, senior engineers are role models whether they like it or not. None of this fits on top of a full coding load: the leadership is the job.\n\nA few things hold for every staff role. It's leadership without direct reports. It's technical, though code is only one tool, and a common move is to make a messy problem tractable and hand it to someone who'll grow from it. It's autonomous: you find the important work and speak up when you're asked to do something harmful. You make sure technical direction exists and is written down, and you communicate constantly.\n\nThe rest varies: where you report, how broad your scope is, whether you work depth-first or breadth-first, which disciplines you lean on, and how much you code. Scope that's too broad spreads you thin and makes you a bottleneck; scope that's too narrow wastes you and crowds out others. Choose work that's important and that actually needs you, write down your understanding of the role, and check it with your manager. Underneath it all, your job is whatever helps the organization succeed.",
+  "preReadingQuestions": [
+    "If a company already has strong engineering managers and a CTO, why would it still need staff engineers?",
+    "Your team can adopt a tool that works today or one that takes two more sprints. When is the slower one the right call, and who would notice?",
+    "What goes wrong when a senior engineer is told their scope is \"anything that needs doing\"?",
+    "How would you find out whether your manager's idea of your job matches yours, before performance review season does it for you?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.01.k1",
+      "text": "Staff roles exist for three kinds of work, big-picture thinking, leading cross-team projects and being a good influence, and that work can't be squeezed in around a full senior coding load: it is the job."
+    },
+    {
+      "id": "staffeng-1e.01.k2",
+      "text": "Teams that optimize for themselves reach local maxima, so an organization needs someone with a wide enough view, and time to build context, to pick the option that's best for the whole company."
+    },
+    {
+      "id": "staffeng-1e.01.k3",
+      "text": "Managers can't carry technical direction alone at scale, because their authority discourages technical disagreement and managing people leaves too little time to stay deep."
+    },
+    {
+      "id": "staffeng-1e.01.k4",
+      "text": "A cross-team project needs one person who feels ownership of the whole rather than a part; a program manager owns delivery, while the staff engineer owns the design and the engineering standard."
+    },
+    {
+      "id": "staffeng-1e.01.k5",
+      "text": "Engineering norms follow what the most respected engineers actually do, not what the written standards say, so senior engineers set culture by example."
+    },
+    {
+      "id": "staffeng-1e.01.k6",
+      "text": "Staff engineering is leadership without direct reports: you lead through designs, reviews, teaching, technical direction and a trustworthy reputation, and you can be quiet but never a jerk."
+    },
+    {
+      "id": "staffeng-1e.01.k7",
+      "text": "The role is technical, but writing code is only one way to solve problems; a staff engineer often does just enough on a messy problem to make it tractable, then hands it to someone who will grow from it."
+    },
+    {
+      "id": "staffeng-1e.01.k8",
+      "text": "At staff level you're expected to find the important work yourself, defend your own time, and speak up when someone asks for something that would cause harm."
+    },
+    {
+      "id": "staffeng-1e.01.k9",
+      "text": "Reporting high gives you context and influence but little of your manager's attention; reporting low gives you an advocate but filtered information and less reach, which skip-level meetings help offset."
+    },
+    {
+      "id": "staffeng-1e.01.k10",
+      "text": "A scope that's too broad spreads you thin and turns you into a bottleneck, while one that's too narrow wastes your skills, takes growth from others and tempts you to overengineer."
+    },
+    {
+      "id": "staffeng-1e.01.k11",
+      "text": "Every choice of work is also a choice of what not to do, so pick work that's strategically important and that genuinely needs someone at your level."
+    },
+    {
+      "id": "staffeng-1e.01.k12",
+      "text": "Writing down your understanding of your role and checking it with your manager surfaces mismatched expectations early, and in the end your job is whatever the organization needs to succeed."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Staff+",
+      "definition": "Shorthand for every engineering-track level above senior: staff, senior staff, principal and beyond."
+    },
+    {
+      "term": "Dual-track career ladder",
+      "definition": "A job ladder where, past senior, engineers can progress either as managers or as individual contributors at matching seniority, so switching between them is a sideways move."
+    },
+    {
+      "term": "Local maximum",
+      "definition": "The choice that's best for one team in isolation but worse for the organization once the costs it creates for other teams are counted."
+    },
+    {
+      "term": "Scope",
+      "definition": "The domain, team or teams you pay close attention to and feel responsible for, even without a formal leadership role there."
+    },
+    {
+      "term": "Tech lead manager (TLM)",
+      "definition": "A hybrid role where one person is both the technical leader of a team and its people manager; notoriously hard to do well on both fronts."
+    },
+    {
+      "term": "Hyperspecialist",
+      "definition": "A rare senior role whose value comes almost entirely from deep expertise in a business-critical area, with little planning or influence work."
+    },
+    {
+      "term": "Skip-level meeting",
+      "definition": "A regular one-on-one with your manager's manager, used to understand wider priorities and build connections, not to report on your manager."
+    },
+    {
+      "term": "Staff archetypes",
+      "definition": "Four common shapes of staff role: tech lead (guides a team's execution with its manager), architect (owns direction and quality in a critical area), solver (takes on one hard problem at a time) and right hand (adds leadership bandwidth to an organization)."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.01.c1",
+      "type": "basic",
+      "front": "What does staff+ mean?",
+      "back": "Every engineering-track level above senior: staff, senior staff, principal and higher. It's a shorthand for the technical leadership levels.",
+      "keyIdeaId": "staffeng-1e.01.k1",
+      "tags": ["staff-engineering", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c2",
+      "type": "basic",
+      "front": "On a dual-track career ladder, a staff engineer becomes an engineering manager. Is that a promotion?",
+      "back": "No, it's a sideways move. Past senior, each manager level has a matching engineering level (staff with line manager, principal with director, and so on).",
+      "keyIdeaId": "staffeng-1e.01.k1",
+      "tags": ["career", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c3",
+      "type": "basic",
+      "front": "A colleague says titles don't matter at your flat, egalitarian company. Why might they still matter a lot to some engineers?",
+      "back": "A title lends authority to people who wouldn't automatically be granted it and signals expected competence, so they spend less time proving themselves in every new meeting. People facing bias benefit most.",
+      "keyIdeaId": "staffeng-1e.01.k1",
+      "tags": ["career"]
+    },
+    {
+      "id": "staffeng-1e.01.c4",
+      "type": "basic",
+      "front": "Your company asks its most senior engineer to keep a full coding load and also do strategy, design reviews and standards \"when there's time\". What's wrong with that?",
+      "back": "That leadership work can't be done in the gaps. Every hour on it is an hour not coding, so it has to be part of the job description; it isn't a distraction from the job, it is the job.",
+      "keyIdeaId": "staffeng-1e.01.k1",
+      "tags": ["staff-engineering"]
+    },
+    {
+      "id": "staffeng-1e.01.c5",
+      "type": "basic",
+      "front": "What is a local maximum in an engineering decision?",
+      "back": "The option that's best for the team making the decision but worse for the organization once you count the work it creates for other teams.",
+      "keyIdeaId": "staffeng-1e.01.k2",
+      "tags": ["decision-making", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c6",
+      "type": "compare",
+      "front": "A team can adopt tool A, which works today, or tool B, which takes two more sprints to set up. A will need ongoing special handling from security, legal and platform teams. Which should they pick, and why don't they see it?",
+      "back": "B: slightly worse for the team, much cheaper for the company, and the extra sprints pay back quickly. The team doesn't see it because the costs land on other teams; it takes someone with a wider view.",
+      "keyIdeaId": "staffeng-1e.01.k2",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.01.c7",
+      "type": "cloze",
+      "front": "Experienced engineers answer most technology questions with \"it depends\", because a good decision needs the local {{c1::context}}: goals, time, money, risk tolerance and business needs.",
+      "back": "Knowing a technology's pros and cons isn't enough. Gathering that context takes time, which is part of why staff engineers exist.",
+      "keyIdeaId": "staffeng-1e.01.k2",
+      "tags": ["decision-making"]
+    },
+    {
+      "id": "staffeng-1e.01.c8",
+      "type": "basic",
+      "front": "In a small team, the manager is also the strongest technologist and owns technical direction. Why does that stop working as the organization grows?",
+      "back": "Reports hesitate to argue with their manager's technical calls, and managing people well is a full-time job. When team needs and technical needs pull apart, one of them gets neglected.",
+      "keyIdeaId": "staffeng-1e.01.k3",
+      "tags": ["leadership", "management"]
+    },
+    {
+      "id": "staffeng-1e.01.c9",
+      "type": "basic",
+      "front": "A big project spans five existing teams. Each team owns its piece. What goes wrong without one person who owns the whole?",
+      "back": "Some work belongs to nobody and some to two teams, information gets lost between teams, and each team makes good local decisions that leave the project stuck.",
+      "keyIdeaId": "staffeng-1e.01.k4",
+      "tags": ["cross-team-projects"]
+    },
+    {
+      "id": "staffeng-1e.01.c10",
+      "type": "compare",
+      "front": "Technical program manager vs staff engineer on a large project: what does each one own?",
+      "back": "The TPM owns delivery: getting it done on time. The staff engineer owns the design and the engineering standard: robust systems that fit the company's technology and don't trap future maintainers. Together they're a strong pair.",
+      "keyIdeaId": "staffeng-1e.01.k4",
+      "tags": ["cross-team-projects", "roles"]
+    },
+    {
+      "id": "staffeng-1e.01.c11",
+      "type": "basic",
+      "front": "Your team's written standard says every change needs tests, but the two most respected engineers often skip them. What will the rest of the team do?",
+      "back": "Follow the respected engineers. Norms come from what senior people actually do, not from what the standard says, so the standard won't stick unless they model it.",
+      "keyIdeaId": "staffeng-1e.01.k5",
+      "tags": ["role-model", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.01.c12",
+      "type": "cloze",
+      "front": "A staff engineer is a {{c1::leader}} even with no direct reports: they can't hire, fire or approve leave, but they shape outcomes through designs, reviews, teaching and technical direction.",
+      "back": "Whenever there's a sense that \"someone should do something\", the someone is often the staff engineer.",
+      "keyIdeaId": "staffeng-1e.01.k6",
+      "tags": ["leadership"]
+    },
+    {
+      "id": "staffeng-1e.01.c13",
+      "type": "basic",
+      "front": "A strong mid-level engineer asks whether they can reach staff on technical skill alone, skipping the \"people stuff\". What's the honest answer?",
+      "back": "Not really. Bigger work needs collaboration, alignment and persuading others, and senior engineers are role models whether they want it or not. Technical depth alone only takes you so far.",
+      "keyIdeaId": "staffeng-1e.01.k6",
+      "tags": ["leadership", "career"]
+    },
+    {
+      "id": "staffeng-1e.01.c14",
+      "type": "basic",
+      "front": "Can an introvert be a good staff engineer? Can a brilliant but difficult engineer?",
+      "back": "An introvert, yes: judgment and good influence don't require loving people. A difficult one, no: whatever their output, they cost others' growth and sink cross-team work, and making them a role model damages the organization.",
+      "keyIdeaId": "staffeng-1e.01.k6",
+      "tags": ["leadership", "role-model"]
+    },
+    {
+      "id": "staffeng-1e.01.c15",
+      "type": "basic",
+      "front": "You've found an ambiguous, messy problem that a mid-level engineer couldn't start on. What's a typical staff-engineer way to handle it?",
+      "back": "Do just enough to make it tractable (clarify it, shape it, break it down), then hand it to a less experienced engineer as a growth opportunity, supporting them if needed.",
+      "keyIdeaId": "staffeng-1e.01.k7",
+      "tags": ["delegation", "staff-engineering"]
+    },
+    {
+      "id": "staffeng-1e.01.c16",
+      "type": "cloze",
+      "front": "At staff level, what matters is that problems get solved, not {{c1::how}}: some engineers do it by diving into code, others through documents, data analysis or many one-on-ones.",
+      "back": "Code remains one tool among several. The role still needs solid technical judgment to review, decide and explain trade-offs.",
+      "keyIdeaId": "staffeng-1e.01.k7",
+      "tags": ["staff-engineering"]
+    },
+    {
+      "id": "staffeng-1e.01.c17",
+      "type": "basic",
+      "front": "As a staff engineer, where should your backlog of high-impact work come from?",
+      "back": "Mostly from you. Your manager should bring context, but you should be telling them what's important as much as they tell you.",
+      "keyIdeaId": "staffeng-1e.01.k8",
+      "tags": ["autonomy"]
+    },
+    {
+      "id": "staffeng-1e.01.c18",
+      "type": "basic",
+      "front": "Your CEO asks you to build something you're fairly sure will hurt the business. What does autonomy require of you?",
+      "back": "Give the request real weight, but speak up rather than quietly letting it go wrong. Being listened to depends on a reputation for being trustworthy and right.",
+      "keyIdeaId": "staffeng-1e.01.k8",
+      "tags": ["autonomy", "responsibility"]
+    },
+    {
+      "id": "staffeng-1e.01.c19",
+      "type": "compare",
+      "front": "Reporting to a director vs reporting to a line manager: what does a staff engineer gain and lose with each?",
+      "back": "High: broad context, influence and a senior role model, but little attention or advocacy. Low: focused attention and an advocate, but filtered information, less reach and maybe a less experienced manager.",
+      "keyIdeaId": "staffeng-1e.01.k9",
+      "tags": ["reporting-lines", "career"]
+    },
+    {
+      "id": "staffeng-1e.01.c20",
+      "type": "basic",
+      "front": "You report to a line manager deep in the org chart and feel cut off from the wider organization's priorities. What's one concrete fix?",
+      "back": "Set up regular skip-level meetings with your manager's manager, framed as understanding wider priorities, not reporting on your manager.",
+      "keyIdeaId": "staffeng-1e.01.k9",
+      "tags": ["reporting-lines", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c21",
+      "type": "basic",
+      "front": "In the context of a staff role, what is your scope?",
+      "back": "The domain, team or teams you pay close attention to and feel responsible for, even without formal authority. Within it you should know the major decisions and influence short- and long-term goals.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["scope", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c22",
+      "type": "basic",
+      "front": "A staff engineer has \"anything in engineering\" as their scope. Name the main ways this goes wrong.",
+      "back": "Their work becomes a string of side quests with no story of impact, they become a bottleneck everyone waits for, they tire from constant prioritizing, and they can't build close relationships with any team.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["scope"]
+    },
+    {
+      "id": "staffeng-1e.01.c23",
+      "type": "basic",
+      "front": "You see a hugely overengineered solution to a simple problem, built by a staff engineer on a small team. What does that often signal about their role?",
+      "back": "Their scope is too narrow. An under-busy senior engineer tends to make work for themselves, and they may also be taking the interesting problems away from less experienced teammates.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["scope"]
+    },
+    {
+      "id": "staffeng-1e.01.c24",
+      "type": "compare",
+      "front": "Depth-first vs breadth-first staff engineer: which fits a role setting technical direction across an organization?",
+      "back": "Breadth-first: you need to be in the rooms where decisions happen and work on problems across many teams. Depth-first fits becoming the expert in one critical area. Either works if your preference matches your scope.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape"]
+    },
+    {
+      "id": "staffeng-1e.01.c25",
+      "type": "basic",
+      "front": "Every team and project needs four disciplines, and staff engineers move between all of them. Which one is about figuring out what needs doing and why, and keeping the story of the work?",
+      "back": "Product management. The others are core technical skills, project management (tracking work and clearing blockers) and people management (building a team and its members).",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape"]
+    },
+    {
+      "id": "staffeng-1e.01.c26",
+      "type": "basic",
+      "front": "You love coding's quick feedback and move into a role on a long strategy effort with no signal for months. How do you keep from getting anxious about whether it's working?",
+      "back": "Ask a manager you trust for regular, honest feedback on how it's going. If that isn't available and you need it, prefer projects that pay off sooner.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape", "feedback"]
+    },
+    {
+      "id": "staffeng-1e.01.c27",
+      "type": "basic",
+      "front": "What is a tech lead manager, and why is it hard?",
+      "back": "One person who is both a team's technical leader and its people manager. It's hard to do both well without feeling you're failing at one, and hard to find time to grow on either side.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape", "management", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c28",
+      "type": "basic",
+      "front": "What is a hyperspecialist role, and what's its long-term risk?",
+      "back": "A senior role valued almost entirely for deep expertise in a business-critical area, with little planning or influencing. It's rare, and the engineer's influence tends to fade over time.",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c29",
+      "type": "basic",
+      "front": "In the staff archetypes, what's the difference between a solver and a right hand?",
+      "back": "A solver dives into one hard problem at a time. A right hand adds leadership bandwidth to an organization, acting on behalf of a senior leader. (The other two are tech lead and architect.)",
+      "keyIdeaId": "staffeng-1e.01.k10",
+      "tags": ["role-shape", "term"]
+    },
+    {
+      "id": "staffeng-1e.01.c30",
+      "type": "basic",
+      "front": "A senior engineer spends a quarter doing an excellent job on a feature any mid-level engineer could have built. Why is that a problem at staff level?",
+      "back": "Opportunity cost. A senior-sized problem probably went untouched, because the mid-level engineer couldn't have done that one. Pick work that actually needs you.",
+      "keyIdeaId": "staffeng-1e.01.k11",
+      "tags": ["prioritization"]
+    },
+    {
+      "id": "staffeng-1e.01.c31",
+      "type": "basic",
+      "front": "You're invited onto a project that already has four senior engineers advising and two people writing code. Should you join?",
+      "back": "Probably not. When the wise voices outnumber the people doing the work, another leader can slow it down. Look for a problem that would benefit from your attention.",
+      "keyIdeaId": "staffeng-1e.01.k11",
+      "tags": ["prioritization"]
+    },
+    {
+      "id": "staffeng-1e.01.c32",
+      "type": "cloze",
+      "front": "At staff level, important work is often {{c1::invisible}}: grungy, hard to explain, needing data nobody has gathered, rather than the glamorous VP-sponsored project.",
+      "back": "\"Important\" doesn't mean shiny. Know why your problem matters strategically, and if it doesn't, work on something else.",
+      "keyIdeaId": "staffeng-1e.01.k11",
+      "tags": ["prioritization"]
+    },
+    {
+      "id": "staffeng-1e.01.c33",
+      "type": "basic",
+      "front": "You've just joined as a staff engineer and aren't sure your manager sees the role the way you do. What's a simple way to find out?",
+      "back": "Write a short description of your role (focus, rough time split, goals, sample activities, what success looks like) and review it with your manager. Rewrite it when priorities change.",
+      "keyIdeaId": "staffeng-1e.01.k12",
+      "tags": ["alignment", "career"]
+    },
+    {
+      "id": "staffeng-1e.01.c34",
+      "type": "basic",
+      "front": "During an outage, the fix needs someone to do tedious manual work that's nowhere in a staff engineer's job description. Should you do it?",
+      "back": "Yes. Your job is ultimately to make the organization succeed, and there's no \"not my job\" in a crisis. Usually it's less dramatic: unblocking a dependency, or checking on a lost new hire.",
+      "keyIdeaId": "staffeng-1e.01.k12",
+      "tags": ["responsibility"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.01.q1",
+      "type": "mcq",
+      "question": "A 300-person engineering org has excellent managers and a hands-on CTO. Why would it still want staff engineers?",
+      "options": [
+        "Managers can't be trusted with technical decisions",
+        "Staff engineers are cheaper than adding more managers",
+        "At this size, routing every technical call through managers is slow, and their authority and workload make deep technical judgment hard",
+        "Staff engineers take over performance reviews so managers can code"
+      ],
+      "answer": "At this size, routing every technical call through managers is slow, and their authority and workload make deep technical judgment hard",
+      "explanation": "Managers still belong in major technical decisions, but people management competes for their time, and reports hesitate to argue with them. Experienced engineers with time to build context give better designs."
+    },
+    {
+      "id": "staffeng-1e.01.q2",
+      "type": "short",
+      "question": "Explain why a team making a perfectly sensible decision can still be making the wrong one for the company. What role does a staff engineer play?",
+      "answer": "The team weighs only its own costs and reaches a local maximum, while other teams absorb the hidden costs. A staff engineer with a wider view can see the whole cost and steer toward the option that's better overall.",
+      "explanation": "Avoiding local maxima needs someone who considers several teams' goals at once, which is a core reason staff roles exist."
+    },
+    {
+      "id": "staffeng-1e.01.q3",
+      "type": "mcq",
+      "question": "Which situation best shows a staff scope that is too narrow?",
+      "options": [
+        "The engineer is invited to every architecture decision and teams wait on them",
+        "The engineer answers every hard question on their small team, so the juniors never get to tackle one",
+        "The engineer splits their time across six teams and knows none of them well",
+        "The engineer works on a deep, mission-critical system for years"
+      ],
+      "answer": "The engineer answers every hard question on their small team, so the juniors never get to tackle one",
+      "explanation": "Overshadowing others is a too-narrow failure. The bottleneck and spread-thin options are too-broad failures. Deep work on a truly critical system can be a fine narrow scope."
+    },
+    {
+      "id": "staffeng-1e.01.q4",
+      "type": "short",
+      "question": "You and a TPM are both leading a cross-team migration. How should you split the responsibility, and why isn't one of you redundant?",
+      "answer": "The TPM drives delivery: schedule, tracking, coordination. You own the technical design, the engineering standards, the risks and the hard calls about legacy systems. Neither does the other's job well.",
+      "explanation": "TPMs aren't expected to write designs or dig through legacy code; staff engineers aren't primarily accountable for the timeline."
+    },
+    {
+      "id": "staffeng-1e.01.q5",
+      "type": "mcq",
+      "question": "Why does the chapter recommend writing down your role description and sharing it with your manager?",
+      "options": [
+        "It becomes a contract that limits what you can be asked to do",
+        "It surfaces different expectations early instead of at performance review",
+        "It's required for promotion to staff",
+        "It lets you avoid work outside your stated focus"
+      ],
+      "answer": "It surfaces different expectations early instead of at performance review",
+      "explanation": "Staff roles are ambiguous and vary a lot. The description is a check on shared understanding and a reminder of intent, not a fence; you rewrite it when things change."
+    },
+    {
+      "id": "staffeng-1e.01.q6",
+      "type": "short",
+      "question": "A senior engineer says, \"I'm not a manager, so leadership isn't my job.\" Give two forms of leadership they're probably already exercising, or should be.",
+      "answer": "Any two of: reviewing code and designs in ways that build others' skills, designing safe default paths that prevent mistakes, teaching, setting technical direction, and modeling good engineering behavior.",
+      "explanation": "Staff leadership works without authority over people. It comes through technical work, influence and reputation."
+    }
+  ],
+  "applyPrompts": [
+    "Write a half-page description of your current role: primary focus, rough split of your time, three goals and what success would look like in a year. Where would your manager disagree?",
+    "Think of a recent decision your team made that was best for the team. Who else did it create work for, and would a wider view have changed the call?",
+    "Is your current scope too broad, too narrow or about right? Name one sign of it and one change you could ask for."
+  ]
+}
