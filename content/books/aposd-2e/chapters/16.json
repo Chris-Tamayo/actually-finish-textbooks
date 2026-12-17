@@ -1,0 +1,241 @@
+{
+  "chapterId": "16",
+  "weight": "supporting",
+  "preview": "A mature system's design is shaped far more by years of changes than by its original plan, so how you modify code matters as much as how you first write it. This chapter is about keeping complexity from creeping back in as a system evolves. It covers the mindset to bring to every bug fix and feature, and a handful of practical habits for keeping comments accurate as the code under them changes.",
+  "summary": "Software is built incrementally, so a mature system's design comes mostly from the changes made over its life, not from its first version. The danger is that developers modifying existing code tend to think tactically, asking for the smallest change that works, often because they don't trust their grasp of the code. Each minimal change adds a special case or dependency, and the design decays a little every time.\n\nThe strategic alternative: after each change, the system should look as though the change had been planned from day one. If the current structure no longer fits, refactor. Even when a change doesn't need it, fix some design flaw while you're there; a change that doesn't improve the design most likely degrades it. Deadlines or compatibility costs sometimes force a compromise, but look for a cheaper option that is nearly as clean, or arrange time to return to it. Organizations should budget a small share of effort for cleanup.\n\nChanges also tend to make comments stale, and stale comments teach readers to distrust all comments. A few habits help. Keep comments close to the code they describe: interface comments next to the method body rather than in a distant header, and implementation comments spread out to the narrowest scope they cover. Put information future developers need in the code, not only in the commit message, where nobody will look. Document each decision once, in the most obvious place, and point to it from elsewhere; don't redescribe a called method at its call site, and reference external documents instead of copying them. Scan your diff before committing to catch comments the change has invalidated. Finally, higher-level comments survive code changes better, and they are also the most useful.",
+  "preReadingQuestions": [
+    "When fixing a bug in unfamiliar code, why might making the smallest possible change be the wrong goal?",
+    "What should the code look like after you've added a feature to it?",
+    "Why is a commit message a poor place to record why the code is the way it is?",
+    "If a tricky rule affects five places in the code, where should its explanation live?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.16.k1",
+      "text": "A mature system's design is determined more by the changes made during its evolution than by its initial design, so keeping complexity out during modification is as important as designing well at the start."
+    },
+    {
+      "id": "aposd-2e.16.k2",
+      "text": "Making the smallest change that works is tactical programming: each minimal fix adds a little complexity, and the design steadily decays."
+    },
+    {
+      "id": "aposd-2e.16.k3",
+      "text": "After a strategic change, the system should look as though the change had been part of the plan all along, which may require refactoring."
+    },
+    {
+      "id": "aposd-2e.16.k4",
+      "text": "Every time you modify code you should improve the design at least a little, because a change that doesn't improve the design most likely degrades it."
+    },
+    {
+      "id": "aposd-2e.16.k5",
+      "text": "When deadlines or compatibility make the ideal refactoring impractical, resist the compromise by looking for a nearly-as-clean cheaper option or arranging time to come back, and organizations should budget some effort for cleanup."
+    },
+    {
+      "id": "aposd-2e.16.k6",
+      "text": "Comments stay accurate when they sit close to the code they describe, so interface comments belong next to the method body and implementation comments at the narrowest scope that covers their code."
+    },
+    {
+      "id": "aposd-2e.16.k7",
+      "text": "Information future developers will need belongs in the code, not only in the commit message, because developers rarely think to search the log."
+    },
+    {
+      "id": "aposd-2e.16.k8",
+      "text": "Document each design decision exactly once, in the most obvious place, and refer to it from elsewhere, because duplicated copies drift apart without anyone noticing."
+    },
+    {
+      "id": "aposd-2e.16.k9",
+      "text": "Don't redocument another module's decisions or external material in your code; point to the called method's interface comment or to the external source instead."
+    },
+    {
+      "id": "aposd-2e.16.k10",
+      "text": "Scanning the full diff before each commit is a cheap way to catch comments the change has invalidated, along with leftover debugging code and unfixed TODOs."
+    },
+    {
+      "id": "aposd-2e.16.k11",
+      "text": "Comments that are more abstract than the code are easier to maintain, since only changes in overall behaviour invalidate them, and the farther a comment sits from its code the more abstract it should be."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Stale comment",
+      "definition": "A comment that no longer matches the code because the code changed and the comment wasn't updated."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.16.c1",
+      "type": "basic",
+      "front": "Why does the way developers modify existing code matter so much for a system's design?",
+      "back": "Systems evolve in many incremental stages, and no one gets the right design up front, so a mature system's design is shaped more by those changes than by its original plan.",
+      "keyIdeaId": "aposd-2e.16.k1",
+      "tags": ["design-process", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.16.c2",
+      "type": "basic",
+      "front": "A developer fixing a bug in unfamiliar code asks, \"What's the smallest change that makes this work?\" Why is that a problem, even if it feels safe?",
+      "back": "It's tactical programming. Each minimal change slips in a special case, dependency or other bit of complexity, and those accumulate change after change until the design is a mess.",
+      "keyIdeaId": "aposd-2e.16.k2",
+      "tags": ["strategic-programming", "complexity"]
+    },
+    {
+      "id": "aposd-2e.16.c3",
+      "type": "cloze",
+      "front": "The strategic goal for any change: afterwards the code should look {{c1::as though the change had been planned from day one}}.",
+      "back": "To get there, ask whether the current design is still the best one given the change, and refactor if it isn't.",
+      "keyIdeaId": "aposd-2e.16.k3",
+      "tags": ["strategic-programming", "design-process"]
+    },
+    {
+      "id": "aposd-2e.16.c4",
+      "type": "code",
+      "front": "This was added to support a new partner whose files are tab-separated. What would a strategic version of the change look like?\n```python\ndef parse_row(line, source):\n    if source == \"acme\":\n        return line.split(\"\\t\")\n    return line.split(\",\")\n```",
+      "back": "The special case on one partner's name is a tactical patch. Redesign as if multiple formats had been planned: make the delimiter (or a format object) part of each source's configuration, so `parse_row` has no partner-specific branch and the next format needs no code change.",
+      "keyIdeaId": "aposd-2e.16.k3",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.16.c5",
+      "type": "basic",
+      "front": "Your change works without any refactoring. Why should you still touch the design while you're in that code?",
+      "back": "Try to leave the design a little better with every modification, fixing any imperfection you spot. A change that leaves the design no better has most likely made it worse. The investment pays back in faster development later.",
+      "keyIdeaId": "aposd-2e.16.k4",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.16.c6",
+      "type": "basic",
+      "front": "The clean fix needs a three-month refactor; a hack takes two hours, and the deadline is next week. What should you do?",
+      "back": "You may have to take the quick fix, but resist settling: look for an approach nearly as clean that takes days rather than months, or get time scheduled to return to it after the deadline. Ask whether this is the cleanest design you can achieve under the constraints.",
+      "keyIdeaId": "aposd-2e.16.k5",
+      "tags": ["strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.16.c7",
+      "type": "basic",
+      "front": "What is a stale comment, and why is a codebase with many of them worse than one with few comments?",
+      "back": "A comment that no longer matches the code because the code changed without it. Many stale comments teach readers to distrust every comment, so even the accurate ones lose their value.",
+      "keyIdeaId": "aposd-2e.16.k6",
+      "tags": ["comments", "term"]
+    },
+    {
+      "id": "aposd-2e.16.c8",
+      "type": "compare",
+      "front": "In C++, method interface comments in the header file vs next to the method body in the source file: which, and why?",
+      "back": "Next to the body. Developers changing the method will see and update the comment there; a header file is easy to forget. Users should read generated docs (Doxygen, Javadoc) or IDE hovers, not headers, so place comments for developers' convenience.",
+      "keyIdeaId": "aposd-2e.16.k6",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.16.c9",
+      "type": "code",
+      "front": "What would you change about where these comments sit?\n```python\ndef rebalance(nodes):\n    # Collect overloaded nodes, then compute a target load\n    # from the cluster average, then move shards from the\n    # most to the least loaded node until all are in range.\n    hot = [n for n in nodes if n.load > LIMIT]\n    target = mean(n.load for n in nodes)\n    while hot:\n        ...\n```",
+      "back": "Push each detail down to the narrowest scope it describes: a short comment above each phase. A brief overview of the strategy at the top is fine, but detailed descriptions far from their code are less likely to be updated.",
+      "keyIdeaId": "aposd-2e.16.k6",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c10",
+      "type": "basic",
+      "front": "Your commit message explains a subtle race that forced an odd-looking lock ordering. Why isn't that enough?",
+      "back": "Future developers rarely think to search the commit log, and finding the right message is tedious. Without a comment in the code, someone may \"simplify\" the ordering and bring the bug back. Put it in the code; copying it to the commit message too is fine.",
+      "keyIdeaId": "aposd-2e.16.k7",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c11",
+      "type": "basic",
+      "front": "A variable has a tricky behaviour that affects several places where it's used. Where should you document it?",
+      "back": "Once, in the comment at the variable's declaration, the natural place a confused developer will check. Documenting each design decision once means there's only one copy to update.",
+      "keyIdeaId": "aposd-2e.16.k8",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c12",
+      "type": "basic",
+      "front": "When there's no single obvious place for a piece of documentation, why are short pointers (\"see the comment in X\") better than copying it in each spot?",
+      "back": "If the main comment moves or disappears, a broken pointer is obvious and the history can be traced. Copies that drift out of sync give no sign that a reader is relying on stale information.",
+      "keyIdeaId": "aposd-2e.16.k8",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c13",
+      "type": "code",
+      "front": "What's wrong with this comment?\n```python\n# Looks the user up in the cache first; on a miss, queries\n# the database and stores the result with a 5-minute TTL.\nuser = users.get(user_id)\n```",
+      "back": "It redocuments the called method's design at the call site. That belongs in the interface comment of `users.get`, which IDEs show on hover; this copy will go stale when the caching changes.",
+      "keyIdeaId": "aposd-2e.16.k9",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c14",
+      "type": "cloze",
+      "front": "If something is already documented outside your program, such as a protocol spec or a user manual, {{c1::reference the external documentation}} instead of repeating it in the code.",
+      "back": "E.g. a short note with a URL for the protocol, or \"implements this command; see the user manual.\" Readers must be able to find what they need, but you don't have to write all of it.",
+      "keyIdeaId": "aposd-2e.16.k9",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.16.c15",
+      "type": "basic",
+      "front": "What cheap habit before each commit helps keep documentation accurate, and what else does it catch?",
+      "back": "Spend a few minutes scanning the whole diff and check each change is reflected in the comments. It also catches stray debugging code and TODOs you meant to fix.",
+      "keyIdeaId": "aposd-2e.16.k10",
+      "tags": ["comments", "code-review"]
+    },
+    {
+      "id": "aposd-2e.16.c16",
+      "type": "cloze",
+      "front": "The further a comment sits from the code it explains, the more {{c1::abstract}} it should be.",
+      "back": "Abstract comments don't mirror code details, so only changes in overall behaviour invalidate them. They are also the most useful, since they don't just repeat the code.",
+      "keyIdeaId": "aposd-2e.16.k11",
+      "tags": ["comments", "abstraction"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.16.q1",
+      "type": "mcq",
+      "question": "You add a feature and notice the module's structure no longer fits the new requirement well. What does a strategic approach call for?",
+      "options": [
+        "Make the smallest change to limit the risk of new bugs",
+        "Add the feature now and file a ticket to refactor someday",
+        "Refactor so the module looks as though the feature had been planned from the start",
+        "Copy the module and modify the copy for the new feature"
+      ],
+      "answer": "Refactor so the module looks as though the feature had been planned from the start",
+      "explanation": "Minimal changes add complexity that accumulates. The strategic goal is for each change to leave the design as clean as if it had been planned that way, improving it with each modification."
+    },
+    {
+      "id": "aposd-2e.16.q2",
+      "type": "short",
+      "question": "Why are duplicated comments harder to keep accurate than one comment plus references to it?",
+      "answer": "Developers must find and update every copy, and when one is missed nothing signals that it's stale. With one master comment, there's one place to update, and a dangling reference is self-evidently broken.",
+      "explanation": "The failure mode of duplication is silent inconsistency; the failure mode of references is a visible, fixable break."
+    },
+    {
+      "id": "aposd-2e.16.q3",
+      "type": "mcq",
+      "question": "Which comment is least likely to go stale when the code beneath it is refactored?",
+      "options": [
+        "A comment listing each variable the next loop updates",
+        "A comment at the top of a method explaining its overall strategy",
+        "A comment before a call explaining the callee's internals",
+        "A copy of a protocol spec pasted into the source"
+      ],
+      "answer": "A comment at the top of a method explaining its overall strategy",
+      "explanation": "Higher-level comments describe behaviour rather than details, so only changes in overall behaviour invalidate them. The others duplicate detail that lives elsewhere or changes often."
+    },
+    {
+      "id": "aposd-2e.16.q4",
+      "type": "short",
+      "question": "A colleague says interface comments belong in header files so users don't have to read the implementation. How would you respond?",
+      "answer": "Users shouldn't have to read either file; they should use generated documentation or IDE hovers. Comments should be placed for the developers who maintain them, next to the method body, where they'll be seen and updated when the code changes.",
+      "explanation": "The farther a comment is from its code, the more likely it goes stale, and tooling removes the reason to keep it in a header."
+    }
+  ],
+  "applyPrompts": [
+    "Look at the last few bug fixes you made. Did each leave the design a bit better, or did any add a special case that a refactor would have removed?",
+    "Search your repository's commit log for a message that explains something non-obvious about the code. Is that explanation also in the code itself?",
+    "Find a design decision in your codebase that is explained in more than one comment. Do the copies still agree?"
+  ]
+}

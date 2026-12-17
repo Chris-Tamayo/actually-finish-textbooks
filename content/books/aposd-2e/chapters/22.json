@@ -1,0 +1,128 @@
+{
+  "chapterId": "22",
+  "weight": "light",
+  "preview": "The closing chapter steps back from individual techniques to the single theme behind all of them. It is honest about what good design costs at the start, and makes the case for why the cost is worth paying, both in productivity and in how enjoyable programming becomes.",
+  "summary": "The whole book has been about one problem: complexity, which makes systems hard to build and keep running, and often slow as well. Its root causes, such as dependencies and obscurity, can be spotted through red flags like information leakage, needless error conditions and vague names, and countered with ideas like deep, general-purpose classes, defining errors out of existence, and keeping interface documentation separate from implementation documentation, all backed by an investment mindset.\n\nThat approach has a price. It adds work early in a project, and while you're still learning to think about design you'll be slower still. If all you care about is getting today's code working, design will feel like a chore.\n\nBut the investment pays back quickly. Carefully designed modules get reused, clear documentation saves time when you return months later, and design skill itself compounds: with experience, good design takes little more time than quick-and-dirty work. Design is also a satisfying puzzle, finding the simplest structure that solves a problem. Skilled designers get to spend more of their time on that enjoyable work, while weak ones lose theirs to debugging fragile, tangled code.",
+  "preReadingQuestions": [
+    "If you had to name the single problem behind every chapter of the book, what would it be?",
+    "What does good design cost at the start of a project, and who pays it?",
+    "Why might good design eventually take hardly longer than quick-and-dirty work?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.22.k1",
+      "text": "The book's single subject is complexity, the main challenge of software design, which makes systems hard to build and keep running, and often slow."
+    },
+    {
+      "id": "aposd-2e.22.k2",
+      "text": "Good design costs extra effort early in a project, and more while you are still learning the techniques."
+    },
+    {
+      "id": "aposd-2e.22.k3",
+      "text": "Design investments pay off quickly, and as skill grows, good design takes little longer than quick-and-dirty design."
+    },
+    {
+      "id": "aposd-2e.22.k4",
+      "text": "Skilled designers spend more of their time on the enjoyable work of design, rather than debugging fragile, tangled code."
+    }
+  ],
+  "terms": [],
+  "cards": [
+    {
+      "id": "aposd-2e.22.c1",
+      "type": "basic",
+      "front": "If the whole book reduces to one problem, what is it, and what are its root causes?",
+      "back": "Complexity, whose root causes are dependencies and obscurity. Every red flag and technique in the book is a way to spot or reduce it.",
+      "keyIdeaId": "aposd-2e.22.k1",
+      "tags": [
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.22.c2",
+      "type": "basic",
+      "front": "Besides making systems hard to build and maintain, what else does complexity often do to them?",
+      "back": "It makes them slow. Complicated code tends to do redundant or extraneous work.",
+      "keyIdeaId": "aposd-2e.22.k1",
+      "tags": [
+        "complexity",
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.22.c3",
+      "type": "basic",
+      "front": "Why can good design feel like drudge work, especially to someone new to it?",
+      "back": "It adds effort at the start of a project, and learning the techniques slows you further. If your only goal is making today's code work fast, that effort looks like it's in the way.",
+      "keyIdeaId": "aposd-2e.22.k2",
+      "tags": [
+        "strategic-programming"
+      ]
+    },
+    {
+      "id": "aposd-2e.22.c4",
+      "type": "cloze",
+      "front": "With enough practice, designing well costs {{c1::little more time than hacking something together}}.",
+      "back": "Design skill compounds: with experience you produce good designs faster, so the up-front cost shrinks.",
+      "keyIdeaId": "aposd-2e.22.k3",
+      "tags": [
+        "strategic-programming",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.22.c5",
+      "type": "basic",
+      "front": "Name two ways an early investment in design pays you back later in a project.",
+      "back": "Well-designed modules get reused repeatedly, saving time each time. Clear documentation saves time when you come back months later to add a feature.",
+      "keyIdeaId": "aposd-2e.22.k3",
+      "tags": [
+        "strategic-programming"
+      ]
+    },
+    {
+      "id": "aposd-2e.22.c6",
+      "type": "basic",
+      "front": "Beyond producing better software, what is the personal payoff of becoming a good designer?",
+      "back": "You spend more of your time on design, which is an enjoyable puzzle, and less on debugging fragile, overcomplicated code.",
+      "keyIdeaId": "aposd-2e.22.k4",
+      "tags": [
+        "strategic-programming",
+        "design-process"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.22.q1",
+      "type": "short",
+      "question": "A developer says design work slows them down. Under what conditions is that true, and why does it stop being true?",
+      "answer": "It's true early in a project and while they are still learning design techniques. It stops being true because careful modules and documentation save time later, and growing skill makes good design nearly as fast as quick-and-dirty work.",
+      "explanation": "The investment mindset accepts a short-term cost for a payback that arrives quickly and keeps growing."
+    },
+    {
+      "id": "aposd-2e.22.q2",
+      "type": "mcq",
+      "question": "According to the book's closing argument, where do poor designers spend most of their time?",
+      "options": [
+        "Writing documentation",
+        "Designing interfaces",
+        "Debugging fragile, overcomplicated code",
+        "Reviewing other people's code"
+      ],
+      "answer": "Debugging fragile, overcomplicated code",
+      "explanation": "The reward for good design is spending more time on the creative work of design and less on fighting the consequences of complexity."
+    },
+    {
+      "id": "aposd-2e.22.q3",
+      "type": "short",
+      "question": "Why does the book treat complexity, rather than performance or correctness, as the central problem of software design?",
+      "answer": "Complexity is the reason systems are hard to build and change, and it also tends to make them buggy and slow. Reducing it improves the other qualities too.",
+      "explanation": "Earlier chapters showed simpler code has fewer bugs and usually runs faster, so complexity is the root problem."
+    }
+  ],
+  "applyPrompts": [
+    "Look back at a project you worked on: where did early design effort pay off, and where would it have saved you the most time if you'd spent it?",
+    "Which ideas from this book have you already started using, and which red flag do you most often see in your own code?"
+  ]
+}

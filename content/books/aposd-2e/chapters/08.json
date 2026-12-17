@@ -1,0 +1,228 @@
+{
+  "chapterId": "08",
+  "weight": "supporting",
+  "preview": "When a module runs into complexity it can't avoid, someone has to deal with it: the people building the module, or everyone who uses it. This short chapter argues for one side of that choice and explains why the opposite is so tempting in practice. It looks at a couple of common ways developers hand hard problems to others, and ends with the limits of the idea, since pulling everything into one place isn't the goal either.",
+  "summary": "When a module meets unavoidable complexity that's related to what it does, it should usually absorb that complexity rather than pass it to callers. A module has more users than developers, so it's better for the few developers to do extra work than for every user to. Put another way, a simple interface matters more than a simple implementation.\n\nThe temptation runs the other way: solve the easy parts and hand the hard ones on, by throwing an exception for a case you're unsure about or exposing configuration parameters for a policy you can't decide. That is easier today but multiplies the problem, because every caller has to handle the exception and every administrator has to learn the parameter.\n\nThe editor's text class shows the trade. A line-oriented interface is easy to implement but forces the UI to split and join lines. A character-range interface makes the text class do that work internally, so the class gets more complex and the system as a whole gets simpler.\n\nConfiguration parameters push complexity upward. They're defensible when users truly know something the module can't, such as which requests are more urgent. But often nobody can pick good values, or the module could compute them: a protocol can derive its retry interval from measured response times, and adapt as conditions change, where a fixed setting goes stale. Before adding a parameter, ask whether callers could really choose better than the module; if you add one, give it a sensible default. A parameter is an admission that the module's solution is incomplete.\n\nDon't overdo it. Pull complexity down when it's closely related to the module's existing job, simplifies code elsewhere, and simplifies the module's interface. Pulling UI-specific behaviour into the text class fails these tests and just leaks information.",
+  "preReadingQuestions": [
+    "If a hard case has to be handled somewhere, why does it matter whether it's the module or its callers?",
+    "Why is \"make it configurable\" often a way of avoiding a decision?",
+    "How could a system pick a good value for a setting on its own, instead of asking an administrator?",
+    "When does moving more work into a lower-level module make the design worse?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.08.k1",
+      "text": "When a module faces unavoidable complexity related to its own functionality, it should handle it internally, because a module has more users than developers and a simple interface matters more than a simple implementation."
+    },
+    {
+      "id": "aposd-2e.08.k2",
+      "text": "Pushing hard problems onto others, by throwing exceptions or exporting configuration parameters, makes the developer's job easier in the short term but makes many people deal with the problem instead of one."
+    },
+    {
+      "id": "aposd-2e.08.k3",
+      "text": "A character-oriented text interface pulls line splitting and joining into the text class, making its implementation harder but the overall system simpler."
+    },
+    {
+      "id": "aposd-2e.08.k4",
+      "text": "Configuration parameters push complexity up to users who often can't choose good values, when the module could frequently compute a better value itself and adjust it as conditions change."
+    },
+    {
+      "id": "aposd-2e.08.k5",
+      "text": "Avoid configuration parameters unless callers can genuinely pick better values than the module; when you add one, give it a sensible default."
+    },
+    {
+      "id": "aposd-2e.08.k6",
+      "text": "Pull complexity down only when it relates closely to the module's existing functionality, simplifies other code, and simplifies the module's interface; otherwise it just causes information leakage."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Pulling complexity downward",
+      "definition": "Handling unavoidable complexity inside a module rather than exposing it to the module's callers, so that the interface stays simple."
+    },
+    {
+      "term": "Configuration parameter",
+      "definition": "A value a module exports so its users or administrators can control its behaviour, such as a cache size or retry count, instead of the module deciding."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.08.c1",
+      "type": "basic",
+      "front": "A module you're building hits complexity that can't be avoided and is part of what the module does. Should the module handle it or expose it to callers, and why?",
+      "back": "Handle it internally; this is pulling complexity downward. A module usually has far more users than developers, so it's better for its developers to take on the work once than for every user to deal with it.",
+      "keyIdeaId": "aposd-2e.08.k1",
+      "tags": [
+        "deep-modules",
+        "interfaces",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c2",
+      "type": "cloze",
+      "front": "Given the choice, a module should favour a simple {{c1::interface}} over a simple implementation.",
+      "back": "This is another way to state the principle of pulling complexity downward.",
+      "keyIdeaId": "aposd-2e.08.k1",
+      "tags": [
+        "deep-modules",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c3",
+      "type": "basic",
+      "front": "You're unsure what policy a module should use, so you throw an exception for the hard case and add a few settings for the rest. What's the long-term effect?",
+      "back": "Your work gets easier now, but the complexity is amplified: every caller must handle the exception and every administrator of every installation must learn to set the parameters. One person's problem becomes many people's.",
+      "keyIdeaId": "aposd-2e.08.k2",
+      "tags": [
+        "complexity",
+        "strategic-programming"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c4",
+      "type": "compare",
+      "front": "Line-oriented vs character-range interface for an editor's text class (stored as lines either way): which, and who carries the complexity in each?",
+      "back": "Character-range. With lines, the class is easy to write but every UI operation must split and join lines. With ranges, the text class does the splitting and joining internally; its implementation is harder, but the system as a whole is simpler.",
+      "keyIdeaId": "aposd-2e.08.k3",
+      "tags": [
+        "deep-modules",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c5",
+      "type": "basic",
+      "front": "What is a configuration parameter, in terms of where it puts complexity?",
+      "back": "A value a module exports so users or administrators can control its behaviour, such as a cache size or retry count. It moves the decision, and its complexity, up and out of the module.",
+      "keyIdeaId": "aposd-2e.08.k4",
+      "tags": [
+        "configuration",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c6",
+      "type": "basic",
+      "front": "What's the best argument for a configuration parameter, and when does it hold?",
+      "back": "That users know their domain better than low-level code does, so they can tune behaviour. It holds when they really do know something the module can't, such as which requests are more time-critical and deserve higher priority.",
+      "keyIdeaId": "aposd-2e.08.k4",
+      "tags": [
+        "configuration"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c7",
+      "type": "code",
+      "front": "A protocol client resends a request if no reply arrives in time. How could you remove this setting?\n```python\nclass Client:\n    def __init__(self, retry_after_ms):\n        self.retry_after_ms = retry_after_ms\n\n    def call(self, req):\n        while not self.send_and_wait(req, self.retry_after_ms):\n            pass  # resend\n```",
+      "back": "Measure the response time of requests that succeed and set the retry interval to some multiple of it. Users no longer have to guess a value, and it adjusts automatically when conditions change, where a fixed setting would go out of date.",
+      "keyIdeaId": "aposd-2e.08.k4",
+      "tags": [
+        "configuration",
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c8",
+      "type": "basic",
+      "front": "Before exporting a new configuration parameter, what question should you ask?",
+      "back": "Can callers pick a better value than the module could work out by itself? If not, decide it internally.",
+      "keyIdeaId": "aposd-2e.08.k5",
+      "tags": [
+        "configuration",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c9",
+      "type": "cloze",
+      "front": "If you must add a configuration parameter, give it a {{c1::reasonable default}} so users only need to set it in unusual situations.",
+      "back": "A parameter is an incomplete solution: ideally a module solves its problem completely.",
+      "keyIdeaId": "aposd-2e.08.k5",
+      "tags": [
+        "configuration",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c10",
+      "type": "basic",
+      "front": "Why not take \"pull complexity downward\" to its limit?",
+      "back": "Taken to the extreme, all of an application's functionality would end up in one class, which makes no sense. What matters is total system complexity, not emptying the higher layers.",
+      "keyIdeaId": "aposd-2e.08.k6",
+      "tags": [
+        "taking-it-too-far",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c11",
+      "type": "basic",
+      "front": "Pulling some complexity down into a module makes sense when it meets which conditions?",
+      "back": "The complexity is closely related to what the module already does, moving it simplifies code elsewhere, and it makes the module's interface simpler.",
+      "keyIdeaId": "aposd-2e.08.k6",
+      "tags": [
+        "taking-it-too-far",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.08.c12",
+      "type": "basic",
+      "front": "Adding a backspace method to the editor's text class moves work into a lower layer. Why isn't that a good case of pulling complexity down?",
+      "back": "It barely simplifies the UI code, and knowledge of the UI has nothing to do with the text class's core job. The result is information leakage, not a deeper module.",
+      "keyIdeaId": "aposd-2e.08.k6",
+      "tags": [
+        "taking-it-too-far",
+        "information-hiding"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.08.q1",
+      "type": "mcq",
+      "question": "A storage library exposes a cache-size setting. Which situation most justifies keeping it?",
+      "options": [
+        "The developers haven't had time to work out a good size",
+        "Every deployment has been using the same value",
+        "The library can measure memory pressure and hit rates at runtime",
+        "Applications know their memory budgets, which the library cannot discover"
+      ],
+      "answer": "Applications know their memory budgets, which the library cannot discover",
+      "explanation": "A parameter is justified when callers genuinely know something the module can't. Lack of time is punting, a value everyone uses should be the default, and anything the library can measure it should decide itself."
+    },
+    {
+      "id": "aposd-2e.08.q2",
+      "type": "short",
+      "question": "Why does it usually make sense for a module's developers, rather than its users, to absorb a piece of complexity?",
+      "answer": "Modules have many more users than developers. Handling the complexity once inside the module saves everyone who uses it from dealing with it, so total complexity in the system goes down.",
+      "explanation": "The key measure is the complexity of the whole system. A harder implementation behind a simpler interface is a good trade when the interface is used in many places."
+    },
+    {
+      "id": "aposd-2e.08.q3",
+      "type": "short",
+      "question": "Besides sparing users a decision, what advantage does a dynamically computed value (like a retry interval based on measured response times) have over a configuration parameter?",
+      "answer": "It adapts automatically when operating conditions change, while a configured value is fixed and can quietly become out of date.",
+      "explanation": "Configuration parameters are set once and forgotten. A module that measures and adjusts keeps working well as load, hardware or networks change."
+    },
+    {
+      "id": "aposd-2e.08.q4",
+      "type": "mcq",
+      "question": "Which proposed change is the weakest case for pulling complexity down into a text-storage class?",
+      "options": [
+        "Handling line splitting so callers can insert multi-line strings",
+        "Deleting ranges that span several lines",
+        "Implementing the UI's word-wrap-on-resize behaviour",
+        "Converting between character positions and line/column"
+      ],
+      "answer": "Implementing the UI's word-wrap-on-resize behaviour",
+      "explanation": "The others are closely tied to managing text and simplify the interface for callers. Window resizing behaviour is UI knowledge unrelated to text storage, so moving it down would cause information leakage."
+    }
+  ],
+  "applyPrompts": [
+    "List the configuration parameters of a service you run. For each, could the service compute a good value itself? Which ones has nobody changed from the default in years?",
+    "Find a place where your code throws or returns an error because the right behaviour was unclear. Could the module decide the behaviour itself, so callers don't have to?"
+  ]
+}

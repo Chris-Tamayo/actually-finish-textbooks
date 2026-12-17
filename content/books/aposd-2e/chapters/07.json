@@ -1,0 +1,503 @@
+{
+  "chapterId": "07",
+  "weight": "core",
+  "preview": "Systems are built in layers, and each layer is supposed to earn its place by offering something the layers around it don't. This chapter looks at what happens when that isn't true: layers that mostly repeat each other, whether as methods, wrapper classes or arguments passed along unchanged. It explains why such duplication adds cost without benefit, when repeating an interface is actually fine, and what to do about information that many layers seem to need.",
+  "summary": "In a well-designed system each layer offers a different abstraction from its neighbours: a file system goes from files of bytes, to a cache of fixed-size blocks, to device drivers. When adjacent layers have similar abstractions, that's a red flag that the decomposition is wrong.\n\nThe usual symptom is the pass-through method, which just forwards its arguments to a method with nearly the same signature. It makes the class shallower (more interface, no new functionality), couples the two signatures, and shows confusion over which class owns the feature. Fixes: let callers use the lower class directly, redistribute responsibilities, or merge the classes. Matching signatures are fine when each method adds real, distinct functionality, as a dispatcher does by choosing a handler, or as several implementations of one interface do.\n\nDecorators deliberately duplicate an API to add a feature, but tend to be shallow boilerplate and are easily overused. Before writing one, consider putting the feature in the base class, in the use case, in an existing decorator, or in a standalone class. Wrappers mainly make sense for adapting an external class you can't change.\n\nThe same rule applies inside a class: its interface should differ from its internal representation. A text class that stores lines but offers character-range operations is deep; one that exposes lines makes callers split and join them.\n\nPass-through variables, passed down long call chains to the one method that uses them, burden every method in between. A shared object or a global avoids that, but globals block multiple instances in one process. A context object holding all global state, referenced from major objects, is the usual answer, though it shares many drawbacks of globals.\n\nUnderneath it all: every design element costs complexity and must remove more than it adds.",
+  "preReadingQuestions": [
+    "If you trace a single request down through a well-layered system, what should change at each layer?",
+    "Why might a class made almost entirely of one-line methods be a sign of a bad split rather than good modularity?",
+    "When is it fine for two methods to have exactly the same signature?",
+    "What are the hidden costs of wrapping a class to add one small feature?",
+    "A configuration value is needed by one low-level function. How should it get there?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.07.k1",
+      "text": "Each layer of a good design offers a different abstraction from its neighbours, so adjacent layers with similar abstractions are a red flag for a poor decomposition."
+    },
+    {
+      "id": "aposd-2e.07.k2",
+      "text": "Pass-through methods make a class shallower, adding interface without adding functionality, and they tie the forwarding method's signature to the one it calls."
+    },
+    {
+      "id": "aposd-2e.07.k3",
+      "text": "Pass-through methods signal confusion over the division of responsibility; the interface to a feature should live in the same class that implements it."
+    },
+    {
+      "id": "aposd-2e.07.k4",
+      "text": "Pass-through methods can be removed by exposing the lower class directly, redistributing responsibilities between the classes, or merging them."
+    },
+    {
+      "id": "aposd-2e.07.k5",
+      "text": "Methods with the same signature are fine when each contributes real, distinct functionality, as with a dispatcher or several implementations of one interface."
+    },
+    {
+      "id": "aposd-2e.07.k6",
+      "text": "Decorators duplicate an API to separate an extension from its core, but they tend to be shallow boilerplate and are easily overused into an explosion of small classes."
+    },
+    {
+      "id": "aposd-2e.07.k7",
+      "text": "Before writing a decorator, consider adding the feature to the base class, the use case or an existing decorator, or building it standalone; wrappers mainly pay off for adapting an interface you can't change."
+    },
+    {
+      "id": "aposd-2e.07.k8",
+      "text": "A class's interface should normally differ from its internal representation; when the two look alike, the class probably isn't deep."
+    },
+    {
+      "id": "aposd-2e.07.k9",
+      "text": "Pass-through variables force every intermediate method to know about data it doesn't use, and adding a new one means changing many signatures."
+    },
+    {
+      "id": "aposd-2e.07.k10",
+      "text": "Storing such data in a shared object may just create another pass-through variable, and global variables prevent running independent instances of a system in one process, which tests often need."
+    },
+    {
+      "id": "aposd-2e.07.k11",
+      "text": "A context object gathers all of an instance's global state in one place, with a reference kept in major objects so it only appears explicitly in constructors."
+    },
+    {
+      "id": "aposd-2e.07.k12",
+      "text": "Contexts keep most of the drawbacks of global variables, can become a grab-bag of nonobvious dependencies, and are safest when their contents are immutable."
+    },
+    {
+      "id": "aposd-2e.07.k13",
+      "text": "Every design element adds complexity that developers must learn, so it is only worth having if it removes more complexity than it adds."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Pass-through method",
+      "definition": "A method that mostly just forwards to another method with nearly the same signature."
+    },
+    {
+      "term": "Dispatcher",
+      "definition": "A method that uses its arguments to choose one of several other methods to call, then passes most or all of its arguments along."
+    },
+    {
+      "term": "Decorator",
+      "definition": "An object, also called a wrapper, that takes an existing object and extends it while offering a similar or identical API, forwarding calls to the underlying object."
+    },
+    {
+      "term": "Pass-through variable",
+      "definition": "A value threaded through many methods that ignore it, only so a deep method can use it."
+    },
+    {
+      "term": "Context object",
+      "definition": "An object that holds all of one system instance's global state, such as configuration, shared subsystems and counters, and is referenced by the objects that need it."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.07.c1",
+      "type": "basic",
+      "front": "You follow one operation from the top of a network stack down to the wire. In a well-layered design, what should you notice at each layer boundary?",
+      "back": "The abstraction changes. For example, a reliable byte stream at the top is built on a layer that sends bounded-size packets on a best-effort basis, where some may be lost or reordered.",
+      "keyIdeaId": "aposd-2e.07.k1",
+      "tags": [
+        "layers",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c2",
+      "type": "cloze",
+      "front": "If two {{c1::adjacent layers}} offer nearly the same abstraction, that's a red flag that the class decomposition has a problem.",
+      "back": "Each layer should add a distinct abstraction; one that mostly mirrors its neighbour isn't earning its keep.",
+      "keyIdeaId": "aposd-2e.07.k1",
+      "tags": [
+        "layers",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c3",
+      "type": "basic",
+      "front": "What is a pass-through method?",
+      "back": "A method that does little more than call another method with a similar or identical signature, passing its arguments along. It is a red flag that responsibilities between the classes aren't cleanly divided.",
+      "keyIdeaId": "aposd-2e.07.k2",
+      "tags": [
+        "layers",
+        "red-flags",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c4",
+      "type": "code",
+      "front": "Most of this class looks like this. What red flag is it, and what does it cost?\n```java\nclass Document {\n    private Editor editor;\n\n    int caretOffset() { return editor.caretOffset(); }\n    void insert(String s, int at) { editor.insert(s, at); }\n    void erase(int from, int to) { editor.erase(from, to); }\n}\n```",
+      "back": "Pass-through methods. Document gains interface but no functionality, so it's shallow, and any signature change in Editor forces a matching change here. (A student editor project had a class where nearly all public methods were like this.)",
+      "keyIdeaId": "aposd-2e.07.k2",
+      "tags": [
+        "layers",
+        "red-flags",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c5",
+      "type": "basic",
+      "front": "You spot pass-through methods from class A to class B. What question should you ask about the two classes?",
+      "back": "Exactly which features and abstractions is each one responsible for? You'll usually find their responsibilities overlap, because the interface to a feature sits in a different class from its implementation.",
+      "keyIdeaId": "aposd-2e.07.k3",
+      "tags": [
+        "layers",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c6",
+      "type": "cloze",
+      "front": "A feature's interface belongs in the class that {{c1::does the actual work}} for it; offering it from another class just adds a forwarding layer.",
+      "back": "When a class offers a method whose work is done entirely in another class, the division of responsibility is confused.",
+      "keyIdeaId": "aposd-2e.07.k3",
+      "tags": [
+        "layers",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c7",
+      "type": "basic",
+      "front": "Class A is full of methods that just forward to class B. Name the ways to fix it, from least to most drastic.",
+      "back": "Have A's callers use B directly, so A drops that responsibility; redistribute functionality so the classes stop calling each other for it; or, if they can't be disentangled, merge them.",
+      "keyIdeaId": "aposd-2e.07.k4",
+      "tags": [
+        "layers",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c8",
+      "type": "basic",
+      "front": "What is a dispatcher, and why isn't it a pass-through method even though it shares its callees' signature?",
+      "back": "A method that uses its arguments to pick one of several methods and hands most of its arguments to it. Choosing the right handler is real functionality, which a pass-through lacks.",
+      "keyIdeaId": "aposd-2e.07.k5",
+      "tags": [
+        "layers",
+        "interfaces",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c9",
+      "type": "code",
+      "front": "This method has the same signature as everything it calls. Is that a problem?\n```python\ndef handle(request):\n    for pattern, handler in ROUTES:\n        if pattern.match(request.path):\n            return handler(request)\n    return not_found(request)\n```",
+      "back": "No. It's a dispatcher: it adds real functionality by deciding which handler runs, and the rules can be intricate (like a web server matching URLs to file serving or scripts). Duplicate signatures are fine when each method contributes something distinct.",
+      "keyIdeaId": "aposd-2e.07.k5",
+      "tags": [
+        "layers",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c10",
+      "type": "basic",
+      "front": "Several disk drivers all implement the same interface. Why is that duplication good rather than bad?",
+      "back": "Each provides different functionality behind a shared interface, so once you know one you know them all, which lowers cognitive load. Such methods sit in the same layer and don't call one another.",
+      "keyIdeaId": "aposd-2e.07.k5",
+      "tags": [
+        "interfaces",
+        "operating-systems"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c11",
+      "type": "basic",
+      "front": "What is a decorator (or wrapper)?",
+      "back": "An object that wraps an existing object and extends its behaviour while offering a similar or identical API, forwarding calls to the wrapped object. A buffered input stream wrapping a plain one is the classic case.",
+      "keyIdeaId": "aposd-2e.07.k6",
+      "tags": [
+        "layers",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c12",
+      "type": "code",
+      "front": "A team adds one of these for every small feature. What's the design cost?\n```java\nclass TimestampedLog implements Log {\n    private final Log inner;\n    TimestampedLog(Log inner) { this.inner = inner; }\n    public void write(String m) { inner.write(now() + \" \" + m); }\n    public void flush() { inner.flush(); }\n    public void close() { inner.close(); }\n    public int size() { return inner.size(); }\n}\n```",
+      "back": "Each decorator is shallow: lots of boilerplate and pass-through methods for a little new behaviour. Overused, the pattern produces an explosion of small classes callers must learn and stack together, as in the Java I/O library.",
+      "keyIdeaId": "aposd-2e.07.k6",
+      "tags": [
+        "layers",
+        "deep-modules",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c13",
+      "type": "compare",
+      "front": "Adding buffering as a separate wrapper class vs building it into the base stream class: which and why?",
+      "back": "Build it in. Nearly everyone who opens a stream wants buffering, and it's a natural part of I/O. Fold a feature into the base class when it's general-purpose, closely related, or used by most callers; offer a way to turn it off for the rare exceptions.",
+      "keyIdeaId": "aposd-2e.07.k7",
+      "tags": [
+        "layers",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c14",
+      "type": "basic",
+      "front": "You're about to add scrollbars to a window class by wrapping it in a scrollable-window decorator. What alternative should you consider?",
+      "back": "A standalone component that doesn't wrap the window at all. Scrollbars probably don't need to forward all of the window's functionality. Also consider merging the feature into an existing decorator or into the one use case that needs it.",
+      "keyIdeaId": "aposd-2e.07.k7",
+      "tags": [
+        "layers",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c15",
+      "type": "basic",
+      "front": "When is a wrapper class genuinely the right tool?",
+      "back": "When you must use an external class whose interface you can't change, but your application needs it to fit a different interface. The wrapper translates between them. Such cases are rare.",
+      "keyIdeaId": "aposd-2e.07.k7",
+      "tags": [
+        "layers",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c16",
+      "type": "code",
+      "front": "The text class stores text as lines and exposes `get_line`/`set_line`. Every UI command contains code like this. What's the design problem?\n```python\ndef type_char(text, row, col, ch):\n    line = text.get_line(row)\n    text.set_line(row, line[:col] + ch + line[col:])\n\ndef delete_span(text, r1, c1, r2, c2):\n    head = text.get_line(r1)[:c1]\n    tail = text.get_line(r2)[c2:]\n    # ...remove lines r1+1..r2, join head + tail\n```",
+      "back": "The interface mirrors the internal representation, so the class is shallow and callers must split and join lines themselves, with that code duplicated across the UI. A character-range interface over the same line storage hides that work and makes the class deeper.",
+      "keyIdeaId": "aposd-2e.07.k8",
+      "tags": [
+        "interfaces",
+        "deep-modules",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c17",
+      "type": "cloze",
+      "front": "When a class's interface and its {{c1::internal representation}} use similar abstractions, the class probably isn't very deep.",
+      "back": "The difference between interface and representation is the value the class adds.",
+      "keyIdeaId": "aposd-2e.07.k8",
+      "tags": [
+        "interfaces",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c18",
+      "type": "basic",
+      "front": "What is a pass-through variable?",
+      "back": "A variable handed down through a long chain of methods that don't use it, just so it can reach the one deep in the stack that does.",
+      "keyIdeaId": "aposd-2e.07.k9",
+      "tags": [
+        "layers",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c19",
+      "type": "code",
+      "front": "Only `open_socket` uses `tls_config`. What's wrong here, and what happens when the next such setting is added?\n```python\ndef main(args):\n    serve(args.port, args.tls_config)\n\ndef serve(port, tls_config):\n    accept_loop(port, tls_config)\n\ndef accept_loop(port, tls_config):\n    conn = open_socket(port, tls_config)\n```",
+      "back": "`tls_config` is a pass-through variable: every intermediate method must know about it though none uses it. The next setting means editing every signature on every path again. (The book's example threads certificate info through a datacenter service.)",
+      "keyIdeaId": "aposd-2e.07.k9",
+      "tags": [
+        "layers",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c20",
+      "type": "basic",
+      "front": "To avoid a pass-through variable, you stash it in an object that both the top and bottom methods already share. What should you check?",
+      "back": "How the bottom method gets that shared object. If it's passed down the same chain, the object is itself a pass-through variable and you've gained little.",
+      "keyIdeaId": "aposd-2e.07.k10",
+      "tags": [
+        "layers"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c21",
+      "type": "basic",
+      "front": "Why is a global variable a poor fix for a pass-through variable, even if production only ever runs one instance?",
+      "back": "Globals make it impossible to run two independent instances of the system in one process, because they'd share and clobber the same state. Tests often need exactly that.",
+      "keyIdeaId": "aposd-2e.07.k10",
+      "tags": [
+        "layers",
+        "testing"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c22",
+      "type": "basic",
+      "front": "What is a context object?",
+      "back": "One object per system instance holding all of its global state: configuration, shared subsystems, performance counters and anything else that would be a pass-through or global variable.",
+      "keyIdeaId": "aposd-2e.07.k11",
+      "tags": [
+        "layers",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c23",
+      "type": "code",
+      "front": "How does this keep the context from becoming a pass-through variable itself?\n```python\nclass Listener:\n    def __init__(self, ctx):\n        self.ctx = ctx\n\n    def accept(self):\n        sock = open_socket(self.ctx.port, self.ctx.tls)\n        return Connection(self.ctx, sock)\n```",
+      "back": "Major objects keep a reference to the context, and each new object gets it from its creator's constructor call. The context is reachable everywhere but appears as an argument only in constructors.",
+      "keyIdeaId": "aposd-2e.07.k11",
+      "tags": [
+        "layers"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c24",
+      "type": "basic",
+      "front": "Besides removing pass-through variables, what do you gain by putting system-wide state in a context object?",
+      "back": "New global values are added in one place without touching other code, all global state is visible together, multiple instances can coexist, and tests can change configuration by setting fields on the context.",
+      "keyIdeaId": "aposd-2e.07.k11",
+      "tags": [
+        "layers",
+        "testing"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c25",
+      "type": "basic",
+      "front": "Your team's context object has grown to 80 fields and nobody knows who reads half of them. What went wrong, and what discipline helps?",
+      "back": "Contexts keep most of the drawbacks of globals: it isn't obvious why a field exists or where it's used, and without discipline it becomes a grab-bag of hidden dependencies. Keeping contents immutable also avoids thread-safety problems. The author still knows no better alternative.",
+      "keyIdeaId": "aposd-2e.07.k12",
+      "tags": [
+        "layers",
+        "taking-it-too-far"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c26",
+      "type": "basic",
+      "front": "When is a new class, interface, argument or function worth adding to a system?",
+      "back": "Only if it removes more complexity than it adds. Every element is something developers must learn, so it has to hide or eliminate complexity that would otherwise be present.",
+      "keyIdeaId": "aposd-2e.07.k13",
+      "tags": [
+        "complexity",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.07.c27",
+      "type": "cloze",
+      "front": "\"Different layer, different abstraction\" is an application of a broader rule: each design element must provide a {{c1::net reduction in complexity}} to be worth adding.",
+      "back": "Pass-through methods, decorators and pass-through variables all add infrastructure without enough benefit to cover their cost.",
+      "keyIdeaId": "aposd-2e.07.k13",
+      "tags": [
+        "complexity",
+        "layers"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.07.q1",
+      "type": "mcq",
+      "question": "Which of these is a pass-through method rather than a legitimate case of a duplicated signature?",
+      "options": [
+        "A router method that picks a handler based on the URL and calls it with the request",
+        "Two storage drivers that each implement read_block(n) for different hardware",
+        "A service method save(user) whose entire body is repository.save(user)",
+        "A cache's get(key) that checks memory first and calls the database on a miss"
+      ],
+      "answer": "A service method save(user) whose entire body is repository.save(user)",
+      "explanation": "The router (dispatcher) chooses, the drivers each implement different behaviour, and the cache adds caching. Only the save method adds nothing but an extra interface."
+    },
+    {
+      "id": "aposd-2e.07.q2",
+      "type": "short",
+      "question": "Why do pass-through methods make a system more complex even though each one is trivial?",
+      "answer": "Each adds interface that developers must learn without adding any functionality, so the class gets shallower. They also create a dependency: when the called method's signature changes, the forwarding method must change too. And they usually indicate that responsibility for a feature is split across two classes.",
+      "explanation": "Complexity comes from interfaces and dependencies, not from the length of code. A trivial method still has a cost if it contributes no abstraction."
+    },
+    {
+      "id": "aposd-2e.07.q3",
+      "type": "mcq",
+      "question": "Nearly every user of your file-reading class also wraps it in your buffering decorator. What does the chapter recommend?",
+      "options": [
+        "Keep them separate to follow the single-responsibility principle",
+        "Merge buffering into the file-reading class as the default",
+        "Add a third decorator that combines both",
+        "Document that users should always apply the decorator"
+      ],
+      "answer": "Merge buffering into the file-reading class as the default",
+      "explanation": "When most uses need a feature and it's naturally related, combining them gives a deeper class and lets most users ignore buffering entirely."
+    },
+    {
+      "id": "aposd-2e.07.q4",
+      "type": "short",
+      "question": "A text class stores lines internally. Should its public API be line-based? Explain.",
+      "answer": "No. Callers mostly insert within lines and delete ranges spanning lines, so a line-based API forces them to split and join lines, duplicating that logic. A character-range API hides the line handling inside the class, making it deeper even though storage stays line-based.",
+      "explanation": "An interface that mirrors the internal representation adds little value. The gap between interface and implementation is where the class does useful work."
+    },
+    {
+      "id": "aposd-2e.07.q5",
+      "type": "mcq",
+      "question": "Why does the author prefer a context object over global variables for system-wide state?",
+      "options": [
+        "Contexts are faster to access",
+        "Contexts allow several independent instances of the system in one process",
+        "Contexts remove all hidden dependencies",
+        "Contexts never need to be passed anywhere"
+      ],
+      "answer": "Contexts allow several independent instances of the system in one process",
+      "explanation": "Each instance gets its own context, which is especially useful in tests. Contexts do not remove hidden dependencies; they share many weaknesses of globals, and they still have to be passed, at least to constructors."
+    },
+    {
+      "id": "aposd-2e.07.q6",
+      "type": "short",
+      "question": "State the general principle behind \"different layer, different abstraction\" and apply it to a new wrapper class someone proposes.",
+      "answer": "Every design element adds complexity, so it must remove more than it adds. A wrapper that mostly forwards calls and adds a small feature probably doesn't, so first try adding the feature to the base class, an existing wrapper, the use case or a standalone class.",
+      "explanation": "The rule is about net benefit: an extra layer is only justified if its abstraction is different enough to hide meaningful complexity."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a service or controller layer in a system you've worked on. How many of its methods do nothing but forward to the layer below? What would happen if callers used the lower layer directly?",
+    "Find a value (a config option, a request id, a logger) that is threaded through many function signatures. How would you remove it from the intermediate functions, and what would that cost?",
+    "List the wrapper or decorator classes around one core class in your codebase. Which could be folded into the core class or replaced by a standalone component?"
+  ],
+  "compareTables": [
+    {
+      "id": "aposd-2e.07.t1",
+      "title": "Getting data to a deep method without pass-through variables",
+      "columns": [
+        "How it works",
+        "Main benefit",
+        "Main drawback"
+      ],
+      "rows": [
+        {
+          "label": "Pass it as an argument",
+          "cells": [
+            "Every method on the path takes it",
+            "Fully explicit",
+            "Middle methods know data they don't use"
+          ]
+        },
+        {
+          "label": "Shared existing object",
+          "cells": [
+            "Top stores it, bottom reads it",
+            "No new signatures",
+            "Object may itself be passed through"
+          ]
+        },
+        {
+          "label": "Global variable",
+          "cells": [
+            "Stored once, read anywhere",
+            "No passing at all",
+            "Blocks multiple instances per process"
+          ]
+        },
+        {
+          "label": "Context object",
+          "cells": [
+            "One per instance, referenced by major objects",
+            "All global state in one place",
+            "Hidden dependencies, grab-bag risk"
+          ]
+        }
+      ]
+    }
+  ]
+}

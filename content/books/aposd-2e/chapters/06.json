@@ -1,0 +1,464 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "preview": "Every new class forces a choice: build exactly what today's feature needs, or build something broader. This chapter takes a firm side in that debate and argues the answer is less obvious than it looks, because the broader option often turns out simpler. It then deals with the specialization no system can avoid, showing where to put it so it doesn't spread, and carries the same idea down into the bodies of methods.",
+  "summary": "Specialization is a major source of complexity, and the author now suspects over-specialization is the biggest one. General-purpose interfaces tend to be simpler and deeper, and need less implementation code, even if the class is only ever used one way; reuse is a bonus. The sweet spot is \"somewhat general-purpose\": functionality that meets today's needs behind an interface that isn't tied to them, without generalizing so far that today's use gets awkward.\n\nA text class for an editor shows the difference. Methods shaped like UI features (backspace, delete forward, delete selection) produce many shallow, single-use methods and leak UI concepts into the text class, so every new UI feature means editing it. A small API of insert-at-position, delete-range and move-a-position lets the UI build each feature in a line or two that shows exactly which characters change, with less code overall. A backspace method in the text class is a false abstraction: it hides something the UI needs to know.\n\nThree questions help find the balance: what is the simplest interface that covers current needs, in how many situations will a method be used, and is it easy to use for today's job?\n\nSome specialization is unavoidable, so separate it from general code by pushing it up (into the UI) or down (into device drivers behind a generic block interface). An editor's undo shows both: a general history mechanism, special-purpose action objects, and a grouping policy in the UI, each written without knowing the others. Inside methods, the same idea means eliminating special cases by designing the normal path to cover the edge, such as representing \"no selection\" as an empty one.",
+  "preReadingQuestions": [
+    "If you know a class will only ever be used one way, is there still a reason to give it a general interface?",
+    "Why might a method named after a user-facing feature belong somewhere other than the class that does the work?",
+    "How can you tell when you've made an interface too general?",
+    "Specialized code has to live somewhere. Where should it go so it doesn't contaminate everything else?",
+    "How can an if statement for an edge case be removed without breaking that edge case?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.06.k1",
+      "text": "Over-specialization is one of the largest causes of software complexity, possibly the largest, while more general-purpose code tends to be simpler and cleaner."
+    },
+    {
+      "id": "aposd-2e.06.k2",
+      "text": "General-purpose interfaces tend to be simpler and deeper than special-purpose ones, need less implementation code, so they win even when the class is never reused."
+    },
+    {
+      "id": "aposd-2e.06.k3",
+      "text": "The best default is somewhat general-purpose: functionality that reflects current needs behind an interface general enough for several uses, but not so general that today's use becomes hard."
+    },
+    {
+      "id": "aposd-2e.06.k4",
+      "text": "An API shaped around specific caller features produces many shallow, single-use methods and leaks the caller's concepts into the module, tying the two together."
+    },
+    {
+      "id": "aposd-2e.06.k5",
+      "text": "With a general-purpose API, calling code may get slightly longer, but it becomes more obvious and the system has less code overall."
+    },
+    {
+      "id": "aposd-2e.06.k6",
+      "text": "Generality improves information hiding; hiding details that callers actually need is a false abstraction that only creates obscurity."
+    },
+    {
+      "id": "aposd-2e.06.k7",
+      "text": "Reducing the number of methods without reducing capability is a sign of a more general interface, but only if each method stays simple rather than growing extra arguments."
+    },
+    {
+      "id": "aposd-2e.06.k8",
+      "text": "A method designed for exactly one use is a red flag suggesting it is too special-purpose."
+    },
+    {
+      "id": "aposd-2e.06.k9",
+      "text": "If using a class for today's purpose takes a lot of extra code, the interface is at the wrong level, which is the sign that generality has been pushed too far."
+    },
+    {
+      "id": "aposd-2e.06.k10",
+      "text": "Unavoidable specialization should be cleanly separated from general code by pushing it up into top-level feature code or down into implementations behind a general interface, such as device drivers."
+    },
+    {
+      "id": "aposd-2e.06.k11",
+      "text": "Splitting a feature into a general mechanism, special-purpose pieces and a policy lets each part be built without knowing about the others, as with an undo history, its action objects and the UI's grouping rules."
+    },
+    {
+      "id": "aposd-2e.06.k12",
+      "text": "Separating general from special-purpose code applies within one mechanism; special-purpose code for one mechanism can sensibly live alongside the general code of another it is closely related to."
+    },
+    {
+      "id": "aposd-2e.06.k13",
+      "text": "Special cases in method bodies should be eliminated where possible by designing the normal case so it handles the edge conditions without extra code."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Somewhat general-purpose",
+      "definition": "A module whose functionality covers today's needs but whose interface is general enough to support other uses, without being so general that today's use is awkward."
+    },
+    {
+      "term": "False abstraction",
+      "definition": "An interface that appears to hide a detail which its callers actually need to know, so they end up digging into the implementation anyway."
+    },
+    {
+      "term": "Device driver",
+      "definition": "A module that implements a general-purpose interface, such as reading and writing blocks, using the specialized commands of one particular device."
+    },
+    {
+      "term": "Special case",
+      "definition": "Code in a method body that detects an unusual condition and handles it differently from the normal path, typically an extra if statement."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.06.c1",
+      "type": "basic",
+      "front": "After years of reviewing student designs, what does the author name as possibly the single biggest cause of complexity?",
+      "back": "Over-specialization: classes, methods and code paths tailored too narrowly to one use. Code written more generally tends to come out simpler and easier to understand.",
+      "keyIdeaId": "aposd-2e.06.k1",
+      "tags": [
+        "general-purpose",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c2",
+      "type": "compare",
+      "front": "General-purpose vs special-purpose interface for a class you're sure will only be used one way: which and why?",
+      "back": "General-purpose, usually. Its interface tends to be simpler and deeper, and the implementation needs less code, so it is less work even without reuse. Reuse later is a bonus, not the justification.",
+      "keyIdeaId": "aposd-2e.06.k2",
+      "tags": [
+        "general-purpose",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c3",
+      "type": "basic",
+      "front": "Building only what today's feature needs sounds like good incremental practice. Why does the author come down against fully special-purpose classes anyway?",
+      "back": "Reviewing many projects, he found general-purpose classes were almost always better: simpler, deeper interfaces and less code, even when used only one way. You can still refactor later, but the special-purpose version was not actually cheaper to build.",
+      "keyIdeaId": "aposd-2e.06.k2",
+      "tags": [
+        "general-purpose",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c4",
+      "type": "cloze",
+      "front": "A somewhat general-purpose module builds only the functions today's job needs, but shapes its {{c1::interface}} so it isn't tied to that one job.",
+      "back": "It should make today's job easy without being bound to it.",
+      "keyIdeaId": "aposd-2e.06.k3",
+      "tags": [
+        "general-purpose",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c5",
+      "type": "basic",
+      "front": "What does \"somewhat general-purpose\" mean, and why does the word \"somewhat\" matter?",
+      "back": "Build only the functionality you need now, behind an interface not tied to that one use. \"Somewhat\" warns against generalizing so far that the module becomes hard to use for today's needs.",
+      "keyIdeaId": "aposd-2e.06.k3",
+      "tags": [
+        "general-purpose",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c6",
+      "type": "code",
+      "front": "A text class for an editor exposes these methods. What's wrong with the design?\n```java\nclass Buffer {\n    void pressBackspace(Caret c);\n    void pressDelete(Caret c);\n    void cutHighlighted(Highlight h);\n    void pressCtrlBackspace(Caret c);\n}\n```",
+      "back": "Each method mirrors one UI action, so the class fills up with shallow, single-use methods, and UI concepts (caret, highlight, keys) leak into the text layer. Every new UI feature needs a new method here. (The students' editor project had backspace, delete and deleteSelection methods like these.)",
+      "keyIdeaId": "aposd-2e.06.k4",
+      "tags": [
+        "general-purpose",
+        "api-design",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c7",
+      "type": "basic",
+      "front": "A text class has one method per editor feature. Why do the UI developers keep ending up editing the text class?",
+      "back": "Each new UI operation needs a matching text method, so the two classes can't be developed independently. The specialization ties them together and raises cognitive load on both sides.",
+      "keyIdeaId": "aposd-2e.06.k4",
+      "tags": [
+        "general-purpose",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c8",
+      "type": "code",
+      "front": "A text class offers only these general operations. How would the UI implement the backspace key?\n```ts\ninterface Text {\n  insert(at: Pos, s: string): void;\n  remove(from: Pos, to: Pos): void;   // [from, to)\n  shift(p: Pos, n: number): Pos;      // n chars later (or earlier)\n}\n```",
+      "back": "```ts\ntext.remove(text.shift(caret, -1), caret);\n```\nForward delete is the same with `caret` and `shift(caret, 1)`. Three general methods replace a pile of per-key methods.",
+      "keyIdeaId": "aposd-2e.06.k5",
+      "tags": [
+        "general-purpose",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c9",
+      "type": "basic",
+      "front": "Switching to a general text API makes the UI's backspace code a little longer. Why is that still a good trade?",
+      "back": "The UI developer cares which characters backspace removes, and now the call shows it directly instead of hiding it in another class's method. And total code shrinks, because many special methods become a few general ones.",
+      "keyIdeaId": "aposd-2e.06.k5",
+      "tags": [
+        "general-purpose",
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c10",
+      "type": "basic",
+      "front": "You later want a command-line tool that replaces every occurrence of a string in a file. How much of the editor's text class can you reuse if its API is general rather than feature-shaped?",
+      "back": "Nearly all of it; you'd only need to add a find-next-occurrence method (which an editor with search likely has already). Methods like backspace would be useless for that tool.",
+      "keyIdeaId": "aposd-2e.06.k5",
+      "tags": [
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c11",
+      "type": "basic",
+      "front": "What is a false abstraction?",
+      "back": "An interface that seems to hide a detail, but the detail is one callers need, so they read the implementation anyway. It adds obscurity instead of hiding anything.",
+      "keyIdeaId": "aposd-2e.06.k6",
+      "tags": [
+        "abstraction",
+        "information-hiding",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c12",
+      "type": "basic",
+      "front": "Why is a backspace method inside the text class a false abstraction?",
+      "back": "It claims to hide which characters get deleted, but the UI developer needs exactly that, so they go read its code to check. Writing the deletion explicitly in the UI makes the important detail obvious.",
+      "keyIdeaId": "aposd-2e.06.k6",
+      "tags": [
+        "abstraction",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c13",
+      "type": "cloze",
+      "front": "A central design question is deciding {{c1::which code needs to know which information, and when}}; important details should be explicit, not hidden.",
+      "back": "Hide what callers don't need. When a detail matters to them, make it as obvious as possible rather than burying it behind an interface.",
+      "keyIdeaId": "aposd-2e.06.k6",
+      "tags": [
+        "information-hiding",
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c14",
+      "type": "basic",
+      "front": "How does a general-purpose text API give better information hiding than a feature-shaped one?",
+      "back": "The text class no longer knows anything about the UI, such as how keys behave; that stays in the UI. New UI features need no text-class changes, and UI developers learn a few reusable methods.",
+      "keyIdeaId": "aposd-2e.06.k6",
+      "tags": [
+        "information-hiding",
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c15",
+      "type": "basic",
+      "front": "You cut an API from five methods to two with the same capabilities, but each now takes six flags. Did you make it more general-purpose?",
+      "back": "Probably not. Fewer methods with the same power is a good sign only while each method stays simple; piling on arguments just moves the complexity into the signatures.",
+      "keyIdeaId": "aposd-2e.06.k7",
+      "tags": [
+        "general-purpose",
+        "api-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c16",
+      "type": "basic",
+      "front": "In review you find a method that serves exactly one call site and one feature. What does that suggest, and what should you try?",
+      "back": "A red flag that the method may be too special-purpose. See if several such methods can be replaced by one general-purpose method.",
+      "keyIdeaId": "aposd-2e.06.k8",
+      "tags": [
+        "general-purpose",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c17",
+      "type": "code",
+      "front": "The text class only supports single-character edits, so the UI does this. What red flag is it, and what's the fix?\n```python\ndef delete_range(text, start, end):\n    for _ in range(end - start):\n        text.delete_char(start)\n\ndef paste(text, pos, s):\n    for i, ch in enumerate(s):\n        text.insert_char(pos + i, ch)\n```",
+      "back": "Using the class for today's job takes lots of extra code, a sign the interface doesn't provide the right functionality: it's simple and general but too low-level. It's also slow for big edits. Give the class range operations instead.",
+      "keyIdeaId": "aposd-2e.06.k9",
+      "tags": [
+        "general-purpose",
+        "red-flags",
+        "taking-it-too-far"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c18",
+      "type": "basic",
+      "front": "An application's top-level features are inherently specialized. How do you keep that specialization from spreading?",
+      "back": "Push it upward: keep the feature-specific logic in the top-level code and give the lower-level classes only general-purpose interfaces. In the editor, backspace behaviour lives in the UI, not the text class.",
+      "keyIdeaId": "aposd-2e.06.k10",
+      "tags": [
+        "general-purpose",
+        "layers"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c19",
+      "type": "compare",
+      "front": "Pushing specialization up vs pushing it down: when would you push it down?",
+      "back": "When many specialized variants must sit beneath a common core, as with storage devices. Define a general interface (read a block, write a block) and put each device's quirks in a driver below it, so the core never sees them and new devices need no core changes.",
+      "keyIdeaId": "aposd-2e.06.k10",
+      "tags": [
+        "general-purpose",
+        "layers",
+        "operating-systems"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c20",
+      "type": "basic",
+      "front": "What is a device driver, in design terms?",
+      "back": "A module that implements a general-purpose interface using one device's specialized command set. It is where the operating system pushes device-specific specialization down and out of the core.",
+      "keyIdeaId": "aposd-2e.06.k10",
+      "tags": [
+        "layers",
+        "operating-systems",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c21",
+      "type": "basic",
+      "front": "An editor's whole undo system lives in the text class, which calls back into the UI to undo selection and cursor changes. What's wrong with that?",
+      "back": "A general mechanism (the undo list) is mixed with special-purpose handlers that have nothing to do with text. It leaks UI knowledge into the text class, needs extra methods both ways, and any new undoable thing means changing the text class.",
+      "keyIdeaId": "aposd-2e.06.k11",
+      "tags": [
+        "general-purpose",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c22",
+      "type": "code",
+      "front": "What does this undo history need to know about the actions it stores, and why does that matter?\n```ts\ninterface Undoable { undo(): void; redo(): void; }\n\nclass UndoLog {\n  push(a: Undoable): void { /* append */ }\n  markGroup(): void { /* insert boundary */ }\n  undo(): void { /* step back to boundary */ }\n  redo(): void { /* step forward */ }\n}\n```",
+      "back": "Nothing: it just keeps the list and calls undo or redo. The specifics live in action classes elsewhere (text inserts, cursor moves), so the log is general-purpose and reusable in other applications. (The book's version is a History class with History.Action.)",
+      "keyIdeaId": "aposd-2e.06.k11",
+      "tags": [
+        "general-purpose",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c23",
+      "type": "cloze",
+      "front": "In a well-split undo design, the policy for which actions one user-visible undo reverses belongs to the {{c1::high-level user interface code}}, not the history mechanism.",
+      "back": "That code places the group markers (fences). The history only steps between them, and the action classes know nothing about grouping either.",
+      "keyIdeaId": "aposd-2e.06.k11",
+      "tags": [
+        "general-purpose",
+        "layers"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c24",
+      "type": "basic",
+      "front": "Code that undoes a text insertion is special-purpose undo code. Why does it belong in the text class rather than next to the general undo history?",
+      "back": "The rule is to separate special from general code within one mechanism. This code is tied closely to text operations, so it fits with the text class, even though that class is a general mechanism for something else.",
+      "keyIdeaId": "aposd-2e.06.k12",
+      "tags": [
+        "general-purpose",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c25",
+      "type": "basic",
+      "front": "An editor's selection object has a flag for whether a selection exists, and code everywhere checks it. How do you get rid of those checks?",
+      "back": "Make the selection always exist: \"no selection\" is just an empty one, with start equal to end. Copying it inserts nothing and deleting it changes nothing, so the normal code works with no checks.",
+      "keyIdeaId": "aposd-2e.06.k13",
+      "tags": [
+        "general-purpose",
+        "obviousness"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c26",
+      "type": "code",
+      "front": "This deletes a selection within one line. What happens when the selection is empty, and why is that good?\n```python\ndef delete_selection(line, start, end):\n    return line[:start] + line[end:]\n```",
+      "back": "With start equal to end, it rebuilds the original line unchanged. The empty case is handled by the normal path, so no special-case if is needed.",
+      "keyIdeaId": "aposd-2e.06.k13",
+      "tags": [
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c27",
+      "type": "cloze",
+      "front": "To get rid of a special case, shape the {{c1::normal case}} so the edge condition falls out of it naturally, with no extra branch.",
+      "back": "Special cases fill code with if statements that are hard to follow and prone to bugs.",
+      "keyIdeaId": "aposd-2e.06.k13",
+      "tags": [
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.06.c28",
+      "type": "basic",
+      "front": "What is a special case in a method body, and why try to remove it?",
+      "back": "Code that detects an unusual condition and handles it differently from the normal path, usually with an extra if. Many of them make code hard to follow and prone to bugs.",
+      "keyIdeaId": "aposd-2e.06.k13",
+      "tags": [
+        "general-purpose",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.06.q1",
+      "type": "mcq",
+      "question": "A teammate argues for a special-purpose class because \"we'll only ever use it one way.\" What's the strongest reply from this chapter?",
+      "options": [
+        "We might reuse it later, so build it general now",
+        "A general-purpose interface is usually simpler and needs less code even for one use",
+        "General-purpose classes are always faster",
+        "Special-purpose classes can't be refactored later"
+      ],
+      "answer": "A general-purpose interface is usually simpler and needs less code even for one use",
+      "explanation": "Reuse is a bonus, not the main argument. The surprising finding is that general interfaces tend to be deeper and cheaper to build even if the class is never reused."
+    },
+    {
+      "id": "aposd-2e.06.q2",
+      "type": "mcq",
+      "question": "Which text-class API best fits \"somewhat general-purpose\" for an editor?",
+      "options": [
+        "One method per key the user can press",
+        "Insert and delete a single character at a position",
+        "Insert a string at a position, delete a range, and move a position by n characters",
+        "A generic apply(operation, args...) method that does everything"
+      ],
+      "answer": "Insert a string at a position, delete a range, and move a position by n characters",
+      "explanation": "Per-key methods are over-specialized. Single-character operations are general but make the editor write loops, so they're too low-level. A catch-all method just hides complexity in its arguments. Range operations are general and still easy to use for today's need."
+    },
+    {
+      "id": "aposd-2e.06.q3",
+      "type": "short",
+      "question": "Why can moving a feature's logic out of a lower-level class and into its caller improve information hiding, even though the caller's code gets longer?",
+      "answer": "The detail (such as which characters backspace removes) is something the caller needs to know anyway. Keeping it in the caller makes it explicit, and the lower class no longer has to know about the caller's concepts, so the two can change independently.",
+      "explanation": "Information hiding is about putting knowledge where it belongs, not hiding as much as possible. A lower-level method that hides something callers need is a false abstraction and causes leakage."
+    },
+    {
+      "id": "aposd-2e.06.q4",
+      "type": "mcq",
+      "question": "An operating system must support many kinds of storage hardware. Where should the device-specific code go?",
+      "options": [
+        "In the core file system, with a branch per device",
+        "Pushed down into drivers that implement a common block read/write interface",
+        "Pushed up into each application",
+        "In configuration files read at boot"
+      ],
+      "answer": "Pushed down into drivers that implement a common block read/write interface",
+      "explanation": "This is pushing specialization downward. The core uses only the general interface, and adding a device means writing a driver, with no changes to the core."
+    },
+    {
+      "id": "aposd-2e.06.q5",
+      "type": "short",
+      "question": "Describe how to divide an editor's multi-level undo into parts that don't need to know about each other.",
+      "answer": "A general history mechanism keeps a list of actions and steps through it calling undo and redo; special-purpose action objects, defined by the modules that own each kind of change, know how to reverse it; and the UI decides how actions are grouped into one user-level undo by placing markers in the list.",
+      "explanation": "The key move was separating the general mechanism from the special-purpose parts. Once that was done, the history class became reusable and new undoable things needed no changes to it."
+    },
+    {
+      "id": "aposd-2e.06.q6",
+      "type": "short",
+      "question": "A function checks `if list is empty` before every operation on a queue it manages. How would this chapter suggest simplifying it?",
+      "answer": "Redesign the representation or algorithm so the normal operations already behave correctly on an empty queue (for example, a loop that simply does nothing, or an empty range), and remove the checks.",
+      "explanation": "Special cases add branches that are hard to read and easy to get wrong. Designing the common path to cover the edge condition removes them without losing correctness, like representing no selection as an empty selection."
+    }
+  ],
+  "applyPrompts": [
+    "Find a class in your codebase whose method names mirror specific UI actions or product features. What would a smaller, general-purpose interface for it look like, and what would move into the callers?",
+    "Pick a module that has been edited for nearly every new feature. Is feature-specific code leaking into it that could be pushed up into callers or down behind a general interface?",
+    "Look for a boolean like hasX or isEmpty that is checked in many places. Could the empty or missing case be represented so the normal code handles it?"
+  ]
+}

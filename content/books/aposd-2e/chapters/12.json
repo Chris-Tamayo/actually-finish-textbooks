@@ -1,0 +1,244 @@
+{
+  "chapterId": "12",
+  "weight": "supporting",
+  "preview": "Plenty of working code has no comments at all, and developers have well-worn reasons for leaving them out. This chapter takes those reasons one at a time and argues that documentation isn't an optional extra but part of the design itself. It explains what comments capture that code cannot, why abstraction depends on them, and why treating comments as a sign of failure gets things backwards.",
+  "summary": "Comments help developers understand a system and work faster, but they matter more than that: an abstraction can't hide complexity without them, and writing them well improves the design. Yet much code has none, and what exists is often mediocre. Four excuses get used to justify this.\n\n\"Good code is self-documenting.\" Good names help, but code can only express the formal part of an interface, such as signatures. What a method does, what its result means, when to call it and why a design was chosen live only in comments. Making callers read implementations defeats abstraction: a declaration alone can't say whether a substring's end index is inclusive. It also pushes you towards many tiny, shallow methods that still have to be read together.\n\n\"No time.\" Something always seems more urgent, so documentation that can be deprioritized never gets written. Good comments pay back quickly, typing them adds only a little to development time, and the most important ones, for classes and methods, improve the design when written during it.\n\n\"They go stale.\" Keeping them current is proportional to code changes, easier when they avoid duplication and sit near the code, and code review catches drift. \"Most comments are worthless.\" True, but good commenting can be learned.\n\nComments record what was in the designer's head but couldn't go in the code, from hardware quirks to a class's rationale, so later developers, including you, needn't guess. They reduce cognitive load and unknown unknowns, and counter dependencies and obscurity. The view that comments are failures to express yourself in code is wrong: code and comments carry different information, and replacing comments with long method names gives less information and makes every caller retype it.",
+  "preReadingQuestions": [
+    "If a method has a perfect name and clean code, what can a caller still not know without a comment?",
+    "Why might a rule that users should read the code instead of the docs lead to worse code structure?",
+    "Is \"comments get out of date\" a reason to write fewer of them?",
+    "Is needing a comment a sign that your code has failed to express itself?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.12.k1",
+      "text": "Comments are essential to abstraction: without them a method's only abstraction is its declaration, which leaves out information callers need, so they must read the implementation."
+    },
+    {
+      "id": "aposd-2e.12.k2",
+      "text": "Code isn't self-documenting, because much design information, such as what a method means, why it was designed that way and when to call it, can't be expressed in code."
+    },
+    {
+      "id": "aposd-2e.12.k3",
+      "text": "Expecting users to read implementations pushes developers to break methods into many shallow pieces, which doesn't make behaviour easier to understand."
+    },
+    {
+      "id": "aposd-2e.12.k4",
+      "text": "There will always be something that seems more urgent than comments, so documentation that is allowed to be deprioritized never gets written, even though it costs little and pays back quickly."
+    },
+    {
+      "id": "aposd-2e.12.k5",
+      "text": "The most important comments, those describing classes and methods, are best written during design, where they improve the design and pay for themselves immediately."
+    },
+    {
+      "id": "aposd-2e.12.k6",
+      "text": "Stale comments are a manageable problem: updates scale with the code change, avoiding duplication and keeping docs near the code makes them easy, and code review catches drift."
+    },
+    {
+      "id": "aposd-2e.12.k7",
+      "text": "Most existing comments are poor, but that is a solvable skill problem rather than a reason to stop writing them."
+    },
+    {
+      "id": "aposd-2e.12.k8",
+      "text": "Comments capture knowledge from the designer's mind that the code can't represent, so later developers, including the original author, don't have to rederive or guess it."
+    },
+    {
+      "id": "aposd-2e.12.k9",
+      "text": "Good documentation reduces cognitive load and unknown unknowns, and fights complexity's causes by clarifying dependencies and removing obscurity."
+    },
+    {
+      "id": "aposd-2e.12.k10",
+      "text": "Comments are not failures of expression: they carry different information from code, and replacing them with extracted methods and long names conveys less and makes every caller restate it."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Self-documenting code",
+      "definition": "The claim that well-written code is clear enough to need no comments; useful as a goal for names and structure, but false as a reason to skip documentation."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.12.c1",
+      "type": "code",
+      "front": "This declaration is all a caller can see. What can't they tell from it, and what does that say about abstractions without comments?\n```java\nString substring(String s, int start, int end);\n```",
+      "back": "Whether the character at `end` is included, and what happens if start > end, among other things. Without a comment the declaration is the whole abstraction, and it lacks essential information, so callers must read the code and all of its complexity is exposed.",
+      "keyIdeaId": "aposd-2e.12.k1",
+      "tags": ["comments", "abstraction", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.12.c2",
+      "type": "basic",
+      "front": "Comments are written in plain human language, which is less precise than code. Why is that an advantage for describing abstractions?",
+      "back": "Natural language is more expressive, so it can give a simple, intuitive description of what something does while leaving out implementation detail. That's exactly what an abstraction needs.",
+      "keyIdeaId": "aposd-2e.12.k1",
+      "tags": ["comments", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.12.c3",
+      "type": "cloze",
+      "front": "If users must read a method's code to use it, there is no {{c1::abstraction}}: all of the method's complexity is exposed to them.",
+      "back": "Comments complete the simplified view of a method by supplying what the declaration can't, while still hiding the implementation.",
+      "keyIdeaId": "aposd-2e.12.k1",
+      "tags": ["comments", "abstraction"]
+    },
+    {
+      "id": "aposd-2e.12.c4",
+      "type": "basic",
+      "front": "What is the \"self-documenting code\" argument, and why doesn't it hold?",
+      "back": "The claim that well-written code needs no comments. Good names do reduce the need, but code can only express the formal parts of a design, like signatures; meaning, rationale and when to use something can only go in comments.",
+      "keyIdeaId": "aposd-2e.12.k2",
+      "tags": ["comments", "term"]
+    },
+    {
+      "id": "aposd-2e.12.c5",
+      "type": "basic",
+      "front": "What kinds of design information can code alone never express?",
+      "back": "A high-level description of what a method does, what its result means, the reasoning behind a design decision, and when calling a method is appropriate.",
+      "keyIdeaId": "aposd-2e.12.k2",
+      "tags": ["comments", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.12.c6",
+      "type": "basic",
+      "front": "A team's policy is \"don't document methods; if you want to know what it does, read it.\" What happens to their code structure?",
+      "back": "To keep methods readable, people make them as short as possible and split anything nontrivial into small pieces. The result is many shallow methods, and readers still have to understand all the nested ones to follow the top-level behaviour. In a large system reading code to learn behaviour isn't practical.",
+      "keyIdeaId": "aposd-2e.12.k3",
+      "tags": ["comments", "deep-modules"]
+    },
+    {
+      "id": "aposd-2e.12.c7",
+      "type": "basic",
+      "front": "\"We'll add the comments once the features are in.\" Why does this usually mean the comments never get written?",
+      "back": "Every project feels rushed, and something will always seem more pressing than documentation. If it's allowed to slip, it slips forever.",
+      "keyIdeaId": "aposd-2e.12.k4",
+      "tags": ["comments", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.12.c8",
+      "type": "basic",
+      "front": "How can you argue that writing good comments adds only a small amount to development time?",
+      "back": "Typing code is a small share of development time compared with designing, testing and debugging. Even if typing comments took as long as typing code, the total grows only slightly (the book estimates around 10%), and good docs repay that quickly.",
+      "keyIdeaId": "aposd-2e.12.k4",
+      "tags": ["comments", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.12.c9",
+      "type": "cloze",
+      "front": "Top-level comments for classes and methods should be written as part of the {{c1::design process}}, where writing them improves the design and pays off at once.",
+      "back": "Writing the abstraction down forces you to think about it; a later chapter develops this into writing comments first.",
+      "keyIdeaId": "aposd-2e.12.k5",
+      "tags": ["comments", "design-process"]
+    },
+    {
+      "id": "aposd-2e.12.c10",
+      "type": "basic",
+      "front": "A colleague won't write comments because they \"just go stale.\" What's the reply?",
+      "back": "Big doc changes are only needed after big code changes, which take longer anyway. Avoiding duplicated documentation and keeping it next to the code it describes makes updates easy, and code review is a good place to catch stale comments.",
+      "keyIdeaId": "aposd-2e.12.k6",
+      "tags": ["comments", "code-review"]
+    },
+    {
+      "id": "aposd-2e.12.c11",
+      "type": "basic",
+      "front": "Of the four common excuses for not commenting, which has the most merit, and why is it still not a reason to stop?",
+      "back": "That most comments you've seen are worthless. It's largely true, but it reflects how comments are usually written, not what they can be; writing useful comments is a learnable skill.",
+      "keyIdeaId": "aposd-2e.12.k7",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.12.c12",
+      "type": "code",
+      "front": "What information is missing here that only the original author has?\n```c\nvoid send_frame(Dev *d, Frame *f) {\n    write_reg(d, CTRL, 0);\n    write_reg(d, CTRL, 0);\n    write_reg(d, DATA, f->addr);\n    write_reg(d, CTRL, START);\n}\n```",
+      "back": "Why the control register is cleared twice: perhaps a hardware quirk. A future developer can't tell from the code, and might \"fix\" the duplicate and introduce a bug. Comments exist to capture exactly this kind of knowledge from the designer's head.",
+      "keyIdeaId": "aposd-2e.12.k8",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.12.c13",
+      "type": "basic",
+      "front": "You wrote a module two months ago and have to change it now. Why would comments help even though you're the author?",
+      "back": "After a few weeks away you forget much of the design's detail. Without comments you have to rederive what you once knew, which takes time and risks bugs if you get it wrong.",
+      "keyIdeaId": "aposd-2e.12.k8",
+      "tags": ["comments"]
+    },
+    {
+      "id": "aposd-2e.12.c14",
+      "type": "basic",
+      "front": "Which symptoms of complexity does good documentation help with, and how?",
+      "back": "Cognitive load, by giving developers the information they need and making it easy to ignore what's irrelevant; and unknown unknowns, by clarifying the system's structure so it's clear which code matters for a change.",
+      "keyIdeaId": "aposd-2e.12.k9",
+      "tags": ["comments", "complexity"]
+    },
+    {
+      "id": "aposd-2e.12.c15",
+      "type": "cloze",
+      "front": "Good documentation attacks both causes of complexity: it clarifies {{c1::dependencies}} and it fills in gaps to remove obscurity.",
+      "back": "Dependencies and obscurity are the two root causes of complexity from Chapter 2.",
+      "keyIdeaId": "aposd-2e.12.k9",
+      "tags": ["comments", "complexity"]
+    },
+    {
+      "id": "aposd-2e.12.c16",
+      "type": "compare",
+      "front": "Explaining a block inside a method: write a comment, or extract it into an uncommented method whose long name serves as the comment?",
+      "back": "Usually a comment. Long descriptive names still tend to be cryptic and say less than a good comment, and every caller effectively retypes that documentation each time they call it. (This is the approach Robert Martin's Clean Code recommends.)",
+      "keyIdeaId": "aposd-2e.12.k10",
+      "tags": ["comments", "naming"]
+    },
+    {
+      "id": "aposd-2e.12.c17",
+      "type": "basic",
+      "front": "A reviewer asks, \"What's wrong with your code that it needs comments?\" Why is this the wrong question?",
+      "back": "It treats comments as failures to express intent in code. Comments carry different information from code (abstractions, rationale) that code can't capture, and they make it unnecessary to read the code. Good design reduces comments inside methods but doesn't remove the need for them.",
+      "keyIdeaId": "aposd-2e.12.k10",
+      "tags": ["comments", "code-review"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.12.q1",
+      "type": "mcq",
+      "question": "Which statement best explains why comments are essential to abstraction?",
+      "options": [
+        "They make code shorter",
+        "They let callers use a method without reading its implementation, supplying what the declaration can't",
+        "They are checked by the compiler",
+        "They replace the need for good names"
+      ],
+      "answer": "They let callers use a method without reading its implementation, supplying what the declaration can't",
+      "explanation": "An abstraction is a simplified view that hides detail. A declaration alone omits essential information, so without comments callers have to read the code, and nothing is hidden."
+    },
+    {
+      "id": "aposd-2e.12.q2",
+      "type": "short",
+      "question": "Why does \"read the code instead\" tend to produce shallow methods?",
+      "answer": "If people are expected to read implementations, you keep each method tiny so it's easy to read and split anything nontrivial apart. That gives many small methods with little functionality each, and understanding the top one still means reading all the others.",
+      "explanation": "Chapter 4's deep-module argument applies: the reading burden moves around rather than shrinking."
+    },
+    {
+      "id": "aposd-2e.12.q3",
+      "type": "mcq",
+      "question": "Which practice most directly reduces the risk of comments going stale?",
+      "options": [
+        "Writing fewer comments",
+        "Keeping documentation next to the code it describes and avoiding duplicating it",
+        "Writing all documentation in a separate wiki",
+        "Updating comments only at release time"
+      ],
+      "answer": "Keeping documentation next to the code it describes and avoiding duplicating it",
+      "explanation": "Docs near the code get seen and updated during the change, and no duplication means one place to fix. A separate wiki is the opposite."
+    },
+    {
+      "id": "aposd-2e.12.q4",
+      "type": "short",
+      "question": "Make the case that comments are not failures to express yourself in code.",
+      "answer": "Comments carry information code can't: what an interface means, why decisions were made, when to use something. They let readers skip the implementation. Replacing them with extracted methods and long names gives less information and makes every caller restate it.",
+      "explanation": "Code and comments are each suited to different information. Good design can reduce comments inside method bodies, but abstractions still need them."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a module you didn't write and try to use one of its methods from the declaration alone. What did you have to read the implementation to find out?",
+    "Which of the four excuses do you hear most on your team? What would change if documentation were a required part of a code change rather than a follow-up?"
+  ]
+}

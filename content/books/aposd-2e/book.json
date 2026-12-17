@@ -1,0 +1,358 @@
+{
+  "id": "aposd-2e",
+  "title": "A Philosophy of Software Design",
+  "authors": [
+    "John Ousterhout"
+  ],
+  "edition": "2nd edition",
+  "year": 2021,
+  "publisher": "Yaknyam Press",
+  "isbn": "9781732102217",
+  "tags": ["software-design", "code-quality", "complexity"],
+  "chapters": [
+    {
+      "id": "01",
+      "number": 1,
+      "title": "Introduction",
+      "relativeLength": 0.6,
+      "words": 1619,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "1", "words": 1113 },
+        { "title": "How to use this book", "level": 1, "page": "3", "words": 506 }
+      ]
+    },
+    {
+      "id": "02",
+      "number": 2,
+      "title": "The Nature of Complexity",
+      "relativeLength": 1,
+      "words": 2678,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "5", "words": 235 },
+        { "title": "Complexity defined", "level": 1, "page": "5", "words": 475 },
+        { "title": "Symptoms of complexity", "level": 1, "page": "7", "words": 956 },
+        { "title": "Causes of complexity", "level": 1, "page": "9", "words": 766 },
+        { "title": "Complexity is incremental", "level": 1, "page": "11", "words": 162 },
+        { "title": "Conclusion", "level": 1, "page": "11", "words": 84 }
+      ]
+    },
+    {
+      "id": "03",
+      "number": 3,
+      "title": "Working Code Isn't Enough",
+      "relativeLength": 0.9,
+      "words": 2323,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "13", "words": 93 },
+        { "title": "Tactical programming", "level": 1, "page": "13", "words": 542 },
+        { "title": "Strategic programming", "level": 1, "page": "14", "words": 339 },
+        { "title": "How much to invest?", "level": 1, "page": "15", "words": 587 },
+        { "title": "Startups and investment", "level": 1, "page": "17", "words": 593 },
+        { "title": "Conclusion", "level": 1, "page": "18", "words": 169 }
+      ]
+    },
+    {
+      "id": "04",
+      "number": 4,
+      "title": "Modules Should Be Deep",
+      "relativeLength": 1.2,
+      "words": 3266,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "19", "words": 51 },
+        { "title": "Modular design", "level": 1, "page": "20", "words": 606 },
+        { "title": "What's in an interface?", "level": 1, "page": "20", "words": 305 },
+        { "title": "Abstractions", "level": 1, "page": "21", "words": 514 },
+        { "title": "Deep modules", "level": 1, "page": "23", "words": 683 },
+        { "title": "Shallow modules", "level": 1, "page": "25", "words": 306 },
+        { "title": "Classitis", "level": 1, "page": "26", "words": 213 },
+        { "title": "Examples: Java and Unix I/O", "level": 1, "page": "26", "words": 426 },
+        { "title": "Conclusion", "level": 1, "page": "27", "words": 162 }
+      ]
+    },
+    {
+      "id": "05",
+      "number": 5,
+      "title": "Information Hiding (and Leakage)",
+      "relativeLength": 1.2,
+      "words": 3254,
+      "sections": [
+        { "title": "Information hiding", "level": 1, "page": "29", "words": 561 },
+        { "title": "Information leakage", "level": 1, "page": "30", "words": 317 },
+        { "title": "Temporal decomposition", "level": 1, "page": "31", "words": 282 },
+        { "title": "Example: HTTP server", "level": 1, "page": "32", "words": 314 },
+        { "title": "Example: too many classes", "level": 1, "page": "33", "words": 415 },
+        { "title": "Example: HTTP parameter handling", "level": 1, "page": "34", "words": 588 },
+        { "title": "Example: defaults in HTTP responses", "level": 1, "page": "36", "words": 351 },
+        { "title": "Information hiding within a class", "level": 1, "page": "37", "words": 130 },
+        { "title": "Taking it too far", "level": 1, "page": "37", "words": 139 },
+        { "title": "Conclusion", "level": 1, "page": "37", "words": 157 }
+      ]
+    },
+    {
+      "id": "06",
+      "number": 6,
+      "title": "General-Purpose Modules are Deeper",
+      "relativeLength": 1.5,
+      "words": 4088,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "39", "words": 208 },
+        { "title": "Make classes somewhat general-purpose", "level": 1, "page": "40", "words": 444 },
+        { "title": "Example: storing text for an editor", "level": 1, "page": "41", "words": 526 },
+        { "title": "A more general-purpose API", "level": 1, "page": "42", "words": 486 },
+        { "title": "Generality leads to better information hiding", "level": 1, "page": "43", "words": 234 },
+        { "title": "Questions to ask yourself", "level": 1, "page": "44", "words": 351 },
+        { "title": "Push specialization upwards (and downwards!)", "level": 1, "page": "45", "words": 344 },
+        { "title": "Example: editor undo mechanism", "level": 1, "page": "45", "words": 1055 },
+        { "title": "Eliminate special cases in code", "level": 1, "page": "48", "words": 376 },
+        { "title": "Conclusion", "level": 1, "page": "49", "words": 64 }
+      ]
+    },
+    {
+      "id": "07",
+      "number": 7,
+      "title": "Different Layer, Different Abstraction",
+      "relativeLength": 1.1,
+      "words": 2936,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "51", "words": 251 },
+        { "title": "Pass-through methods", "level": 1, "page": "52", "words": 480 },
+        { "title": "When is interface duplication OK?", "level": 1, "page": "53", "words": 402 },
+        { "title": "Decorators", "level": 1, "page": "55", "words": 492 },
+        { "title": "Interface versus implementation", "level": 1, "page": "56", "words": 303 },
+        { "title": "Pass-through variables", "level": 1, "page": "57", "words": 851 },
+        { "title": "Conclusion", "level": 1, "page": "59", "words": 157 }
+      ]
+    },
+    {
+      "id": "08",
+      "number": 8,
+      "title": "Pull Complexity Downwards",
+      "relativeLength": 0.5,
+      "words": 1198,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "61", "words": 304 },
+        { "title": "Example: editor text class", "level": 1, "page": "62", "words": 251 },
+        { "title": "Example: configuration parameters", "level": 1, "page": "62", "words": 432 },
+        { "title": "Taking it too far", "level": 1, "page": "63", "words": 183 },
+        { "title": "Conclusion", "level": 1, "page": "64", "words": 28 }
+      ]
+    },
+    {
+      "id": "09",
+      "number": 9,
+      "title": "Better Together Or Better Apart?",
+      "relativeLength": 1.5,
+      "words": 3797,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "65", "words": 656 },
+        { "title": "Bring together if information is shared", "level": 1, "page": "66", "words": 178 },
+        { "title": "Bring together if it will simplify the interface", "level": 1, "page": "67", "words": 193 },
+        { "title": "Bring together to eliminate duplication", "level": 1, "page": "67", "words": 267 },
+        { "title": "Separate general-purpose and special-purpose code", "level": 1, "page": "68", "words": 235 },
+        { "title": "Example: insertion cursor and selection", "level": 1, "page": "70", "words": 586 },
+        { "title": "Example: separate class for logging", "level": 1, "page": "72", "words": 296 },
+        { "title": "Splitting and joining methods", "level": 1, "page": "73", "words": 1062 },
+        { "title": "A different opinion: Clean Code", "level": 1, "page": "76", "words": 282 },
+        { "title": "Conclusion", "level": 1, "page": "76", "words": 42 }
+      ]
+    },
+    {
+      "id": "10",
+      "number": 10,
+      "title": "Define Errors Out Of Existence",
+      "relativeLength": 1.9,
+      "words": 5010,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "77", "words": 118 },
+        { "title": "Why exceptions add complexity", "level": 1, "page": "77", "words": 837 },
+        { "title": "Too many exceptions", "level": 1, "page": "81", "words": 467 },
+        { "title": "Define errors out of existence", "level": 1, "page": "81", "words": 159 },
+        { "title": "Example: file deletion in Windows", "level": 1, "page": "81", "words": 376 },
+        { "title": "Example: Java substring method", "level": 1, "page": "82", "words": 399 },
+        { "title": "Mask exceptions", "level": 1, "page": "83", "words": 504 },
+        { "title": "Exception aggregation", "level": 1, "page": "84", "words": 1226 },
+        { "title": "Just crash?", "level": 1, "page": "88", "words": 565 },
+        { "title": "Taking it too far", "level": 1, "page": "89", "words": 221 },
+        { "title": "Conclusion", "level": 1, "page": "90", "words": 138 }
+      ]
+    },
+    {
+      "id": "11",
+      "number": 11,
+      "title": "Design it Twice",
+      "relativeLength": 0.4,
+      "words": 1153,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "91", "words": 1153 }
+      ]
+    },
+    {
+      "id": "12",
+      "number": 12,
+      "title": "Why Write Comments? The Four Excuses",
+      "relativeLength": 0.8,
+      "words": 2188,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "95", "words": 345 },
+        { "title": "Good code is self-documenting", "level": 1, "page": "96", "words": 562 },
+        { "title": "I don't have time to write comments", "level": 1, "page": "97", "words": 295 },
+        { "title": "Comments get out of date and become misleading", "level": 1, "page": "98", "words": 115 },
+        { "title": "All the comments I have seen are worthless", "level": 1, "page": "98", "words": 75 },
+        { "title": "Benefits of well-written comments", "level": 1, "page": "98", "words": 396 },
+        { "title": "A different opinion: comments are failures", "level": 1, "page": "99", "words": 400 }
+      ]
+    },
+    {
+      "id": "13",
+      "number": 13,
+      "title": "Comments Should Describe Things that Aren't Obvious from the Code",
+      "relativeLength": 2.6,
+      "words": 6869,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "101", "words": 389 },
+        { "title": "Pick conventions", "level": 1, "page": "102", "words": 440 },
+        { "title": "Don't repeat the code", "level": 1, "page": "104", "words": 682 },
+        { "title": "Lower-level comments add precision", "level": 1, "page": "105", "words": 707 },
+        { "title": "Higher-level comments enhance intuition", "level": 1, "page": "107", "words": 746 },
+        { "title": "Interface documentation", "level": 1, "page": "109", "words": 2132 },
+        { "title": "Implementation comments: what and why, not how", "level": 1, "page": "116", "words": 549 },
+        { "title": "Cross-module design decisions", "level": 1, "page": "117", "words": 809 },
+        { "title": "Conclusion", "level": 1, "page": "119", "words": 197 },
+        { "title": "Answers to questions from Section 13.5", "level": 1, "page": "120", "words": 218 }
+      ]
+    },
+    {
+      "id": "14",
+      "number": 14,
+      "title": "Choosing Names",
+      "relativeLength": 1.1,
+      "words": 3028,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "121", "words": 130 },
+        { "title": "Example: bad names cause bugs", "level": 1, "page": "121", "words": 516 },
+        { "title": "Create an image", "level": 1, "page": "123", "words": 198 },
+        { "title": "Names should be precise", "level": 1, "page": "123", "words": 1038 },
+        { "title": "Use names consistently", "level": 1, "page": "126", "words": 324 },
+        { "title": "Avoid extra words", "level": 1, "page": "127", "words": 277 },
+        { "title": "A different opinion: Go style guide", "level": 1, "page": "127", "words": 390 },
+        { "title": "Conclusion", "level": 1, "page": "129", "words": 155 }
+      ]
+    },
+    {
+      "id": "15",
+      "number": 15,
+      "title": "Write The Comments First",
+      "relativeLength": 0.6,
+      "words": 1565,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "131", "words": 98 },
+        { "title": "Delayed comments are bad comments", "level": 1, "page": "131", "words": 379 },
+        { "title": "Write the comments first", "level": 1, "page": "132", "words": 259 },
+        { "title": "Comments are a design tool", "level": 1, "page": "133", "words": 424 },
+        { "title": "Early comments are fun comments", "level": 1, "page": "134", "words": 146 },
+        { "title": "Are early comments expensive?", "level": 1, "page": "134", "words": 190 },
+        { "title": "Conclusion", "level": 1, "page": "135", "words": 69 }
+      ]
+    },
+    {
+      "id": "16",
+      "number": 16,
+      "title": "Modifying Existing Code",
+      "relativeLength": 0.8,
+      "words": 2211,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "137", "words": 108 },
+        { "title": "Stay strategic", "level": 1, "page": "137", "words": 623 },
+        { "title": "Maintaining comments: keep the comments near the code", "level": 1, "page": "139", "words": 552 },
+        { "title": "Comments belong in the code, not the commit log", "level": 1, "page": "140", "words": 211 },
+        { "title": "Maintaining comments: avoid duplication", "level": 1, "page": "140", "words": 548 },
+        { "title": "Maintaining comments: check the diffs", "level": 1, "page": "142", "words": 76 },
+        { "title": "Higher-level comments are easier to maintain", "level": 1, "page": "142", "words": 93 }
+      ]
+    },
+    {
+      "id": "17",
+      "number": 17,
+      "title": "Consistency",
+      "relativeLength": 0.5,
+      "words": 1387,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "143", "words": 165 },
+        { "title": "Examples of consistency", "level": 1, "page": "143", "words": 256 },
+        { "title": "Ensuring consistency", "level": 1, "page": "144", "words": 781 },
+        { "title": "Taking it too far", "level": 1, "page": "146", "words": 97 },
+        { "title": "Conclusion", "level": 1, "page": "146", "words": 88 }
+      ]
+    },
+    {
+      "id": "18",
+      "number": 18,
+      "title": "Code Should be Obvious",
+      "relativeLength": 0.7,
+      "words": 1824,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "147", "words": 248 },
+        { "title": "Things that make code more obvious", "level": 1, "page": "147", "words": 658 },
+        { "title": "Things that make code less obvious", "level": 1, "page": "150", "words": 747 },
+        { "title": "Conclusion", "level": 1, "page": "152", "words": 171 }
+      ]
+    },
+    {
+      "id": "19",
+      "number": 19,
+      "title": "Software Trends",
+      "relativeLength": 0.9,
+      "words": 2493,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "153", "words": 64 },
+        { "title": "Object-oriented programming and inheritance", "level": 1, "page": "153", "words": 739 },
+        { "title": "Agile development", "level": 1, "page": "155", "words": 378 },
+        { "title": "Unit tests", "level": 1, "page": "156", "words": 459 },
+        { "title": "Test-driven development", "level": 1, "page": "157", "words": 324 },
+        { "title": "Design patterns", "level": 1, "page": "158", "words": 210 },
+        { "title": "Getters and setters", "level": 1, "page": "158", "words": 262 },
+        { "title": "Conclusion", "level": 1, "page": "159", "words": 57 }
+      ]
+    },
+    {
+      "id": "20",
+      "number": 20,
+      "title": "Designing for Performance",
+      "relativeLength": 1.3,
+      "words": 3386,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "161", "words": 86 },
+        { "title": "How to think about performance", "level": 1, "page": "162", "words": 878 },
+        { "title": "Measure before (and after) modifying", "level": 1, "page": "163", "words": 245 },
+        { "title": "Design around the critical path", "level": 1, "page": "164", "words": 690 },
+        { "title": "An example: RAMCloud Buffers", "level": 1, "page": "165", "words": 1370 },
+        { "title": "Conclusion", "level": 1, "page": "170", "words": 117 }
+      ]
+    },
+    {
+      "id": "21",
+      "number": 21,
+      "title": "Decide What Matters",
+      "relativeLength": 0.5,
+      "words": 1257,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "171", "words": 225 },
+        { "title": "How to decide what matters?", "level": 1, "page": "171", "words": 399 },
+        { "title": "Minimize what matters", "level": 1, "page": "172", "words": 126 },
+        { "title": "How to emphasize things that matter", "level": 1, "page": "173", "words": 195 },
+        { "title": "Mistakes", "level": 1, "page": "173", "words": 162 },
+        { "title": "Thinking more broadly", "level": 1, "page": "174", "words": 150 }
+      ]
+    },
+    {
+      "id": "22",
+      "number": 22,
+      "title": "Conclusion",
+      "relativeLength": 0.2,
+      "words": 457,
+      "sections": [
+        { "title": "Introduction", "level": 1, "page": "175", "words": 457 }
+      ]
+    }
+  ]
+}

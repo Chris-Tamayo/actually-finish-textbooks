@@ -1,0 +1,473 @@
+{
+  "chapterId": "09",
+  "weight": "core",
+  "preview": "Given two pieces of functionality, should they live together or apart? The question comes up at every scale, from statements in a method to whole services, and the popular instinct is to split whenever in doubt. This chapter questions that instinct: dividing things has costs of its own, and the right answer depends on how closely the pieces are related. It offers ways to judge relatedness, works through examples that go each way, and applies the same reasoning to the familiar debate over method length.",
+  "summary": "Splitting a system into smaller pieces makes each piece simpler, but subdivision adds complexity of its own: more components and interfaces to track, code to manage the pieces, duplication, and separation. Separation helps when pieces are independent and hurts when they depend on each other, because readers flip between them or miss the dependency. So combine pieces that are closely related: they share information, are always used together (in both directions), fall under one simple concept, or can't be understood apart.\n\nBring code together when it shares knowledge, as with reading and parsing an HTTP request, which both need the format, or when combining yields a simpler interface, such as buffering built into file input by default. Remove repeated code by factoring it into a method (worth it if the snippet is long and the signature stays simple) or by restructuring so it runs in one place, such as a single cleanup block at the end of a function. Keep a general-purpose mechanism free of code specialized for one of its uses.\n\nTwo examples go opposite ways. An editor's cursor and selection seem related, but a combined object made both the callers and the implementation harder; separate positions were simpler. A set of one-line, single-use error-logging methods added interfaces and documentation for nothing and belonged inline.\n\nFor methods, length alone is rarely a reason to split. A long method with a simple signature that reads well is deep. Split by extracting a subtask that each side can understand without the other, or occasionally by dividing a method that does unrelated things into separate public methods, each simpler and mostly called alone. Joining can also simplify. If two methods only make sense read together, they're conjoined. Contrary to Clean Code's advice, depth matters more than length.",
+  "preReadingQuestions": [
+    "If smaller components are each simpler, why doesn't splitting everything make the whole system simpler?",
+    "Two modules are always used together. Is that enough reason to merge them?",
+    "When does extracting repeated code into a helper make things worse?",
+    "Is a 200-line method necessarily a problem?",
+    "How can you tell, after splitting a method, that the split was a mistake?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.09.k1",
+      "text": "Subdividing a system adds complexity of its own: more components and interfaces, code to manage the pieces, separation between related code, and duplication."
+    },
+    {
+      "id": "aposd-2e.09.k2",
+      "text": "Separation helps when components are truly independent but hurts when they depend on each other, because developers must flip between them or may miss the dependency."
+    },
+    {
+      "id": "aposd-2e.09.k3",
+      "text": "Code is closely related, and worth bringing together, if it shares information, is used together in both directions, overlaps under a simple concept, or can't be understood without the other piece."
+    },
+    {
+      "id": "aposd-2e.09.k4",
+      "text": "Combine modules when they share knowledge or when combining produces a simpler interface, such as removing an intermediate hand-off or making a feature automatic."
+    },
+    {
+      "id": "aposd-2e.09.k5",
+      "text": "Repeated code is a red flag; remove it by factoring out a method when the snippet is long and the signature simple, or by restructuring so the code runs in only one place."
+    },
+    {
+      "id": "aposd-2e.09.k6",
+      "text": "A general-purpose mechanism should contain only that mechanism; code specializing it for one use belongs elsewhere, and mixing them is the special-general mixture red flag."
+    },
+    {
+      "id": "aposd-2e.09.k7",
+      "text": "Pieces that seem related but are manipulated separately, like an editor's cursor and selection, are simpler kept apart; combining them complicates both the callers and the implementation."
+    },
+    {
+      "id": "aposd-2e.09.k8",
+      "text": "Splitting out shallow, single-use methods that are tightly tied to their call sites, like one-line logging helpers, adds interfaces without benefit."
+    },
+    {
+      "id": "aposd-2e.09.k9",
+      "text": "Length alone is rarely a good reason to split a method; a long method with a simple signature that reads easily is deep, and blocks with complex interactions are clearer kept together."
+    },
+    {
+      "id": "aposd-2e.09.k10",
+      "text": "The best way to split a method is to extract a cleanly separable subtask, where neither the parent nor the child needs to understand the other's implementation."
+    },
+    {
+      "id": "aposd-2e.09.k11",
+      "text": "Splitting a method into separate caller-visible methods only makes sense if the original did unrelated things, each new interface is simpler, and most callers need just one of them."
+    },
+    {
+      "id": "aposd-2e.09.k12",
+      "text": "If two pieces of code can only be understood by reading both, they are conjoined, a red flag that they were split wrongly or should be joined."
+    },
+    {
+      "id": "aposd-2e.09.k13",
+      "text": "Depth matters more than length: make methods deep first, then short enough to read, rather than shrinking them until they lose their independence."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Repetition (red flag)",
+      "definition": "A red flag where the same or nearly the same code shows up in many places, suggesting a missing abstraction."
+    },
+    {
+      "term": "Special-general mixture",
+      "definition": "A red flag where general-purpose code is mixed with code for one particular use of it."
+    },
+    {
+      "term": "Conjoined methods",
+      "definition": "A red flag where two methods, or other pieces of code kept apart, only make sense when read together."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.09.c1",
+      "type": "basic",
+      "front": "Smaller components are individually simpler. Why doesn't splitting a system into more of them automatically reduce its complexity?",
+      "back": "Subdivision has its own costs: more components and interfaces to track, extra code to manage the pieces, related code ending up far apart, and sometimes duplicated code in each piece.",
+      "keyIdeaId": "aposd-2e.09.k1",
+      "tags": [
+        "modular-design",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c2",
+      "type": "cloze",
+      "front": "Separating code into different classes or files is good when the pieces are {{c1::truly independent}}, and bad when they depend on each other.",
+      "back": "Independent pieces let you focus on one at a time. Dependent pieces make readers flip back and forth, or miss the dependency entirely and introduce bugs.",
+      "keyIdeaId": "aposd-2e.09.k2",
+      "tags": [
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c3",
+      "type": "basic",
+      "front": "Every block cache uses a hash table. Does that mean the cache and the hash table belong in one module?",
+      "back": "No. Being used together only argues for combining if it runs both ways. Hash tables are used in plenty of places that have nothing to do with caches, so they should stay separate.",
+      "keyIdeaId": "aposd-2e.09.k3",
+      "tags": [
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c4",
+      "type": "basic",
+      "front": "Besides sharing information and being used together, what are two other signs that two pieces of code are closely related?",
+      "back": "They overlap conceptually, fitting under one simple higher-level category (substring search and case conversion are both string manipulation), or one is hard to understand without looking at the other.",
+      "keyIdeaId": "aposd-2e.09.k3",
+      "tags": [
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c5",
+      "type": "code",
+      "front": "An HTTP server splits request handling like this. Why is that a poor split?\n```python\ndef read_request(sock):\n    # must find the end of the request, so it\n    # scans headers looking for the body length\n    ...\n    return raw_text\n\ndef parse_request(raw_text):\n    # parses the same headers again\n    ...\n```",
+      "back": "Both functions need detailed knowledge of the request format; reading can't find the end without most of the parsing. Shared knowledge means they belong together, and combining them made the code shorter and simpler, with no string handed between them.",
+      "keyIdeaId": "aposd-2e.09.k4",
+      "tags": [
+        "modular-design",
+        "information-hiding"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c6",
+      "type": "basic",
+      "front": "How can merging two classes let most users ignore a feature completely?",
+      "back": "The merged class can do the feature automatically as a default. If file input and buffering were one class, most users would never need to know buffering exists; a few could disable or replace it.",
+      "keyIdeaId": "aposd-2e.09.k4",
+      "tags": [
+        "modular-design",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c7",
+      "type": "basic",
+      "front": "What is the repetition red flag, and what does it suggest?",
+      "back": "Near-identical code turning up in many places. It suggests the design is missing an abstraction that would let the code live in one spot.",
+      "keyIdeaId": "aposd-2e.09.k5",
+      "tags": [
+        "red-flags",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c8",
+      "type": "compare",
+      "front": "Repeated two-line snippet that touches six local variables: factor it into a helper method, or leave it?",
+      "back": "Probably leave it, or restructure. Extracting pays off when the snippet is long and the new method's signature is simple; a short snippet saves little, and one entangled with many locals needs an awkward signature that erodes the benefit.",
+      "keyIdeaId": "aposd-2e.09.k5",
+      "tags": [
+        "red-flags",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c9",
+      "type": "code",
+      "front": "Several error checks in this function each ran the same cleanup before returning. How has the duplication been removed, and why is that use of goto defensible?\n```c\nint load(const char *path) {\n    int rc = -1;\n    FILE *f = fopen(path, \"r\");\n    if (!f) goto out;\n    char *buf = malloc(SIZE);\n    if (!buf) goto close_file;\n    if (fread(buf, 1, SIZE, f) == 0) goto free_buf;\n    rc = parse(buf);\nfree_buf:   free(buf);\nclose_file: fclose(f);\nout:        return rc;\n}\n```",
+      "back": "The cleanup runs in one place at the end, and each error path jumps there instead of repeating it. Goto is generally discouraged, but used only to escape to shared cleanup like this it keeps the code readable.",
+      "keyIdeaId": "aposd-2e.09.k5",
+      "tags": [
+        "red-flags",
+        "c"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c10",
+      "type": "basic",
+      "front": "What is the special-general mixture red flag?",
+      "back": "A general-purpose mechanism with code for one specific use of it built in. The mechanism gets harder to understand, and the use case's details leak into it, so changing that use case tends to mean editing the mechanism.",
+      "keyIdeaId": "aposd-2e.09.k6",
+      "tags": [
+        "red-flags",
+        "general-purpose",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c11",
+      "type": "code",
+      "front": "What red flag does this show, and where should the special part go?\n```python\nclass EventBus:\n    def publish(self, topic, payload):\n        if topic == \"checkout\" and payload.total > 1000:\n            payload.flag_for_review = True\n        for sub in self.subscribers[topic]:\n            sub(payload)\n```",
+      "back": "Special-general mixture: a general mechanism has code for one specific use baked in. Move the checkout rule into the checkout module (for instance, a subscriber), so the bus stays general and checkout changes don't touch it.",
+      "keyIdeaId": "aposd-2e.09.k6",
+      "tags": [
+        "red-flags",
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c12",
+      "type": "cloze",
+      "front": "A module that provides a general-purpose mechanism should provide just that one mechanism, with code that specializes it for a particular use kept in {{c1::a separate module tied to that use}}.",
+      "back": "It also shouldn't bundle other, unrelated general-purpose mechanisms.",
+      "keyIdeaId": "aposd-2e.09.k6",
+      "tags": [
+        "general-purpose",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c13",
+      "type": "code",
+      "front": "An editor manages its cursor and selection with one object. Why might separating them be simpler?\n```java\nclass CursorSelection {\n    Pos a, b;\n    boolean cursorAtA;\n    boolean hasSelection;\n    Pos cursor() { return cursorAtA ? a : b; }\n}\n```",
+      "back": "Callers still treat cursor and selection as different things and manipulate them separately, so combining gives them nothing. The implementation is harder too: the cursor is stored indirectly via a flag. Separately, the selection is two positions and the cursor one, both simpler.",
+      "keyIdeaId": "aposd-2e.09.k7",
+      "tags": [
+        "modular-design",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c14",
+      "type": "basic",
+      "front": "In the cursor and selection redesign, what replaced the special-purpose cursor and selection classes, and why was that a win?",
+      "back": "A general Position class (a line and a character within it). The selection became two Positions and the cursor one, and Positions turned out useful elsewhere too: a lower-level but more general interface.",
+      "keyIdeaId": "aposd-2e.09.k7",
+      "tags": [
+        "general-purpose",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c15",
+      "type": "code",
+      "front": "A file has a dozen helpers like this, each called from one place. What's the problem and the fix?\n```java\n/** Logs a failure to open a connection for a request.\n *  @param req  the request that would have been sent\n *  @param dest where it was going\n *  @param e    the error that was caught */\nstatic void logOpenFailure(Request req, Addr dest, Exception e) {\n    log.warn(\"cannot send \" + req + \" to \" + dest + \": \" + e);\n}\n```",
+      "back": "Each helper is shallow (one line, lots of documentation) and so tied to its single call site that readers flip between the two to check what gets logged. Put the log statement where the error is detected and delete the helpers.",
+      "keyIdeaId": "aposd-2e.09.k8",
+      "tags": [
+        "deep-modules",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c16",
+      "type": "basic",
+      "front": "A style guide says to split any method over 20 lines. Why does the author disagree?",
+      "back": "Length alone is rarely a good reason. Splitting adds interfaces and separates related code, and developers already tend to over-split. Split only if it makes the overall system simpler.",
+      "keyIdeaId": "aposd-2e.09.k9",
+      "tags": [
+        "modular-design",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c17",
+      "type": "basic",
+      "front": "A method is five 20-line blocks run in sequence. When should you leave it as one method?",
+      "back": "If the blocks are fairly independent, it can be read one block at a time, so splitting gains little. If they interact in complex ways, keeping them together matters even more, so readers can see everything at once.",
+      "keyIdeaId": "aposd-2e.09.k9",
+      "tags": [
+        "modular-design",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c18",
+      "type": "cloze",
+      "front": "Even a very long method can be good if its {{c1::signature is simple}} and it reads easily, since that is what makes a method deep.",
+      "back": "The goals are a clean abstraction: do one thing completely, behind an interface much simpler than the implementation. Given that, length matters little.",
+      "keyIdeaId": "aposd-2e.09.k9",
+      "tags": [
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c19",
+      "type": "basic",
+      "front": "You extract part of a method into a child method. What two conditions make the subtask cleanly separable?",
+      "back": "A reader of the child method can ignore the parent, and someone reading the parent doesn't need to understand how the child works. Usually that means the child is fairly general-purpose and could serve other callers.",
+      "keyIdeaId": "aposd-2e.09.k10",
+      "tags": [
+        "modular-design",
+        "general-purpose"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c20",
+      "type": "compare",
+      "front": "Extracting a subtask vs splitting a method into two methods that callers invoke directly: which is usually better, and when is the second justified?",
+      "back": "Extracting a subtask, because the caller-facing interface stays the same. Splitting into two public methods is only justified if the original did unrelated things through an overly complex interface, each new method is simpler, and most callers need only one.",
+      "keyIdeaId": "aposd-2e.09.k11",
+      "tags": [
+        "modular-design",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c21",
+      "type": "code",
+      "front": "A method was split so callers now do this. Was the split a good idea?\n```python\nstate = importer.begin(path)\nrows = importer.read_rows(state)\nimporter.validate(state, rows)\nimporter.commit(state, rows)\n```",
+      "back": "Probably not. Every caller must call each piece in order and pass state between them, so the split produced several shallow methods and moved complexity onto callers. A good split leaves most callers needing only one method.",
+      "keyIdeaId": "aposd-2e.09.k11",
+      "tags": [
+        "modular-design",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c22",
+      "type": "basic",
+      "front": "What is the conjoined methods red flag?",
+      "back": "Two methods (or any two separated pieces of code) where neither's implementation makes sense unless you read the other as well.",
+      "keyIdeaId": "aposd-2e.09.k12",
+      "tags": [
+        "red-flags",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c23",
+      "type": "basic",
+      "front": "After extracting a helper from a long method, you find yourself jumping between the helper and its caller to follow what's happening. What does that tell you?",
+      "back": "The two are conjoined: the subtask wasn't cleanly separable, so the split was probably a mistake. Consider putting the code back together.",
+      "keyIdeaId": "aposd-2e.09.k12",
+      "tags": [
+        "red-flags",
+        "modular-design"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c24",
+      "type": "basic",
+      "front": "When can joining two methods into one make a system simpler?",
+      "back": "When it replaces two shallow methods with one deeper one, removes duplicated code, eliminates dependencies or intermediate data structures between them, gathers knowledge into one place, or gives callers a simpler interface.",
+      "keyIdeaId": "aposd-2e.09.k12",
+      "tags": [
+        "modular-design",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c25",
+      "type": "compare",
+      "front": "Very short functions (a few lines each) vs a deep function of a few dozen lines: how does the author answer the \"keep functions tiny\" school?",
+      "back": "Shorter is easier to read only up to a point; below a few dozen lines, extra cuts add little. The real test is whether splitting lowers system complexity, and tiny functions often become conjoined. Make functions deep first, then short enough to read. (The opposing view is Robert Martin's Clean Code.)",
+      "keyIdeaId": "aposd-2e.09.k13",
+      "tags": [
+        "deep-modules",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.09.c26",
+      "type": "cloze",
+      "front": "When deciding whether to split a function, {{c1::depth}} matters more than length.",
+      "back": "Don't sacrifice depth to get shorter functions. Overall, pick the structure with the best information hiding, fewest dependencies and deepest interfaces.",
+      "keyIdeaId": "aposd-2e.09.k13",
+      "tags": [
+        "deep-modules",
+        "design-principles"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.09.q1",
+      "type": "mcq",
+      "question": "Which is the strongest reason to put two pieces of code in the same module?",
+      "options": [
+        "They are each fairly short",
+        "One of them always uses the other, though the other is used widely elsewhere",
+        "Both depend on detailed knowledge of the same file format",
+        "They were written by the same team"
+      ],
+      "answer": "Both depend on detailed knowledge of the same file format",
+      "explanation": "Shared information is a strong sign of relatedness, and combining keeps that knowledge in one place. One-way usage isn't enough: the widely used piece should stay separate, like a hash table used by a cache."
+    },
+    {
+      "id": "aposd-2e.09.q2",
+      "type": "short",
+      "question": "Explain why separating two components can be good in one case and harmful in another.",
+      "answer": "If the components are independent, separation lets developers focus on one without being distracted by the other. If they depend on each other, separation forces developers to flip between them and makes it easy to miss the dependency, which leads to bugs.",
+      "explanation": "The cost of separation is distance between related code. It's only worth paying when there's little relationship to break."
+    },
+    {
+      "id": "aposd-2e.09.q3",
+      "type": "mcq",
+      "question": "A generic retry helper includes a branch that adds a special header when called from the billing service. Which red flag is this?",
+      "options": [
+        "Repetition",
+        "Conjoined methods",
+        "Special-general mixture",
+        "Pass-through method"
+      ],
+      "answer": "Special-general mixture",
+      "explanation": "A general-purpose mechanism contains code for one specific use. That billing-specific logic belongs in billing, so future billing changes don't force edits to the shared helper."
+    },
+    {
+      "id": "aposd-2e.09.q4",
+      "type": "short",
+      "question": "A reviewer asks you to break up a 120-line method because it is too long. What questions should decide whether you do?",
+      "answer": "Does it have a simple interface and do one thing completely, and does it read easily? Is there a subtask that can be understood without the parent (and vice versa)? Would splitting reduce overall complexity, or create shallow or conjoined methods that must be read together?",
+      "explanation": "Length alone is rarely a reason to split. A split must produce cleaner abstractions overall, usually by extracting a cleanly separable, fairly general subtask."
+    },
+    {
+      "id": "aposd-2e.09.q5",
+      "type": "mcq",
+      "question": "After a method is split into two public methods, which outcome most suggests the split was wrong?",
+      "options": [
+        "Each new method has a simpler signature than the original",
+        "Most callers use only one of the new methods",
+        "The new methods could be reused elsewhere",
+        "Every caller must call both, passing state from one to the other"
+      ],
+      "answer": "Every caller must call both, passing state from one to the other",
+      "explanation": "If callers always need both and must shuttle state between them, the split has made shallow methods and pushed complexity onto callers. The other three are signs of a good split."
+    },
+    {
+      "id": "aposd-2e.09.q6",
+      "type": "short",
+      "question": "An editor team merges the cursor and selection into one object because they're always manipulated together. Why might this backfire?",
+      "answer": "If callers still treat them as distinct and use them separately, the merged object offers no simpler interface; callers just extract each part. Meanwhile the implementation gets harder, for example storing which end of the selection is the cursor rather than the cursor itself.",
+      "explanation": "Apparent relatedness isn't enough; combining should simplify the interface or share real knowledge. Here separate, more general Positions were simpler for both sides."
+    }
+  ],
+  "applyPrompts": [
+    "Pick two classes or services in your system that are always changed together. Do they share knowledge that suggests they should be one module? What would the combined interface look like?",
+    "Find a method in your codebase that was split into many tiny helpers. Can you read each helper without reading its caller? If not, would joining them make the code clearer?",
+    "Look at a widely used utility or framework component. Does it contain any branches for one specific caller? Where should that code live instead?"
+  ],
+  "compareTables": [
+    {
+      "id": "aposd-2e.09.t1",
+      "title": "Ways to restructure a method",
+      "columns": [
+        "When it helps",
+        "Warning sign"
+      ],
+      "rows": [
+        {
+          "label": "Leave it long",
+          "cells": [
+            "Simple signature, reads easily, blocks interact",
+            "Hard to read despite a simple interface"
+          ]
+        },
+        {
+          "label": "Extract a subtask",
+          "cells": [
+            "Child and parent understandable alone",
+            "Flipping between parent and child"
+          ]
+        },
+        {
+          "label": "Split into public methods",
+          "cells": [
+            "Original did unrelated things",
+            "Callers must call all pieces in order"
+          ]
+        },
+        {
+          "label": "Join methods",
+          "cells": [
+            "Shallow, dependent or duplicated pieces",
+            "Joined method does unrelated things"
+          ]
+        }
+      ]
+    }
+  ]
+}

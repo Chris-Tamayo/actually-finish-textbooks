@@ -1,0 +1,510 @@
+{
+  "chapterId": "20",
+  "weight": "core",
+  "preview": "Everything so far has aimed at simplicity, which raises an obvious worry: what happens when a system must also be fast? This chapter argues the two goals usually pull in the same direction. It covers how much attention performance deserves during everyday design, how to find out what is actually slow, and what to do when one piece of code really must be redesigned for speed, illustrated with a rewrite that made a class both faster and simpler.",
+  "summary": "Optimizing every line slows development and adds complexity, often for no gain; ignoring performance entirely spreads small inefficiencies everywhere, leaving a system several times slower with no single fix. The middle path is to know which operations are fundamentally expensive (network round trips, storage I/O, dynamic allocation, cache misses), learned through micro-benchmarks, and pick naturally efficient alternatives that are just as clean, such as a hash table instead of an ordered map when ordering isn't needed. If speed costs complexity, accept it when the complexity is small and hidden behind interfaces; otherwise start simple, unless you have clear evidence performance will matter, as RAMCloud did for kernel-bypass networking. Simpler code tends to be faster anyway: fewer special cases to check and fewer shallow layers to cross.\n\nWhen a system is too slow, don't trust intuition, which is unreliable even for experts. Measure first, deeply enough to find a few specific hot spots, and keep the numbers as a baseline; if a change doesn't measurably help, back it out unless it simplified things.\n\nPrefer a fundamental fix, such as a cache or a better algorithm. When none exists, redesign around the critical path: imagine the minimum code the common case needs, ignoring existing structure, then find a clean design that stays close to that ideal. Above all, get special cases off the critical path, ideally with one test up front that sends every unusual case elsewhere.\n\nThe RAMCloud Buffer rewrite shows this: the old allocation path checked many conditions through several shallow layers with identical signatures; the new one uses one method and a single test, made possible by a new variable. It ran about twice as fast with less code. Clean design and high performance are compatible.",
+  "preReadingQuestions": [
+    "If you never think about performance while writing code, why might it be hard to fix later?",
+    "How can a design choice be both faster and no more complicated than the alternative?",
+    "Why shouldn't you trust an experienced engineer's instinct about what's slow?",
+    "When you must speed up a piece of code, what should you imagine before touching it?",
+    "Can rewriting code for speed also make it simpler?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.20.k1",
+      "text": "Optimizing everything adds complexity and wastes effort, but ignoring performance spreads small inefficiencies throughout a system until no single fix can recover the speed."
+    },
+    {
+      "id": "aposd-2e.20.k2",
+      "text": "The middle path is to know which operations are fundamentally expensive and choose naturally efficient designs that are just as clean as slower ones."
+    },
+    {
+      "id": "aposd-2e.20.k3",
+      "text": "Micro-benchmarks are the best way to learn what operations cost, and a small framework makes adding new ones cheap."
+    },
+    {
+      "id": "aposd-2e.20.k4",
+      "text": "When speed requires complexity, accept it only if the complexity is small and hidden from interfaces; otherwise start simple unless there is clear evidence that performance will matter."
+    },
+    {
+      "id": "aposd-2e.20.k5",
+      "text": "Simpler code tends to run faster: defined-away special cases need no checks, and deep classes cross fewer layers per unit of work."
+    },
+    {
+      "id": "aposd-2e.20.k6",
+      "text": "Programmers' intuitions about performance are unreliable, so measure before changing anything rather than tuning by guesswork."
+    },
+    {
+      "id": "aposd-2e.20.k7",
+      "text": "Measurements must go deep enough to find a few specific hot spots, and serve as a baseline; changes that don't measurably help should be backed out unless they simplify the code."
+    },
+    {
+      "id": "aposd-2e.20.k8",
+      "text": "The best way to speed up slow code is a fundamental fix, such as a cache, a better algorithm or bypassing a slow layer, implemented with normal good design."
+    },
+    {
+      "id": "aposd-2e.20.k9",
+      "text": "When no fundamental fix exists, design around the critical path: imagine the minimum code the common case requires, then find a clean design that comes as close to that ideal as possible."
+    },
+    {
+      "id": "aposd-2e.20.k10",
+      "text": "Removing special cases from the critical path is central to fast code: ideally a single test at the start detects every special case and sends it off the fast path."
+    },
+    {
+      "id": "aposd-2e.20.k11",
+      "text": "Shallow layers with the same signature on a hot path are both a performance problem and a design red flag."
+    },
+    {
+      "id": "aposd-2e.20.k12",
+      "text": "Choosing the right state, such as one variable that is zero in every special case, can collapse several checks into one, and a little extra work on one path can keep another common operation cheap."
+    },
+    {
+      "id": "aposd-2e.20.k13",
+      "text": "Clean design and high performance are compatible: complicated code is often slow because it does unnecessary or repeated work."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Micro-benchmark",
+      "definition": "A small program that times one operation on its own."
+    },
+    {
+      "term": "Critical path",
+      "definition": "The minimum code that must execute to carry out an operation in its most common case."
+    },
+    {
+      "term": "Fundamental fix",
+      "definition": "A performance improvement that changes the approach, such as adding a cache or switching algorithm, rather than tuning existing code."
+    },
+    {
+      "term": "Death by a thousand cuts",
+      "definition": "Poor performance caused by many small inefficiencies spread through a system, none of which is worth fixing on its own."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.20.c1",
+      "type": "basic",
+      "front": "Why is trying to make every statement as fast as possible a bad strategy?",
+      "back": "It slows development and adds a lot of complexity, and many of the supposed optimizations don't actually improve performance.",
+      "keyIdeaId": "aposd-2e.20.k1",
+      "tags": [
+        "performance",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c2",
+      "type": "basic",
+      "front": "A team never thinks about performance during design. Why is it hard for them to speed the system up later?",
+      "back": "Inefficiencies end up spread everywhere, so there's no single hot spot whose fix makes much difference. The system can easily be several times slower than necessary.",
+      "keyIdeaId": "aposd-2e.20.k1",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c3",
+      "type": "cloze",
+      "front": "Poor performance caused by many small inefficiencies spread across a system, none worth fixing alone, is called {{c1::death by a thousand cuts}}.",
+      "back": "It's the result of ignoring performance completely during development. The cure is to make naturally efficient choices from the start.",
+      "keyIdeaId": "aposd-2e.20.k1",
+      "tags": [
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c4",
+      "type": "basic",
+      "front": "What does it mean to choose a \"naturally efficient\" design?",
+      "back": "Using basic knowledge of what's expensive to pick, among equally clean and simple alternatives, the one that is faster. You get speed without paying for it in complexity.",
+      "keyIdeaId": "aposd-2e.20.k2",
+      "tags": [
+        "performance",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c5",
+      "type": "basic",
+      "front": "Why should a developer know roughly what a network round trip or a disk access costs, even when not optimizing?",
+      "back": "They are fundamentally expensive compared with ordinary instructions, so awareness lets you avoid them in a design at no extra complexity. (A datacenter round trip is tens of thousands of instruction times; a disk I/O is millions.)",
+      "keyIdeaId": "aposd-2e.20.k2",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c6",
+      "type": "basic",
+      "front": "Why can cache misses matter as much as computation for a program's speed?",
+      "back": "Fetching data from main memory into the processor cache costs hundreds of instruction times, so in many programs the memory access pattern decides performance as much as the arithmetic does.",
+      "keyIdeaId": "aposd-2e.20.k2",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c7",
+      "type": "compare",
+      "front": "Looking up a large collection of objects by key: hash table or ordered map?",
+      "back": "A hash table, unless you need the map's ordering. Both are equally simple to use, and the hash table is typically several times faster, so it costs nothing in complexity.",
+      "keyIdeaId": "aposd-2e.20.k2",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c8",
+      "type": "code",
+      "front": "This stores an array of records in C. What would be more efficient, and why is it no more complex?\n```c\nstruct rec **recs = malloc(n * sizeof(struct rec *));\nfor (int i = 0; i < n; i++)\n    recs[i] = malloc(sizeof(struct rec));\n```",
+      "back": "Store the structs directly in the array: `struct rec *recs = malloc(n * sizeof(struct rec));`. One allocation replaces n + 1, avoiding repeated dynamic allocation costs, and the code is shorter.",
+      "keyIdeaId": "aposd-2e.20.k2",
+      "tags": [
+        "performance",
+        "c"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c9",
+      "type": "basic",
+      "front": "What is a micro-benchmark, and why is it worth building a framework for them?",
+      "back": "A small program that measures one operation's cost in isolation. A framework makes each new benchmark take minutes, so you build up a collection that tells you what libraries and your own classes actually cost. (RAMCloud's framework took a few days to build.)",
+      "keyIdeaId": "aposd-2e.20.k3",
+      "tags": [
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c10",
+      "type": "basic",
+      "front": "A faster design adds a little complexity, all inside one class's implementation. Is it worth it?",
+      "back": "Possibly, because the complexity is small and hidden, so no interface gets worse. Stay wary, though: complexity is incremental, and many small additions add up.",
+      "keyIdeaId": "aposd-2e.20.k4",
+      "tags": [
+        "performance",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c11",
+      "type": "compare",
+      "front": "The faster design complicates an interface. Build it now, or start with the simpler design?",
+      "back": "Start simple and optimize later if performance proves to be a problem, unless you have clear evidence up front that this path is critical. Then build the fast version immediately. (RAMCloud bypassed the kernel for networking from the start because earlier measurements showed kernel networking was too slow.)",
+      "keyIdeaId": "aposd-2e.20.k4",
+      "tags": [
+        "performance",
+        "interfaces"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c12",
+      "type": "basic",
+      "front": "Why do deep classes tend to be faster than shallow ones?",
+      "back": "A deep class does more work per method call. Shallow classes mean more layer crossings, and each crossing adds overhead.",
+      "keyIdeaId": "aposd-2e.20.k5",
+      "tags": [
+        "performance",
+        "deep-modules"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c13",
+      "type": "cloze",
+      "front": "Defining away special cases and exceptions makes code faster as well as simpler, because {{c1::no code is needed to check for them}}.",
+      "back": "Simplicity and speed usually point the same way.",
+      "keyIdeaId": "aposd-2e.20.k5",
+      "tags": [
+        "performance",
+        "exceptions"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c14",
+      "type": "basic",
+      "front": "Your system is too slow, and a senior engineer is sure they know which part is responsible. What should you do before changing anything?",
+      "back": "Measure. Performance intuition is unreliable even for experienced developers, and changes based on it waste time on things that don't matter while making the system more complex.",
+      "keyIdeaId": "aposd-2e.20.k6",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c15",
+      "type": "basic",
+      "front": "Why isn't a top-level measurement, such as end-to-end request latency, enough to guide tuning?",
+      "back": "It tells you the system is slow but not why. You need to measure deeper, until you find a few hot spots that take real time and that you know how to improve.",
+      "keyIdeaId": "aposd-2e.20.k7",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c16",
+      "type": "basic",
+      "front": "You made a performance change that seemed promising, but re-measuring shows no real improvement. What now?",
+      "back": "Back it out, unless it also made the code simpler. Complexity is only worth keeping if it buys a significant speedup; that's why you take a baseline before changing anything.",
+      "keyIdeaId": "aposd-2e.20.k7",
+      "tags": [
+        "performance",
+        "complexity"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c17",
+      "type": "basic",
+      "front": "What is a fundamental fix for slow code, and why is it the first thing to look for?",
+      "back": "A change of approach, such as adding a cache, switching to a better data structure or algorithm, or bypassing a slow layer. It gives large gains and can be built with ordinary clean design, unlike rewriting code for speed.",
+      "keyIdeaId": "aposd-2e.20.k8",
+      "tags": [
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c18",
+      "type": "cloze",
+      "front": "The minimum code that must run to carry out an operation in its most common case is its {{c1::critical path}}.",
+      "back": "When no fundamental fix exists, redesigning around the critical path is the way to make existing code faster.",
+      "keyIdeaId": "aposd-2e.20.k9",
+      "tags": [
+        "performance",
+        "term"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c19",
+      "type": "basic",
+      "front": "When redesigning slow code around its critical path, what \"ideal\" should you imagine first?",
+      "back": "The smallest code that could handle the common case if you ignored the existing structure: no special cases, everything in one method, and whatever data layout suits that path best.",
+      "keyIdeaId": "aposd-2e.20.k9",
+      "tags": [
+        "performance",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c20",
+      "type": "basic",
+      "front": "The ideal critical-path code usually clashes with the existing class structure. What do you do with it?",
+      "back": "Treat it as the target for the simplest and fastest the code could be, then look for a clean design that keeps it mostly intact. Small additions for good abstraction, like a call into a general-purpose hash table, are fine.",
+      "keyIdeaId": "aposd-2e.20.k9",
+      "tags": [
+        "performance",
+        "design-process"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c21",
+      "type": "basic",
+      "front": "Why is slow code often slow even when no individual line is expensive?",
+      "back": "It's structured to handle many situations, and each special case adds a conditional or method call to the common path. Those small costs add up.",
+      "keyIdeaId": "aposd-2e.20.k10",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c22",
+      "type": "code",
+      "front": "How would you restructure this common-case path for speed?\n```c\nif (buf == NULL) return slow_alloc(len);\nif (buf->closed) return slow_alloc(len);\nif (buf->free < len) return slow_alloc(len);\nif (!buf->last_is_internal) return slow_alloc(len);\nreturn bump(buf, len);\n```",
+      "back": "Collapse the checks into one test at the start. Keep a field (say `fast_space`) that is zero whenever any special case applies, so the common path is `if (len <= b->fast_space) return bump(b, len);` and everything else goes to the slow path.",
+      "keyIdeaId": "aposd-2e.20.k10",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c23",
+      "type": "cloze",
+      "front": "Code that handles special cases can live off the critical path and be structured for {{c1::simplicity rather than speed}}.",
+      "back": "Performance matters much less in rare cases, so they don't need to be fast, just correct and clear.",
+      "keyIdeaId": "aposd-2e.20.k10",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c24",
+      "type": "code",
+      "front": "These three methods sit on a hot allocation path. What's wrong, from both a performance and a design view?\n```cpp\nvoid* Buf::alloc(size_t n)       { return reserve(n); }\nvoid* Buf::reserve(size_t n)     { ensureSpace(); return block->take(n); }\nvoid* Block::take(size_t n)      { return n <= left ? carve(n) : nullptr; }\n```",
+      "back": "They are shallow layers with essentially the same signature and abstraction, a red flag. Each call costs time and one result must be re-checked by its caller. Merging them into one method is both faster and easier to read. (RAMCloud's Buffer had this problem.)",
+      "keyIdeaId": "aposd-2e.20.k11",
+      "tags": [
+        "performance",
+        "layers",
+        "red-flags"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c25",
+      "type": "basic",
+      "front": "How can adding one carefully chosen instance variable make a hot path both faster and simpler?",
+      "back": "If the variable is zero in every special case (no space, wrong kind of chunk, nothing allocated yet), one test of it replaces several separate checks. (RAMCloud's Buffer added a count of free bytes after the last chunk for this.)",
+      "keyIdeaId": "aposd-2e.20.k12",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c26",
+      "type": "compare",
+      "front": "Keep a running total of a buffer's length on every append, or compute it from the chunks when asked?",
+      "back": "Keep the running total if reading the length is also a common operation. A little extra work on append keeps the length instantly available, while recomputing would be slow for buffers with many chunks.",
+      "keyIdeaId": "aposd-2e.20.k12",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c27",
+      "type": "basic",
+      "front": "What is the chapter's main evidence that a clean design need not be a slow one?",
+      "back": "A rewrite of a heavily used buffer class around its critical paths, removing shallow layers and special-case checks, made common operations about twice as fast while shrinking the code by about a fifth.",
+      "keyIdeaId": "aposd-2e.20.k13",
+      "tags": [
+        "performance",
+        "design-principles"
+      ]
+    },
+    {
+      "id": "aposd-2e.20.c28",
+      "type": "basic",
+      "front": "Why does complicated code tend to be slow?",
+      "back": "It usually does extraneous or redundant work: repeated checks, extra layers, special cases on the common path. Clean, simple code is often fast enough that you rarely need to think about performance.",
+      "keyIdeaId": "aposd-2e.20.k13",
+      "tags": [
+        "performance",
+        "complexity"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.20.q1",
+      "type": "mcq",
+      "question": "A service is too slow. What should the team do first?",
+      "options": [
+        "Rewrite the module everyone suspects in a faster style",
+        "Add caching wherever data is read",
+        "Measure deeply enough to find a few specific hot spots, and record a baseline",
+        "Inline all small methods to cut call overhead"
+      ],
+      "answer": "Measure deeply enough to find a few specific hot spots, and record a baseline",
+      "explanation": "Intuition about performance is unreliable. Measurements show where tuning will have the most impact and give a baseline to check that changes actually helped."
+    },
+    {
+      "id": "aposd-2e.20.q2",
+      "type": "short",
+      "question": "Explain why a developer who ignores performance entirely during design can end up worse off than one who optimizes later.",
+      "answer": "Ignoring performance lets small inefficiencies spread all through the code. Later, no single fix matters much, because the cost is distributed everywhere. Making naturally efficient choices from the start avoids this at no cost in complexity.",
+      "explanation": "This is the \"death by a thousand cuts\" problem. The answer isn't to optimize everything, but to know what's expensive and pick efficient, equally clean options."
+    },
+    {
+      "id": "aposd-2e.20.q3",
+      "type": "mcq",
+      "question": "A faster algorithm would require exposing a new tuning parameter in a widely used interface, and you have no evidence this code is a bottleneck. What does the chapter suggest?",
+      "options": [
+        "Implement the fast version now; performance is always worth it",
+        "Start with the simpler design and optimize later if measurements show a problem",
+        "Implement both and let callers choose",
+        "Hide the parameter with a default and ship the fast version"
+      ],
+      "answer": "Start with the simpler design and optimize later if measurements show a problem",
+      "explanation": "Speed that costs interface complexity should wait for evidence. Complexity that is small and fully hidden is a different case, and so is a situation where you know up front that performance is critical."
+    },
+    {
+      "id": "aposd-2e.20.q4",
+      "type": "short",
+      "question": "You need to speed up a function and there's no fundamental fix such as a cache or better algorithm. Describe the process the chapter recommends.",
+      "answer": "Identify the critical path, the minimum code for the most common case. Imagine the ideal implementation of just that path, ignoring existing structure and special cases. Then find a clean design that keeps that ideal mostly intact, with one up-front test sending all special cases to separate code.",
+      "explanation": "The ideal sets a target for how fast and simple the code can be. Moving special cases off the critical path is the most important part."
+    },
+    {
+      "id": "aposd-2e.20.q5",
+      "type": "mcq",
+      "question": "A performance change makes the code more complex but measurements show no meaningful speedup. What should you do?",
+      "options": [
+        "Keep it, since it might help under other workloads",
+        "Back it out",
+        "Keep it but add comments explaining it",
+        "Run more benchmarks until one shows a gain"
+      ],
+      "answer": "Back it out",
+      "explanation": "Complexity is only worth keeping if it buys a significant speedup. Changes that make no measurable difference should be removed, unless they happened to make the code simpler."
+    },
+    {
+      "id": "aposd-2e.20.q6",
+      "type": "short",
+      "question": "Why do deep classes and defined-away errors, recommended earlier for simplicity, also tend to make code faster?",
+      "answer": "Deep classes do more work per call, so there are fewer layer crossings, each of which costs time. Errors defined out of existence need no checks on the normal path. Simpler code does less redundant work.",
+      "explanation": "This is the chapter's central point: simplicity and performance usually point the same way."
+    },
+    {
+      "id": "aposd-2e.20.q7",
+      "type": "mcq",
+      "question": "Which is the best example of a naturally efficient choice?",
+      "options": [
+        "Hand-unrolling loops in business logic",
+        "Storing structs directly in an array instead of an array of pointers to separately allocated structs",
+        "Replacing a clean interface with a faster but harder one",
+        "Caching every function result in a global map"
+      ],
+      "answer": "Storing structs directly in an array instead of an array of pointers to separately allocated structs",
+      "explanation": "It's just as simple as the alternative but avoids many dynamic allocations. Naturally efficient choices gain speed without adding complexity."
+    }
+  ],
+  "applyPrompts": [
+    "Pick the most common operation in a service you work on. Write down its ideal critical path, then compare it with what the code does now. How many special-case checks and layer crossings could move off the fast path?",
+    "Think of a performance optimization in your codebase that was added on instinct. Was it ever measured? Would you keep it if it made no difference?",
+    "Which operations in your system are fundamentally expensive (network calls, storage I/O, allocations)? Are any of them on hot paths where an equally clean, cheaper alternative exists?"
+  ],
+  "compareTables": [
+    {
+      "id": "aposd-2e.20.t1",
+      "title": "Responses to a performance need",
+      "columns": [
+        "When to use it",
+        "Complexity cost",
+        "Example"
+      ],
+      "rows": [
+        {
+          "label": "Naturally efficient choice",
+          "cells": [
+            "Always, during normal design",
+            "None",
+            "Hash table over ordered map"
+          ]
+        },
+        {
+          "label": "Hidden optimization",
+          "cells": [
+            "Small gain worth a little internal code",
+            "Small, behind the interface",
+            "Running total kept on append"
+          ]
+        },
+        {
+          "label": "Fundamental fix",
+          "cells": [
+            "Measured hot spot with a better approach",
+            "Handled with normal design",
+            "Cache, better algorithm, kernel bypass"
+          ]
+        },
+        {
+          "label": "Critical-path redesign",
+          "cells": [
+            "Last resort, no fundamental fix",
+            "Often reduces it",
+            "One test, one method on the hot path"
+          ]
+        }
+      ]
+    }
+  ]
+}

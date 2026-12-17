@@ -1,0 +1,343 @@
+{
+  "chapterId": "02",
+  "weight": "core",
+  "preview": "Before you can design for simplicity you need a working idea of what complexity is and how to spot it. This chapter gives a practical definition, tied to how hard a system is to work on rather than how big it is. It then names the symptoms you can observe, the underlying causes that produce them, and explains why complexity is so hard to stop once it starts building up.",
+  "summary": "Complexity, for practical purposes, is whatever in a system's structure makes it hard to understand and change. It is about the effort a developer faces on real tasks, not about size or feature count: a large system can be simple to work on and a small one can be painful. It is weighted by how often each part is touched, so complicated code that nobody ever needs to open adds little, and tucking complexity away where nobody looks nearly matches removing it. It is also judged by readers, not authors: if others find your code hard, it is hard.\n\nComplexity shows up in three ways. Change amplification means a simple change needs edits in many places. Cognitive load is how much a developer has to know to do a task; fewer lines of code don't help if they are harder to understand. Unknown unknowns, the worst symptom, mean you can't tell which code to change or what you need to know, so you only learn about it when bugs appear. The goal that opposes these is an obvious system, where a quick guess about what to do is likely to be right.\n\nTwo things cause complexity. Dependencies exist when code can't be understood or changed in isolation; they can't be removed entirely, but they can be made fewer, simpler and more visible. Obscurity is important information that isn't obvious, such as vague names, missing units or hidden dependencies; heavy documentation needs often signal a design problem. Dependencies drive change amplification and cognitive load, and obscurity drives unknown unknowns.\n\nComplexity builds up from many small dependencies and obscurities, each easy to excuse, so it is hard to control and hard to undo. Only zero tolerance slows it down.",
+  "preReadingQuestions": [
+    "Can a small system be more complex than a large one? What would make it so?",
+    "If some code is very complicated but no one ever has to touch it, how much does it matter?",
+    "Why might a framework that lets you write features in a few lines still be hard to work with?",
+    "Which is worse: a change that touches fifty files you can find, or one that touches two files you can't?",
+    "Why is it so hard to undo complexity once it has built up?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "aposd-2e.02.k1",
+      "text": "Complexity is anything in a system's structure that makes it harder to understand or change, which is a matter of developer effort, not of the system's size or sophistication."
+    },
+    {
+      "id": "aposd-2e.02.k2",
+      "text": "A system's overall complexity is each part's complexity weighted by how often developers work on it, so tucking complexity away where developers rarely go is nearly as good as removing it."
+    },
+    {
+      "id": "aposd-2e.02.k3",
+      "text": "Complexity is judged by the people who read and change code, not by its author: if others find your code complex, it is complex."
+    },
+    {
+      "id": "aposd-2e.02.k4",
+      "text": "Change amplification, where a seemingly simple change needs edits in many places, is a symptom of complexity, and good design limits how much code each design decision affects."
+    },
+    {
+      "id": "aposd-2e.02.k5",
+      "text": "Cognitive load is how much a developer must know to finish a task, and reducing it can justify more lines of code."
+    },
+    {
+      "id": "aposd-2e.02.k6",
+      "text": "Unknown unknowns are the worst symptom of complexity, because you can't tell what needs changing or what you need to know until bugs appear."
+    },
+    {
+      "id": "aposd-2e.02.k7",
+      "text": "A key goal of design is an obvious system, one where a developer can guess quickly what a change requires and the guess turns out right."
+    },
+    {
+      "id": "aposd-2e.02.k8",
+      "text": "Dependencies cause complexity and can't be eliminated, so design aims to have fewer of them and to make the remaining ones simple and obvious."
+    },
+    {
+      "id": "aposd-2e.02.k9",
+      "text": "Obscurity, important information that isn't obvious, is the other cause of complexity, and it is a design problem as much as a documentation problem."
+    },
+    {
+      "id": "aposd-2e.02.k10",
+      "text": "Dependencies lead to change amplification and cognitive load, while obscurity leads to unknown unknowns and adds to cognitive load."
+    },
+    {
+      "id": "aposd-2e.02.k11",
+      "text": "Complexity accumulates from many small dependencies and obscurities, each easy to excuse, so it can only be held back by a zero-tolerance attitude."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Complexity",
+      "definition": "Whatever in a system's structure makes it harder to understand or change."
+    },
+    {
+      "term": "Change amplification",
+      "definition": "A symptom of complexity where a seemingly simple change requires modifying code in many different places."
+    },
+    {
+      "term": "Cognitive load",
+      "definition": "The amount a developer has to learn and keep in mind to get a task done."
+    },
+    {
+      "term": "Unknown unknowns",
+      "definition": "A symptom of complexity where it isn't clear which code must change, or what information is needed, to complete a task."
+    },
+    {
+      "term": "Dependency",
+      "definition": "A relationship where a piece of code can't be understood or modified in isolation, because other code must be considered or changed along with it."
+    },
+    {
+      "term": "Obscurity",
+      "definition": "A cause of complexity where important information about the system is not obvious."
+    },
+    {
+      "term": "Obvious system",
+      "definition": "A system where a developer can quickly see how the code works and guess, correctly and confidently, what a change requires."
+    }
+  ],
+  "cards": [
+    {
+      "id": "aposd-2e.02.c1",
+      "type": "basic",
+      "front": "What is complexity, in this book's practical sense?",
+      "back": "Whatever in a system's structure makes it harder to understand or change. A system that is easy to understand and change is simple, whatever its size.",
+      "keyIdeaId": "aposd-2e.02.k1",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c2",
+      "type": "basic",
+      "front": "A colleague calls a huge, feature-rich system \"complex\" because of its size. When would this book disagree?",
+      "back": "When the system is still easy to work on. Complexity is about the effort a developer faces when trying to change it, not about size or sophistication. Most big systems are hard to work on, but they don't have to be, and a small system can be very complex.",
+      "keyIdeaId": "aposd-2e.02.k1",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c3",
+      "type": "basic",
+      "front": "Your codebase has one gnarly module that nobody has needed to open in years. How much does it add to the system's complexity?",
+      "back": "Very little. Overall complexity is each part's complexity weighted by how much time developers spend in it, so complexity in code that is rarely touched barely counts.",
+      "keyIdeaId": "aposd-2e.02.k2",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c4",
+      "type": "cloze",
+      "front": "Because complexity is weighted by how often each part is worked on, {{c1::encapsulating}} complicated code somewhere developers never need to look gets you nearly the same benefit as deleting it.",
+      "back": "This is the payoff of encapsulation: the complicated code still exists, but developers doing common tasks never have to deal with it.",
+      "keyIdeaId": "aposd-2e.02.k2",
+      "tags": ["complexity", "modular-design"]
+    },
+    {
+      "id": "aposd-2e.02.c5",
+      "type": "basic",
+      "front": "Your code looks simple to you, but teammates keep saying it's hard to follow. Who is right, and what should you do?",
+      "back": "They are: readers notice complexity more than authors do, so if others find your code complex, it is. Ask them what confuses them; the gap between your view and theirs usually teaches you something.",
+      "keyIdeaId": "aposd-2e.02.k3",
+      "tags": ["complexity", "code-review"]
+    },
+    {
+      "id": "aposd-2e.02.c6",
+      "type": "basic",
+      "front": "What is change amplification?",
+      "back": "A symptom of complexity where a change that seems simple requires modifying code in many different places.",
+      "keyIdeaId": "aposd-2e.02.k4",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c7",
+      "type": "code",
+      "front": "Every page template in a site contains a line like this. Which symptom of complexity does it cause, and what's the fix?\n```html\n<!-- home.html, about.html, pricing.html, ... -->\n<div class=\"banner\" style=\"background: #3366cc\">\n```",
+      "back": "Change amplification: changing the banner color means editing every page. Define the color once in a shared place (a CSS variable or theme constant) and have every page reference it, so one decision lives in one place.",
+      "keyIdeaId": "aposd-2e.02.k4",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c8",
+      "type": "basic",
+      "front": "What is cognitive load?",
+      "back": "How much a developer needs to know to complete a task. Higher load means more time learning and more risk of a bug from missing something important.",
+      "keyIdeaId": "aposd-2e.02.k5",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c9",
+      "type": "code",
+      "front": "What does this C function add to every caller's cognitive load, and how could the design remove it?\n```c\n/* Returns the user's display name. */\nchar *get_display_name(const User *u) {\n    char *buf = malloc(NAME_MAX);\n    snprintf(buf, NAME_MAX, \"%s %s\", u->first, u->last);\n    return buf;\n}\n```",
+      "back": "Every caller must know to free the returned buffer, and forgetting leaks memory. Make the allocating module responsible for freeing it too, so callers don't need to think about it.",
+      "keyIdeaId": "aposd-2e.02.k5",
+      "tags": ["complexity", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.02.c10",
+      "type": "compare",
+      "front": "A framework that builds a feature in 5 hard-to-figure-out lines vs a plain approach that takes 30 obvious ones: which is simpler?",
+      "back": "Often the 30 lines. Line count ignores cognitive load: if working out which 5 lines to write takes deep knowledge of the framework, the shorter version is the more complex one.",
+      "keyIdeaId": "aposd-2e.02.k5",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c11",
+      "type": "basic",
+      "front": "What are unknown unknowns, as a symptom of complexity?",
+      "back": "Situations where it isn't obvious which code must change to finish a task, or what information you need to do it correctly, and nothing tells you there's an issue.",
+      "keyIdeaId": "aposd-2e.02.k6",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c12",
+      "type": "basic",
+      "front": "Why are unknown unknowns worse than change amplification or high cognitive load?",
+      "back": "With the other two you at least know what to change or what to read, so the change ends up correct. With unknown unknowns you can't tell what to do or whether your fix works, and you only find out when bugs appear.",
+      "keyIdeaId": "aposd-2e.02.k6",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c13",
+      "type": "code",
+      "front": "A developer changes `--banner-bg` to a new color. What goes wrong, and which symptom of complexity is this?\n```css\n:root { --banner-bg: #3366cc; }\n.banner { background: var(--banner-bg); }\n/* deep inside promo.css, far away: */\n.banner .highlight { background: #1a3366; } /* darker banner-bg */\n```",
+      "back": "The highlight color was a darker shade of the banner color but is hard-coded elsewhere, so it no longer matches. The developer had no way to know it existed: an unknown unknown. Deriving the shade from the shared variable would make the dependency explicit.",
+      "keyIdeaId": "aposd-2e.02.k6",
+      "tags": ["complexity", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.02.c14",
+      "type": "basic",
+      "front": "What makes a system obvious, in the design sense?",
+      "back": "A developer can quickly understand how the code works and what a change requires, and a fast, unforced guess about what to change will usually turn out correct. It is what you get when cognitive load is low and there are no unknown unknowns.",
+      "keyIdeaId": "aposd-2e.02.k7",
+      "tags": ["obviousness", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c15",
+      "type": "basic",
+      "front": "What is a dependency, as a cause of complexity?",
+      "back": "A piece of code has a dependency when it can't be understood or modified in isolation: other code must be considered or changed along with it.",
+      "keyIdeaId": "aposd-2e.02.k8",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c16",
+      "type": "basic",
+      "front": "Every new class you write creates dependencies on its API. If dependencies cause complexity, what should design aim for?",
+      "back": "Not zero dependencies, which is impossible, but fewer of them, with the remaining ones as simple and obvious as possible. A method signature, a protocol shared by sender and receiver: these are dependencies you accept on purpose.",
+      "keyIdeaId": "aposd-2e.02.k8",
+      "tags": ["complexity", "interfaces"]
+    },
+    {
+      "id": "aposd-2e.02.c17",
+      "type": "compare",
+      "front": "Pages that each hard-code the same color vs pages that all read one shared variable: both have dependencies. Why is the second better?",
+      "back": "It replaces a hidden page-to-page dependency with an obvious one on a named variable: you can search for every use, and the compiler or build flags any reference to an old name.",
+      "keyIdeaId": "aposd-2e.02.k8",
+      "tags": ["complexity", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.02.c18",
+      "type": "basic",
+      "front": "What is obscurity, as a cause of complexity?",
+      "back": "Important information that isn't obvious, such as a vague variable name, a value whose units aren't documented, or a dependency nobody could guess exists.",
+      "keyIdeaId": "aposd-2e.02.k9",
+      "tags": ["complexity", "term"]
+    },
+    {
+      "id": "aposd-2e.02.c19",
+      "type": "basic",
+      "front": "Adding a new error status code silently also requires adding a message to a table in another file. What cause of complexity is this?",
+      "back": "Obscurity: there's a dependency, but nothing near the status declaration tells you about it, so a developer adding a status is likely to miss the table.",
+      "keyIdeaId": "aposd-2e.02.k9",
+      "tags": ["complexity", "obviousness"]
+    },
+    {
+      "id": "aposd-2e.02.c20",
+      "type": "basic",
+      "front": "A module needs pages of documentation before anyone can use it safely. What does that suggest?",
+      "back": "That the design itself may be wrong. A clean, obvious design needs less documentation, so heavy documentation needs are a red flag; the best way to reduce obscurity is to simplify the design.",
+      "keyIdeaId": "aposd-2e.02.k9",
+      "tags": ["complexity", "comments", "red-flags"]
+    },
+    {
+      "id": "aposd-2e.02.c21",
+      "type": "cloze",
+      "front": "Using the same variable name for two different purposes creates obscurity, because {{c1::inconsistency}} hides which meaning a given use has.",
+      "back": "Inconsistency is one of the main sources of obscurity; consistent naming lets readers carry knowledge from one place to another.",
+      "keyIdeaId": "aposd-2e.02.k9",
+      "tags": ["complexity", "naming", "consistency"]
+    },
+    {
+      "id": "aposd-2e.02.c22",
+      "type": "basic",
+      "front": "How do the two causes of complexity map onto its three symptoms?",
+      "back": "Dependencies lead to change amplification and cognitive load. Obscurity produces unknown unknowns and adds to cognitive load as well.",
+      "keyIdeaId": "aposd-2e.02.k10",
+      "tags": ["complexity"]
+    },
+    {
+      "id": "aposd-2e.02.c23",
+      "type": "basic",
+      "front": "\"It's just one small hack, it won't matter.\" Why is this the attitude that makes systems complex?",
+      "back": "Complexity comes from hundreds of small dependencies and obscurities, not one big mistake. Each is easy to excuse, but if every developer does this on every change, it piles up fast, until every change runs into several of them.",
+      "keyIdeaId": "aposd-2e.02.k11",
+      "tags": ["complexity", "strategic-programming"]
+    },
+    {
+      "id": "aposd-2e.02.c24",
+      "type": "cloze",
+      "front": "Since complexity builds up in small increments and fixing any single one barely helps afterwards, slowing it requires a {{c1::zero-tolerance}} attitude towards new complexity.",
+      "back": "Once accumulated, complexity is hard to remove because no single fix makes a noticeable difference. Chapter 3 develops this into strategic programming.",
+      "keyIdeaId": "aposd-2e.02.k11",
+      "tags": ["complexity", "strategic-programming"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aposd-2e.02.q1",
+      "type": "mcq",
+      "question": "A config value must be updated in a constants file and, unknown to most of the team, in a hard-coded string in a deployment script. Which symptom of complexity does the script cause?",
+      "options": [
+        "Change amplification",
+        "Cognitive load",
+        "Unknown unknowns",
+        "None, since there are only two places"
+      ],
+      "answer": "Unknown unknowns",
+      "explanation": "The problem isn't the number of edits but that nothing tells a developer the second place exists. They'll only learn about it when the deploy breaks, which is what makes unknown unknowns the worst symptom."
+    },
+    {
+      "id": "aposd-2e.02.q2",
+      "type": "short",
+      "question": "Why isn't lines of code a good measure of complexity?",
+      "answer": "Complexity is about how hard code is to understand and change. Short code can carry a high cognitive load if you need a lot of hidden knowledge to write or read it, so a longer, more explicit approach can actually be simpler.",
+      "explanation": "Line count ignores cognitive load. The book mentions frameworks where apps take only a few lines, but working out which lines is very hard."
+    },
+    {
+      "id": "aposd-2e.02.q3",
+      "type": "mcq",
+      "question": "Centralizing a shared color in one variable that every page reads does what to the system's dependencies?",
+      "options": [
+        "Eliminates all dependencies",
+        "Replaces a hidden dependency between pages with an obvious one on a named variable",
+        "Adds a dependency, making the system more complex",
+        "Converts a dependency into obscurity"
+      ],
+      "answer": "Replaces a hidden dependency between pages with an obvious one on a named variable",
+      "explanation": "Dependencies can't be eliminated, only reduced and made obvious. The new dependency is easy to find by searching for the name, and tools flag broken references."
+    },
+    {
+      "id": "aposd-2e.02.q4",
+      "type": "short",
+      "question": "A team says a rarely touched legacy module is the most complex part of their system, so they should rewrite it first. Using the book's definition, push back.",
+      "answer": "Overall complexity is each part's complexity weighted by how often people work on it. A module nobody touches contributes little; a moderately messy module that every feature passes through probably costs far more and is the better target.",
+      "explanation": "The definition is practical: complexity is what developers experience doing common tasks. Isolated complexity that is never seen is almost as good as none."
+    },
+    {
+      "id": "aposd-2e.02.q5",
+      "type": "mcq",
+      "question": "Why is complexity hard to remove once it has accumulated?",
+      "options": [
+        "It is usually caused by a single early architectural mistake",
+        "It consists of many small issues, so fixing any one barely helps",
+        "Compilers can't detect it",
+        "Documentation goes out of date"
+      ],
+      "answer": "It consists of many small issues, so fixing any one barely helps",
+      "explanation": "Complexity is incremental. No single dependency or obscurity matters much on its own, which is why each is easy to add and why removing one has little visible effect."
+    }
+  ],
+  "applyPrompts": [
+    "Think of the last change you made that broke something unexpected. Was it caused by a dependency, by obscurity, or both? What would have made it obvious?",
+    "Pick a part of your system that developers touch often. List the things someone must know to change it safely. Which of them could the design make unnecessary?",
+    "In your last code review, did you accept a small bit of complexity because it was \"just this once\"? What would zero tolerance have meant there?"
+  ]
+}
