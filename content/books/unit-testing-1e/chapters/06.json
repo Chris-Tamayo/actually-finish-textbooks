@@ -1,0 +1,552 @@
+{
+  "chapterId": "06",
+  "weight": "core",
+  "preview": "A test can check what a function returns, what state a system ends up in, or what calls it makes to other objects. These three styles aren't equally good, and the best one only works on a certain kind of code. This chapter compares them with the four-pillar yardstick, then shows how restructuring code around a pure decision-making core lets more of your tests use the best style, and what that restructuring costs.",
+  "summary": "There are three styles of unit test. Output-based tests feed inputs and check the return value, and only work for code without side effects. State-based tests check the resulting state of the system, a collaborator or an out-of-process dependency. Communication-based tests use mocks to check calls to collaborators.\n\nThe styles barely differ on protection or speed but differ sharply on resistance to refactoring and maintainability. Output-based tests couple only to the method under test and stay short. State-based tests touch more API surface and grow larger assertions. Communication-based tests need the most care and are the bulkiest. Prefer output-based, then state-based, and use communication-based sparingly.\n\nOutput-based testing needs pure functions: no hidden inputs (the clock, a database, a mutable field) or hidden outputs (side effects, exceptions). A quick check is referential transparency: can you replace the call with its result without changing behavior?\n\nFunctional architecture applies this at application scale. A functional core makes every decision as pure functions; a mutable shell gathers inputs and turns the returned decisions into side effects. Keep the shell dumb, so the core gets many output-based tests and the shell a few integration tests. It's hexagonal architecture taken to the extreme: hexagonal lets the domain change its own state, functional pushes every side effect out. A worked example moves an audit-log writer from real files, to a mocked file system, to a core that returns file-update instructions.\n\nThere are limits. The core needs its inputs up front, so a mid-decision lookup forces a choice between always fetching (slower) or splitting the decision (less separation); never hand the core a collaborator. It can cost performance and adds code, so apply it where complexity justifies it, and expect a mix of styles.",
+  "preReadingQuestions": [
+    "What's the difference between checking a return value, checking an object's state, and checking which calls it made?",
+    "Which of those three would you expect to break most often when you refactor, and why?",
+    "Can a method that returns a value still have outputs a test might miss?",
+    "How could you test business logic that writes to files without touching files or using mocks?",
+    "When would restructuring code to make it easier to test not be worth it?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.06.k1",
+      "text": "Output-based tests check a return value, state-based tests check the resulting state, and communication-based tests use mocks to check calls to collaborators."
+    },
+    {
+      "id": "unit-testing-1e.06.k2",
+      "text": "The three styles barely differ on protection against regressions and speed, but output-based tests have the best resistance to refactoring because they couple only to the method under test."
+    },
+    {
+      "id": "unit-testing-1e.06.k3",
+      "text": "Output-based tests are the most maintainable; state-based tests grow larger assertions, and communication-based tests are the bulkiest, so prefer output, then state, and use communication sparingly."
+    },
+    {
+      "id": "unit-testing-1e.06.k4",
+      "text": "Output-based testing only works on pure functions, which have no hidden inputs (clock, database, mutable fields) or hidden outputs (side effects, exceptions)."
+    },
+    {
+      "id": "unit-testing-1e.06.k5",
+      "text": "Referential transparency, being able to replace a call with its result without changing behavior, is a quick test for whether a method is a pure function."
+    },
+    {
+      "id": "unit-testing-1e.06.k6",
+      "text": "Functional architecture splits code into a functional core that makes decisions and a mutable shell that gathers inputs and turns decisions into side effects."
+    },
+    {
+      "id": "unit-testing-1e.06.k7",
+      "text": "The mutable shell should hold as little logic as possible, so the core gets extensive output-based tests and the shell needs only a few integration tests."
+    },
+    {
+      "id": "unit-testing-1e.06.k8",
+      "text": "Functional architecture is an extreme form of hexagonal architecture: hexagonal lets the domain change its own state, while functional pushes every side effect out of the core."
+    },
+    {
+      "id": "unit-testing-1e.06.k9",
+      "text": "Immutability protects invariants from a different angle than encapsulation: what can't change can't be corrupted, so it only needs validating once."
+    },
+    {
+      "id": "unit-testing-1e.06.k10",
+      "text": "Functional architecture needs all inputs up front; when a decision needs extra data midway, you trade performance against separation, but the core should never be handed a collaborator."
+    },
+    {
+      "id": "unit-testing-1e.06.k11",
+      "text": "Functional architecture trades runtime performance and extra code for maintainability, so apply it strategically and expect most codebases to mix testing styles."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Output-based testing",
+      "definition": "Testing by feeding inputs to the system under test and checking only the value it returns; also called functional testing."
+    },
+    {
+      "term": "State-based testing",
+      "definition": "Testing by checking the state of the system under test, a collaborator or an out-of-process dependency after an operation."
+    },
+    {
+      "term": "Communication-based testing",
+      "definition": "Testing by using mocks to verify the calls the system under test makes to its collaborators."
+    },
+    {
+      "term": "Mathematical (pure) function",
+      "definition": "A function whose inputs and outputs are all explicit in its signature, so the same input always yields the same output with no side effects."
+    },
+    {
+      "term": "Side effect",
+      "definition": "An output not expressed in a method's signature, such as mutating object state or writing a file."
+    },
+    {
+      "term": "Hidden input",
+      "definition": "An input a method reads that isn't in its signature, such as the current time, a database or a mutable field."
+    },
+    {
+      "term": "Referential transparency",
+      "definition": "The property that you can swap a call for the value it returns and the program behaves the same."
+    },
+    {
+      "term": "Functional architecture",
+      "definition": "An architecture that maximises pure code and pushes side effects to the edges of each business operation."
+    },
+    {
+      "term": "Functional core vs mutable shell",
+      "definition": "The core makes decisions as pure functions; the shell supplies its inputs and carries out its decisions as side effects."
+    },
+    {
+      "term": "Immutable object",
+      "definition": "An object whose state can't change after it's created."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.06.c1",
+      "type": "basic",
+      "front": "What are the three styles of unit testing?",
+      "back": "Output-based (check the return value), state-based (check the resulting state), and communication-based (use mocks to check calls to collaborators). One test can combine them.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c2",
+      "type": "basic",
+      "front": "What is output-based testing?",
+      "back": "Feeding inputs to the system under test and checking only what it returns. It only applies to code with no side effects. Also called the functional style.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c3",
+      "type": "basic",
+      "front": "What is state-based testing?",
+      "back": "Checking what state things are left in once an operation finishes: of the system under test, a collaborator, or an out-of-process dependency like the database.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c4",
+      "type": "basic",
+      "front": "What is communication-based testing?",
+      "back": "Using mocks to verify the calls the system under test makes to its collaborators.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c5",
+      "type": "code",
+      "front": "Which testing style is this?\n```python\ndef test_adding_item():\n    order = Order()\n    order.add(\"soap\")\n    assert order.items == [\"soap\"]\n```",
+      "back": "State-based: `add` returns nothing, and the test checks the order's state afterwards.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c6",
+      "type": "basic",
+      "front": "Which testing styles does each school prefer?",
+      "back": "Both use output-based tests. The classical school prefers state-based over communication-based tests; the London school prefers communication-based.",
+      "keyIdeaId": "unit-testing-1e.06.k1",
+      "tags": [
+        "testing-styles",
+        "london-school",
+        "classical-school"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c7",
+      "type": "basic",
+      "front": "Do the three testing styles differ in protection against regressions or speed?",
+      "back": "Barely. Protection depends on how much code, how complex and how important, which any style can cover. Speed is about equal as long as no out-of-process dependency is involved.",
+      "keyIdeaId": "unit-testing-1e.06.k2",
+      "tags": [
+        "testing-styles",
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c8",
+      "type": "basic",
+      "front": "Why do output-based tests resist refactoring best?",
+      "back": "They couple only to the method under test. They can only break on refactoring if that method itself is an implementation detail.",
+      "keyIdeaId": "unit-testing-1e.06.k2",
+      "tags": [
+        "testing-styles",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c9",
+      "type": "basic",
+      "front": "Why are state-based tests more prone to false positives than output-based ones?",
+      "back": "They also touch the class's state, a bigger API surface, so there's a higher chance of coupling to a leaked implementation detail.",
+      "keyIdeaId": "unit-testing-1e.06.k2",
+      "tags": [
+        "testing-styles",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c10",
+      "type": "compare",
+      "front": "Output-based vs state-based vs communication-based: rank them by maintainability, and say why.",
+      "back": "Output-based is best: just input and output in a few lines, with no out-of-process dependencies. State-based comes next, since its assertions grow. Communication-based is worst: mock setup and interaction checks take space, and mock chains make it worse.",
+      "keyIdeaId": "unit-testing-1e.06.k3",
+      "tags": [
+        "testing-styles",
+        "test-maintenance"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c11",
+      "type": "basic",
+      "front": "How can you shrink a bulky state-based assertion, and what's the catch?",
+      "back": "Write assertion helpers, or make the asserted class a value object with equality. Helpers pay off only if reused. A value object fits only if the class really is a value; otherwise it's code pollution.",
+      "keyIdeaId": "unit-testing-1e.06.k3",
+      "tags": [
+        "testing-styles",
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c12",
+      "type": "cloze",
+      "front": "Prefer {{c1::output-based}} tests over everything else, then state-based, and use communication-based tests only occasionally.",
+      "back": "The catch is that output-based tests need code written in a functional way.",
+      "keyIdeaId": "unit-testing-1e.06.k3",
+      "tags": [
+        "testing-styles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c13",
+      "type": "basic",
+      "front": "What is a mathematical (pure) function?",
+      "back": "A function whose inputs and outputs are all explicit in its signature. The same input always gives the same output, with no side effects.",
+      "keyIdeaId": "unit-testing-1e.06.k4",
+      "tags": [
+        "functional-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c14",
+      "type": "basic",
+      "front": "What is a side effect?",
+      "back": "An output that isn't expressed in a method's signature, such as changing an object's state or writing a file.",
+      "keyIdeaId": "unit-testing-1e.06.k4",
+      "tags": [
+        "functional-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c15",
+      "type": "basic",
+      "front": "What is a hidden input?",
+      "back": "An input a method reads that isn't in its signature, like the current time, a database query or a private mutable field.",
+      "keyIdeaId": "unit-testing-1e.06.k4",
+      "tags": [
+        "functional-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c16",
+      "type": "cloze",
+      "front": "Throwing an {{c1::exception}} is a hidden output: it creates a path out of a method that its signature doesn't show.",
+      "back": "It can be caught anywhere up the call stack, bypassing the method's declared contract.",
+      "keyIdeaId": "unit-testing-1e.06.k4",
+      "tags": [
+        "functional-programming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c17",
+      "type": "basic",
+      "front": "What is referential transparency?",
+      "back": "The property that a call can be replaced by its return value without changing what the program does. A pure function always has it.",
+      "keyIdeaId": "unit-testing-1e.06.k5",
+      "tags": [
+        "functional-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c18",
+      "type": "code",
+      "front": "Is `next_id` a pure function? Why or why not?\n```python\ncounter = 0\n\ndef next_id():\n    global counter\n    counter += 1\n    return counter\n```",
+      "back": "No. It reads and changes `counter`, a hidden input and a hidden output. You can't replace a call with its result without changing behavior.",
+      "keyIdeaId": "unit-testing-1e.06.k5",
+      "tags": [
+        "functional-programming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c19",
+      "type": "code",
+      "front": "This looks like it just returns a comment. Why isn't it a pure function?\n```python\ndef add_comment(self, text):\n    c = Comment(text)\n    self.comments.append(c)\n    return c\n```",
+      "back": "Appending to `self.comments` is a side effect, a hidden output that the signature doesn't show.",
+      "keyIdeaId": "unit-testing-1e.06.k5",
+      "tags": [
+        "functional-programming"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c20",
+      "type": "basic",
+      "front": "What is functional architecture?",
+      "back": "An architecture that makes as much code as possible pure and pushes side effects to the edges of each business operation.",
+      "keyIdeaId": "unit-testing-1e.06.k6",
+      "tags": [
+        "functional-architecture",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c21",
+      "type": "basic",
+      "front": "Functional core vs mutable shell: what does each do?",
+      "back": "The functional core makes every decision, as pure functions. The mutable shell gathers inputs for it and turns its decisions into side effects, like database writes or messages.",
+      "keyIdeaId": "unit-testing-1e.06.k6",
+      "tags": [
+        "functional-architecture",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c22",
+      "type": "basic",
+      "front": "In what order do the core and shell work together in a functional architecture?",
+      "back": "The shell gathers all inputs, the core makes decisions from them, then the shell converts those decisions into side effects.",
+      "keyIdeaId": "unit-testing-1e.06.k6",
+      "tags": [
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c23",
+      "type": "code",
+      "front": "How does this design make the audit logic easy to test?\n```python\ndef plan_write(files, visitor, now, max_lines):\n    # pure: returns what to do, touches nothing\n    ...\n    return FileUpdate(name, new_text)\n\ndef add_visit(dir, visitor, now):\n    files = read_all(dir)\n    update = plan_write(files, visitor, now, 3)\n    apply(dir, update)\n```",
+      "back": "`plan_write` is a pure core: a test passes in pretend file contents and checks the returned update, with no files or mocks. `add_visit` is a thin shell that only reads, calls and applies.",
+      "keyIdeaId": "unit-testing-1e.06.k7",
+      "tags": [
+        "functional-architecture",
+        "testing-styles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c24",
+      "type": "basic",
+      "front": "Why should the mutable shell contain as little logic as possible?",
+      "back": "So all the logic lives in the core, which gets cheap output-based tests, leaving the shell with no branches and only a few integration tests. The decision objects must carry everything the shell needs to act.",
+      "keyIdeaId": "unit-testing-1e.06.k7",
+      "tags": [
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c25",
+      "type": "basic",
+      "front": "A tool's file API only returns a whole file as one string. Where should parsing it into lines happen in a functional architecture?",
+      "back": "In the functional core. Keep the shell's inputs and outputs as close to the raw file commands as possible, so the shell stays trivial.",
+      "keyIdeaId": "unit-testing-1e.06.k7",
+      "tags": [
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c26",
+      "type": "compare",
+      "front": "Functional vs hexagonal architecture: how do they treat side effects?",
+      "back": "Hexagonal lets domain classes change their own state, as long as nothing crosses the domain boundary. Functional pushes every side effect out of the core. Functional is the extreme form of hexagonal.",
+      "keyIdeaId": "unit-testing-1e.06.k8",
+      "tags": [
+        "functional-architecture",
+        "hexagonal-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c27",
+      "type": "basic",
+      "front": "What is an immutable object?",
+      "back": "An object whose state can't change after it's created.",
+      "keyIdeaId": "unit-testing-1e.06.k9",
+      "tags": [
+        "functional-programming",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c28",
+      "type": "basic",
+      "front": "How does immutability relate to encapsulation?",
+      "back": "Both protect invariants. Encapsulation guards mutable state behind a narrow API; immutability removes the risk entirely, since you validate once at creation and nothing can corrupt it afterward.",
+      "keyIdeaId": "unit-testing-1e.06.k9",
+      "tags": [
+        "functional-programming",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c29",
+      "type": "basic",
+      "front": "Midway through a decision, the core needs a visitor's access level from the database. What are the two options, and their costs?",
+      "back": "Fetch it up front in the shell every time, which costs performance but keeps all decisions in the core. Or add a core method that says whether the lookup is needed, so the service fetches only then, which saves calls but splits the decision.",
+      "keyIdeaId": "unit-testing-1e.06.k10",
+      "tags": [
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c30",
+      "type": "cloze",
+      "front": "A class in the functional core should work with the product of a collaborator's work, a {{c1::value}}, never with the collaborator itself.",
+      "back": "Passing in a database object would add a hidden input and make the core impure.",
+      "keyIdeaId": "unit-testing-1e.06.k10",
+      "tags": [
+        "functional-architecture",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c31",
+      "type": "basic",
+      "front": "A core class reads an immutable max-entries setting from its constructor, not its method arguments. Does that make the method impure?",
+      "back": "No. The setting is immutable and visible in the constructor, so it's a value, not a hidden input. A collaborator like a database would be different.",
+      "keyIdeaId": "unit-testing-1e.06.k10",
+      "tags": [
+        "functional-architecture",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c32",
+      "type": "basic",
+      "front": "What's the main runtime cost of functional architecture?",
+      "back": "Performance: the shell may read more data up front, such as every file instead of just the latest, so the core can decide. The tests aren't slower; the system is.",
+      "keyIdeaId": "unit-testing-1e.06.k11",
+      "tags": [
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.06.c33",
+      "type": "basic",
+      "front": "When isn't functional architecture worth adopting?",
+      "back": "When the codebase is simple or not important to the business, the extra up-front code never pays off. Apply it strategically, and expect most projects to mix output- and state-based tests with a few communication-based ones.",
+      "keyIdeaId": "unit-testing-1e.06.k11",
+      "tags": [
+        "functional-architecture"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.06.q1",
+      "type": "mcq",
+      "question": "A function computes a discount from a list of items and returns it, touching nothing else. Which testing style fits best?",
+      "options": [
+        "Communication-based",
+        "State-based",
+        "Output-based",
+        "End-to-end"
+      ],
+      "answer": "Output-based",
+      "explanation": "It has no side effects, so checking the return value covers its entire behavior, which gives the most resistant and maintainable test."
+    },
+    {
+      "id": "unit-testing-1e.06.q2",
+      "type": "mcq",
+      "question": "Which is a hidden input?",
+      "options": [
+        "A parameter passed by the caller",
+        "A value read from the system clock inside the method",
+        "The method's return value",
+        "An immutable setting passed to the constructor"
+      ],
+      "answer": "A value read from the system clock inside the method",
+      "explanation": "The clock isn't in the signature, so the same arguments can produce different results. Constructor settings that never change are values."
+    },
+    {
+      "id": "unit-testing-1e.06.q3",
+      "type": "short",
+      "question": "A service writes audit entries straight to disk, and its tests read and clean up real files. Describe two refactorings that improve the tests and what each buys you.",
+      "answer": "First, move file access behind an interface and mock it: tests become fast and isolated, but setup is verbose. Second, make the logic a pure core that takes file contents and returns update instructions, with a thin shell applying them: tests are just input and output, fast and easy to read.",
+      "explanation": "Mocks fix speed; a functional core fixes both speed and maintainability."
+    },
+    {
+      "id": "unit-testing-1e.06.q4",
+      "type": "short",
+      "question": "Why is functional architecture called an extreme form of hexagonal architecture?",
+      "answer": "Both separate business logic from communication with the outside, with dependencies pointing inward. Hexagonal still allows the domain to mutate its own state; functional removes all side effects from the core, so the domain becomes pure.",
+      "explanation": "Functional architecture is a subset of hexagonal architecture."
+    },
+    {
+      "id": "unit-testing-1e.06.q5",
+      "type": "mcq",
+      "question": "A teammate wants to pass a database client into the functional core so it can fetch data when it needs it. What's the problem?",
+      "options": [
+        "None; that's what cores are for",
+        "It adds a hidden input, so the core is no longer pure and can't get output-based tests",
+        "It makes the shell too complex",
+        "It violates the test pyramid"
+      ],
+      "answer": "It adds a hidden input, so the core is no longer pure and can't get output-based tests",
+      "explanation": "The core should receive values, not collaborators. Fetch the data in the shell, up front or after a core method says it's needed."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a class with tricky logic that currently needs mocks to test. Could you split it into a pure function that returns a decision, plus a thin piece that acts on it?",
+    "Look at a few of your tests and classify each as output-, state- or communication-based. Which style dominates, and does it match where your logic lives?",
+    "Find a method that reads the clock, a config file or a database in the middle of its logic. How would you pass that in as a value instead?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.06.t1",
+      "title": "The three testing styles",
+      "columns": [
+        "Resistance to refactoring effort",
+        "Maintainability cost",
+        "Works on"
+      ],
+      "rows": [
+        {
+          "label": "Output-based",
+          "cells": [
+            "Low",
+            "Low",
+            "Pure functions only"
+          ]
+        },
+        {
+          "label": "State-based",
+          "cells": [
+            "Medium",
+            "Medium",
+            "Code that changes state"
+          ]
+        },
+        {
+          "label": "Communication-based",
+          "cells": [
+            "Medium",
+            "High",
+            "Calls to collaborators"
+          ]
+        }
+      ]
+    }
+  ]
+}

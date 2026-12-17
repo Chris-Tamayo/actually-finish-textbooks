@@ -1,0 +1,602 @@
+{
+  "chapterId": "04",
+  "weight": "core",
+  "preview": "To tell a valuable test from a worthless one, you need a yardstick that works for any automated test, from the smallest unit test to a full end-to-end run. This chapter builds that yardstick from four properties and shows how they pull against each other, so no single test can max them all. It then uses the framework to explain two familiar ideas, the test pyramid and black-box versus white-box testing, and to decide which trade-offs you should never make.",
+  "summary": "Any automated test can be judged on four attributes. Protection against regressions is how likely it is to catch a bug; it grows with the amount, complexity and business importance of the code it runs, including libraries. Resistance to refactoring is how well it survives internal changes without failing. Fast feedback is how quickly it runs. Maintainability is how easy it is to read and to run.\n\nA failure when the feature still works is a false positive. False positives come from coupling tests to implementation details, such as which helper classes the code uses or the exact SQL it sends, and over time they train people to ignore failures and stop refactoring. The cure is to check the end result from the client's point of view.\n\nThe first two attributes make up accuracy: catching real bugs (avoiding false negatives) and staying quiet otherwise (avoiding false positives). Missed bugs hurt more early on; as the code ages and needs refactoring, false alarms become just as damaging.\n\nA test's value is roughly the product of its four scores, so a zero anywhere makes it worthless, and the first three can't all be maxed. End-to-end tests are accurate but slow; trivial tests are fast and stable but catch nothing; brittle tests catch bugs but raise false alarms. Resistance to refactoring is the one to never give up, because a test either has it or doesn't, so the real trade-off is protection versus speed.\n\nThe test pyramid expresses that trade-off: many fast unit tests, fewer integration tests, and a few end-to-end tests for critical paths, flattened for simple CRUD apps. Write tests black-box, against behavior a domain expert would recognise, and use white-box tools like coverage only to find gaps.",
+  "preReadingQuestions": [
+    "What makes one test more likely to catch a bug than another?",
+    "Your tests go red after a pure refactor. What's the long-term cost if that keeps happening?",
+    "Could a test be fast, stable and still worthless?",
+    "Why can't you just write tests that are thorough, fast and immune to refactoring all at once?",
+    "When would a test pyramid look more like a rectangle?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.04.k1",
+      "text": "Every automated test can be judged on four attributes: protection against regressions, resistance to refactoring, fast feedback and maintainability."
+    },
+    {
+      "id": "unit-testing-1e.04.k2",
+      "text": "Protection against regressions grows with the amount, complexity and business importance of the code a test runs, including libraries and external systems it relies on."
+    },
+    {
+      "id": "unit-testing-1e.04.k3",
+      "text": "A false positive is a test failing while the feature works, and frequent false positives teach people to ignore failures and avoid refactoring."
+    },
+    {
+      "id": "unit-testing-1e.04.k4",
+      "text": "False positives come from coupling tests to implementation details, so tests should verify the end result from the client's point of view."
+    },
+    {
+      "id": "unit-testing-1e.04.k5",
+      "text": "Test accuracy has two sides: catching bugs (few false negatives, from protection against regressions) and not raising false alarms (few false positives, from resistance to refactoring)."
+    },
+    {
+      "id": "unit-testing-1e.04.k6",
+      "text": "Missed bugs matter most early in a project, but false positives become just as damaging as the codebase ages and needs regular refactoring."
+    },
+    {
+      "id": "unit-testing-1e.04.k7",
+      "text": "Maintainability depends on how hard a test is to understand and how hard it is to run, which grows with every out-of-process dependency."
+    },
+    {
+      "id": "unit-testing-1e.04.k8",
+      "text": "A test's value is roughly the product of its four scores, so a test that scores zero on any one is worthless."
+    },
+    {
+      "id": "unit-testing-1e.04.k9",
+      "text": "Protection against regressions, resistance to refactoring and fast feedback can't all be maxed at once, as end-to-end, trivial and brittle tests each show."
+    },
+    {
+      "id": "unit-testing-1e.04.k10",
+      "text": "Resistance to refactoring is non-negotiable because it's essentially all-or-nothing, so the real trade-off is between protection against regressions and fast feedback."
+    },
+    {
+      "id": "unit-testing-1e.04.k11",
+      "text": "The test pyramid encodes that trade-off: many fast unit tests, fewer integration tests, and few end-to-end tests reserved for the most critical features."
+    },
+    {
+      "id": "unit-testing-1e.04.k12",
+      "text": "Write tests black-box, against behavior a domain expert would recognise, and use white-box analysis such as coverage only to find gaps."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Protection against regressions",
+      "definition": "How likely a test is to catch a bug, based on how much code it runs and how complex and important that code is."
+    },
+    {
+      "term": "Resistance to refactoring",
+      "definition": "How well a test survives changes to the code's internals without failing when behavior is unchanged."
+    },
+    {
+      "term": "Refactoring",
+      "definition": "Changing code's structure without changing its observable behavior, usually to make it easier to read or change."
+    },
+    {
+      "term": "False positive",
+      "definition": "A test failure when the functionality actually works; a false alarm (a type I error)."
+    },
+    {
+      "term": "False negative",
+      "definition": "A test passing when the functionality is actually broken; a missed bug (a type II error)."
+    },
+    {
+      "term": "Fast feedback",
+      "definition": "How quickly a test runs and reports a result."
+    },
+    {
+      "term": "Maintainability",
+      "definition": "How easy a test is to understand and to run, the latter depending on its out-of-process dependencies."
+    },
+    {
+      "term": "Brittle test",
+      "definition": "A test that fails on refactoring even when behavior is unchanged, because it's coupled to implementation details."
+    },
+    {
+      "term": "Trivial test",
+      "definition": "A test of code so simple it's unlikely ever to break, such as a plain property; taken to the extreme, a tautology test."
+    },
+    {
+      "term": "Test pyramid",
+      "definition": "A guideline for a suite's mix: unit tests as the majority, integration tests in the middle, end-to-end tests as a small minority."
+    },
+    {
+      "term": "Black-box vs white-box testing",
+      "definition": "Black-box tests check behavior from requirements without knowing internals; white-box tests are derived from the source code's structure."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.04.c1",
+      "type": "basic",
+      "front": "What are the four attributes of a good test?",
+      "back": "Protection against regressions, resistance to refactoring, fast feedback, and maintainability. They apply to any automated test: unit, integration or end-to-end.",
+      "keyIdeaId": "unit-testing-1e.04.k1",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c2",
+      "type": "basic",
+      "front": "What is protection against regressions, and what determines it?",
+      "back": "How likely a test is to catch a bug. It depends on how much code the test runs, how complex that code is, and how important it is to the business.",
+      "keyIdeaId": "unit-testing-1e.04.k2",
+      "tags": [
+        "test-value",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c3",
+      "type": "basic",
+      "front": "Why does a test of a plain getter/setter score near zero on protection against regressions?",
+      "back": "There's almost no room for a mistake in such trivial code, so the test has little chance of ever catching a bug.",
+      "keyIdeaId": "unit-testing-1e.04.k2",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c4",
+      "type": "cloze",
+      "front": "Code you didn't write, such as {{c1::libraries and frameworks}}, counts toward protection against regressions: the best protection includes them in what the test exercises.",
+      "back": "Including them checks that your assumptions about those dependencies hold.",
+      "keyIdeaId": "unit-testing-1e.04.k2",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c5",
+      "type": "basic",
+      "front": "What is resistance to refactoring?",
+      "back": "How well a test survives changes to the code's internals without failing when the behavior is unchanged. It's measured by how few false positives the test produces.",
+      "keyIdeaId": "unit-testing-1e.04.k3",
+      "tags": [
+        "test-fragility",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c6",
+      "type": "basic",
+      "front": "What is refactoring?",
+      "back": "Changing code's structure without changing its observable behavior, usually to make it easier to read or change.",
+      "keyIdeaId": "unit-testing-1e.04.k3",
+      "tags": [
+        "refactoring",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c7",
+      "type": "basic",
+      "front": "What is a false positive in testing?",
+      "back": "A test that fails even though the functionality works: a false alarm. Also called a type I error.",
+      "keyIdeaId": "unit-testing-1e.04.k3",
+      "tags": [
+        "test-accuracy",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c8",
+      "type": "basic",
+      "front": "A team's tests often fail after harmless refactors. What happens to the team over time?",
+      "back": "They learn to ignore failures, so real bugs slip through with the false alarms, and they lose trust in the suite, so they refactor less and the code decays.",
+      "keyIdeaId": "unit-testing-1e.04.k3",
+      "tags": [
+        "test-fragility",
+        "test-accuracy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c9",
+      "type": "basic",
+      "front": "What causes false positives?",
+      "back": "Coupling tests to the implementation details of the system under test, the steps it takes, rather than the result it produces.",
+      "keyIdeaId": "unit-testing-1e.04.k4",
+      "tags": [
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c10",
+      "type": "code",
+      "front": "Why is this test brittle, and what should it check instead?\n```python\ndef test_renderer_parts():\n    sut = PageRenderer()\n    kinds = [type(p) for p in sut.parts]\n    assert kinds == [Header, Body, Footer]\n```",
+      "back": "It checks how the renderer is built, so swapping or merging parts breaks it even if the output is identical. Test the output instead: render a page and compare the resulting HTML.",
+      "keyIdeaId": "unit-testing-1e.04.k4",
+      "tags": [
+        "test-fragility",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c11",
+      "type": "code",
+      "front": "What's wrong with this repository test?\n```python\ndef test_get_by_id():\n    repo = UserRepo()\n    repo.get_by_id(5)\n    assert repo.last_sql == \\\n        \"SELECT * FROM users WHERE id = 5\"\n```",
+      "back": "It's brittle: many equivalent queries (named columns, a parameter, a different alias) return the same user, and any of them would fail the test. It checks how, not what.",
+      "keyIdeaId": "unit-testing-1e.04.k4",
+      "tags": [
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c12",
+      "type": "basic",
+      "front": "Even a test of observable behavior can fail without a bug, for example when a method gains a parameter. Why is that kind of false positive less harmful?",
+      "back": "It shows up as a compile or call error, which is obvious and quick to fix. The damaging false positives look like real failures and take time to investigate.",
+      "keyIdeaId": "unit-testing-1e.04.k4",
+      "tags": [
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c13",
+      "type": "basic",
+      "front": "What is a false negative in testing?",
+      "back": "A test that passes even though the functionality is broken: a missed bug. Also called a type II error.",
+      "keyIdeaId": "unit-testing-1e.04.k5",
+      "tags": [
+        "test-accuracy",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c14",
+      "type": "basic",
+      "front": "Which test attributes guard against false negatives, and which against false positives?",
+      "back": "Protection against regressions reduces false negatives (missed bugs). Resistance to refactoring reduces false positives (false alarms).",
+      "keyIdeaId": "unit-testing-1e.04.k5",
+      "tags": [
+        "test-accuracy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c15",
+      "type": "cloze",
+      "front": "Test accuracy can be thought of as {{c1::signal}} (bugs found) divided by noise (false alarms raised).",
+      "back": "A test that finds nothing is useless, and so is one whose real findings are buried in false alarms.",
+      "keyIdeaId": "unit-testing-1e.04.k5",
+      "tags": [
+        "test-accuracy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c16",
+      "type": "basic",
+      "front": "Why do developers tend to underrate false positives?",
+      "back": "Most projects stay small or finish before the code needs heavy refactoring, so people meet missed bugs more often than floods of false alarms. On medium and large projects, both matter equally.",
+      "keyIdeaId": "unit-testing-1e.04.k6",
+      "tags": [
+        "test-accuracy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c17",
+      "type": "basic",
+      "front": "Why are false positives less damaging early in a project?",
+      "back": "New code is clean and fresh in your mind, so there's little refactoring and you can work around false alarms. As the code ages and needs regular refactoring, they become as damaging as missed bugs.",
+      "keyIdeaId": "unit-testing-1e.04.k6",
+      "tags": [
+        "test-accuracy",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c18",
+      "type": "basic",
+      "front": "What is fast feedback, and why does it matter?",
+      "back": "How quickly a test runs. Fast tests can run after every change, so bugs are caught when they're cheapest to fix; slow tests get run less and let you go further in the wrong direction.",
+      "keyIdeaId": "unit-testing-1e.04.k7",
+      "tags": [
+        "test-value",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c19",
+      "type": "basic",
+      "front": "What two things determine a test's maintainability?",
+      "back": "How hard it is to understand (mostly its size, without artificial compression) and how hard it is to run (the out-of-process dependencies you must keep working).",
+      "keyIdeaId": "unit-testing-1e.04.k7",
+      "tags": [
+        "test-maintenance",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c20",
+      "type": "cloze",
+      "front": "A test's value estimate is the {{c1::product}} of its four attribute scores, so a zero in any one makes the whole test worthless.",
+      "back": "That's why you can't just give up one attribute to max the others.",
+      "keyIdeaId": "unit-testing-1e.04.k8",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c21",
+      "type": "basic",
+      "front": "Since all code is a liability, how high should you set the bar for keeping a test?",
+      "back": "Fairly high. A small number of highly valuable tests sustains growth better than a large number of mediocre ones.",
+      "keyIdeaId": "unit-testing-1e.04.k8",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c22",
+      "type": "basic",
+      "front": "Why is it impossible to write an ideal test?",
+      "back": "Protection against regressions, resistance to refactoring and fast feedback are mutually exclusive: you can max two of them only by sacrificing the third.",
+      "keyIdeaId": "unit-testing-1e.04.k9",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c23",
+      "type": "compare",
+      "front": "End-to-end vs trivial vs brittle tests: which attribute does each sacrifice?",
+      "back": "End-to-end tests sacrifice fast feedback. Trivial tests sacrifice protection against regressions. Brittle tests sacrifice resistance to refactoring.",
+      "keyIdeaId": "unit-testing-1e.04.k9",
+      "tags": [
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c24",
+      "type": "basic",
+      "front": "What is a brittle test?",
+      "back": "A test that fails on refactoring even when behavior is unchanged, because it's coupled to implementation details. It may catch bugs, but it raises many false alarms.",
+      "keyIdeaId": "unit-testing-1e.04.k9",
+      "tags": [
+        "test-fragility",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c25",
+      "type": "basic",
+      "front": "What is a trivial test, and what's its extreme form?",
+      "back": "A test of code so simple it's unlikely to break, like a property. Taken to the extreme it becomes a tautology test that can't fail or asserts nothing meaningful.",
+      "keyIdeaId": "unit-testing-1e.04.k9",
+      "tags": [
+        "test-value",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c26",
+      "type": "basic",
+      "front": "Why do end-to-end tests score well on resistance to refactoring?",
+      "back": "They only see the system from the user's side, as far from implementation details as possible, so a correct refactoring never changes what they observe.",
+      "keyIdeaId": "unit-testing-1e.04.k9",
+      "tags": [
+        "end-to-end-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c27",
+      "type": "basic",
+      "front": "Why is resistance to refactoring the one attribute you shouldn't trade away?",
+      "back": "It's essentially binary: a test either survives refactoring or it doesn't. You can't give up just a little of it, so the real trade-off is between protection and speed.",
+      "keyIdeaId": "unit-testing-1e.04.k10",
+      "tags": [
+        "test-fragility",
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c28",
+      "type": "cloze",
+      "front": "Eradicating {{c1::brittleness}} is the first priority on the way to a robust test suite.",
+      "back": "Max resistance to refactoring and maintainability, then choose where to sit between protection and speed.",
+      "keyIdeaId": "unit-testing-1e.04.k10",
+      "tags": [
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c29",
+      "type": "basic",
+      "front": "What is the test pyramid?",
+      "back": "A guideline for a suite's mix: many unit tests at the base, fewer integration tests in the middle, and few end-to-end tests at the top, closest to the user's experience.",
+      "keyIdeaId": "unit-testing-1e.04.k11",
+      "tags": [
+        "test-pyramid",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c30",
+      "type": "basic",
+      "front": "In the test pyramid, what does each layer trade?",
+      "back": "Higher layers favour protection against regressions; lower layers favour fast feedback. No layer should give up resistance to refactoring.",
+      "keyIdeaId": "unit-testing-1e.04.k11",
+      "tags": [
+        "test-pyramid"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c31",
+      "type": "basic",
+      "front": "When are end-to-end tests worth writing?",
+      "back": "For the most critical features, where you never want a bug, and only when unit or integration tests can't give the same protection. They're slow and costly to maintain.",
+      "keyIdeaId": "unit-testing-1e.04.k11",
+      "tags": [
+        "test-pyramid",
+        "end-to-end-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c32",
+      "type": "basic",
+      "front": "Your app is mostly simple CRUD with few business rules. How might its test pyramid look different?",
+      "back": "More like a rectangle, or even inverted: unit tests quickly become trivial, while integration tests with the database keep their value, so you have fewer unit tests and more integration tests.",
+      "keyIdeaId": "unit-testing-1e.04.k11",
+      "tags": [
+        "test-pyramid"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c33",
+      "type": "basic",
+      "front": "Black-box vs white-box testing: what's the difference?",
+      "back": "Black-box tests check behavior from requirements without knowing the internals. White-box tests are derived from the source code's structure and check its inner workings.",
+      "keyIdeaId": "unit-testing-1e.04.k12",
+      "tags": [
+        "black-box-testing",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c34",
+      "type": "compare",
+      "front": "Black-box vs white-box: which should you write by default, and why?",
+      "back": "Black-box. White-box tests can be more thorough but couple to the implementation and produce false positives, and resistance to refactoring can't be compromised.",
+      "keyIdeaId": "unit-testing-1e.04.k12",
+      "tags": [
+        "black-box-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.c35",
+      "type": "basic",
+      "front": "How should you use coverage tools if tests should be black-box?",
+      "back": "Use them white-box to find branches no test exercises, then write tests for those branches as if you didn't know the internals.",
+      "keyIdeaId": "unit-testing-1e.04.k12",
+      "tags": [
+        "black-box-testing",
+        "coverage"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.04.q1",
+      "type": "mcq",
+      "question": "A test checks a pricing function's output for five representative orders and runs in milliseconds. A refactor splits the function into three helpers. What should happen?",
+      "options": [
+        "The test fails, flagging the change",
+        "The test passes, since behavior didn't change",
+        "The test needs new mocks for the helpers",
+        "The test should be replaced with three helper tests"
+      ],
+      "answer": "The test passes, since behavior didn't change",
+      "explanation": "It checks the end result, so it's resistant to refactoring. That's exactly what you want."
+    },
+    {
+      "id": "unit-testing-1e.04.q2",
+      "type": "mcq",
+      "question": "Which test is closest to worthless under the value-is-a-product rule?",
+      "options": [
+        "A slow end-to-end test of checkout",
+        "A fast test that asserts a plain property returns what was assigned",
+        "A unit test of a discount calculation",
+        "An integration test of saving an order"
+      ],
+      "answer": "A fast test that asserts a plain property returns what was assigned",
+      "explanation": "It's fast and stable but scores near zero on protection against regressions, so its overall value is near zero."
+    },
+    {
+      "id": "unit-testing-1e.04.q3",
+      "type": "short",
+      "question": "Your team is a year into a growing product and wants to cut flaky-looking failures by writing more white-box tests that check internals precisely. Argue against it.",
+      "answer": "Checking internals raises false positives, which become as damaging as missed bugs once the code needs regular refactoring. Resistance to refactoring is all-or-nothing, so write black-box tests of observable results and use white-box analysis only to find untested branches.",
+      "explanation": "False positives grow in importance over time; black-box testing protects resistance to refactoring."
+    },
+    {
+      "id": "unit-testing-1e.04.q4",
+      "type": "short",
+      "question": "Why can't you fix a brittle test by giving up just a little resistance to refactoring for more protection?",
+      "answer": "Resistance to refactoring is essentially binary: a test that's coupled to internals breaks on refactoring, period. There's no middle setting to trade, unlike protection versus speed.",
+      "explanation": "That's why the only real slider is between protection against regressions and fast feedback."
+    },
+    {
+      "id": "unit-testing-1e.04.q5",
+      "type": "mcq",
+      "question": "An API's only out-of-process dependency is its database. What's a reasonable view of end-to-end tests there?",
+      "options": [
+        "Avoid them entirely, as always",
+        "They can be a larger share: they run fast and are cheap to maintain with only one dependency",
+        "Replace them all with unit tests",
+        "Use them only for the UI"
+      ],
+      "answer": "They can be a larger share: they run fast and are cheap to maintain with only one dependency",
+      "explanation": "Without a UI or many dependencies, end-to-end tests are nearly indistinguishable from integration tests, so the usual cost argument weakens."
+    }
+  ],
+  "applyPrompts": [
+    "Pick three tests from your suite and score each roughly on the four attributes. Which one has a zero somewhere, and what is it costing you?",
+    "Think of the last time a test failed after a refactor with no real bug. What was it coupled to, and how would you rewrite it to check the end result?",
+    "Sketch your project's actual test mix. Does it look like a pyramid? Given how much business logic you have, should it?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.04.t1",
+      "title": "Extreme tests and what they give up",
+      "columns": [
+        "Protection against regressions",
+        "Resistance to refactoring",
+        "Fast feedback"
+      ],
+      "rows": [
+        {
+          "label": "End-to-end test",
+          "cells": [
+            "High",
+            "High",
+            "Low"
+          ]
+        },
+        {
+          "label": "Trivial test",
+          "cells": [
+            "Low",
+            "High",
+            "High"
+          ]
+        },
+        {
+          "label": "Brittle test",
+          "cells": [
+            "High",
+            "Low",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-testing-1e.04.t2",
+      "title": "Black-box vs white-box testing",
+      "columns": [
+        "Protection against regressions",
+        "Resistance to refactoring",
+        "Best use"
+      ],
+      "rows": [
+        {
+          "label": "White-box",
+          "cells": [
+            "Good",
+            "Poor",
+            "Analysing tests, finding gaps"
+          ]
+        },
+        {
+          "label": "Black-box",
+          "cells": [
+            "Lower",
+            "Good",
+            "Writing tests"
+          ]
+        }
+      ]
+    }
+  ]
+}

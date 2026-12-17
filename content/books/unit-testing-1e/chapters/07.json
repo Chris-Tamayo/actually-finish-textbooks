@@ -1,0 +1,574 @@
+{
+  "chapterId": "07",
+  "weight": "core",
+  "preview": "Knowing what a good test looks like doesn't help much if the code itself resists being tested well. This chapter turns from judging tests to reshaping production code so valuable tests become cheap to write. It offers a simple map for sorting any code by how much it's worth testing and how costly it is to test, a pattern for pulling logic out of the hardest cases, and the trade-offs that appear when business decisions need data from the outside world.",
+  "summary": "Sort code by complexity or domain significance and by number of collaborators (mutable or out-of-process dependencies; values don't count). Domain model and algorithms, important with few collaborators, give the best return on unit tests. Trivial code isn't worth testing. Controllers coordinate many collaborators with little logic and get brief integration tests. Overcomplicated code, like a fat controller or an Active Record class, is both, so it's too risky to skip and too costly to unit test. Code can be deep or wide, never both.\n\nThe Humble Object pattern extracts the logic into a class with no hard-to-test dependencies, leaving a thin wrapper that needs no tests. Hexagonal and functional architecture, MVC and MVP all apply it. Injecting interfaces for the database and bus isn't enough: the domain still talks to out-of-process collaborators and needs brittle mocks.\n\nA worked refactoring of an email-change feature moves database and bus calls into an application service, puts reconstruction from raw data into factories, and adds a missing domain class so data and behavior live together. Then domain classes and factories get unit tests, constructors none, and the controller is left for integration tests. Test preconditions only when they carry domain meaning.\n\nWhen a decision needs data midway, you keep only two of domain testability, controller simplicity and performance. Pushing I/O to the edges costs performance; injecting it into the domain wrecks testability; splitting the decision into steps adds controller logic and is usually best. CanExecute/Execute keeps that logic in the domain by making a check method a precondition of the action. Domain events record changes in memory for the controller to publish afterwards, so unit tests check events instead of mocking the bus. Test each layer from the one above it, like peeling an onion.",
+  "preReadingQuestions": [
+    "How would you decide which classes in a codebase deserve the most unit tests?",
+    "A class contains important business rules and also talks to the database and a message bus. Why is that a problem for testing?",
+    "If you inject an interface for the database instead of calling it directly, is the domain class now easy to test?",
+    "What should you do when a business rule needs to look something up partway through its decision?",
+    "How could a domain class tell the outside world something happened without talking to a message bus itself?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.07.k1",
+      "text": "Code can be sorted by complexity or domain significance and by number of collaborators into domain model and algorithms, trivial code, controllers, and overcomplicated code."
+    },
+    {
+      "id": "unit-testing-1e.07.k2",
+      "text": "Complexity includes hidden decisions made by libraries the code calls, and domain significance is independent of complexity, so even branch-free business calculations are worth testing."
+    },
+    {
+      "id": "unit-testing-1e.07.k3",
+      "text": "Unit-test domain model and algorithms, skip trivial code, cover controllers briefly with integration tests, and split overcomplicated code into the other kinds."
+    },
+    {
+      "id": "unit-testing-1e.07.k4",
+      "text": "The more important or complex code is, the fewer collaborators it should have: code can be deep or wide, but never both."
+    },
+    {
+      "id": "unit-testing-1e.07.k5",
+      "text": "The Humble Object pattern extracts logic from code tied to a hard-to-test dependency, leaving a thin wrapper too simple to need tests; hexagonal and functional architectures, MVC and MVP all apply it."
+    },
+    {
+      "id": "unit-testing-1e.07.k6",
+      "text": "Making implicit dependencies explicit with injected interfaces isn't enough, because the domain still depends on out-of-process collaborators and needs brittle mock machinery to test."
+    },
+    {
+      "id": "unit-testing-1e.07.k7",
+      "text": "Domain classes should depend only on in-process dependencies, with application services doing all communication with the outside, factories handling reconstruction from raw data, and data bundled with its behavior."
+    },
+    {
+      "id": "unit-testing-1e.07.k8",
+      "text": "Test preconditions that carry domain meaning, such as invariants, and skip ones that are purely technical safeguards."
+    },
+    {
+      "id": "unit-testing-1e.07.k9",
+      "text": "When decisions need external data midway, you can keep only two of domain testability, controller simplicity and performance, and splitting the decision into steps is usually the best compromise."
+    },
+    {
+      "id": "unit-testing-1e.07.k10",
+      "text": "The CanExecute/Execute pattern keeps decisions in the domain by making a check method's success a precondition of the action, so controllers can't skip it."
+    },
+    {
+      "id": "unit-testing-1e.07.k11",
+      "text": "Domain events record meaningful changes in memory so the controller can turn them into external calls afterwards, which lets unit tests check the events instead of mocking the bus."
+    },
+    {
+      "id": "unit-testing-1e.07.k12",
+      "text": "Observable behavior works like onion layers: test each layer from the point of view of the layer above, and never verify how it calls the layers beneath."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Cyclomatic complexity",
+      "definition": "A count of the paths through code: one plus the number of branching points, counting each simple condition."
+    },
+    {
+      "term": "Domain significance",
+      "definition": "How directly code relates to the business problem the application solves."
+    },
+    {
+      "term": "Overcomplicated code",
+      "definition": "Code that is both complex or important and has many collaborators, such as a fat controller."
+    },
+    {
+      "term": "Controller (application service)",
+      "definition": "Code that orchestrates domain classes and external systems without doing complex or important work itself."
+    },
+    {
+      "term": "Humble Object pattern",
+      "definition": "Extracting logic out of code that's tied to a hard-to-test dependency, leaving a thin wrapper too simple to need tests."
+    },
+    {
+      "term": "Active Record pattern",
+      "definition": "A design where a domain object loads and saves itself, mixing business logic with database access."
+    },
+    {
+      "term": "Precondition",
+      "definition": "A check at the start of an operation that fails fast if an assumption is violated."
+    },
+    {
+      "term": "CanExecute/Execute pattern",
+      "definition": "Pairing each action with a check method whose success is a precondition of the action, keeping the decision in the domain."
+    },
+    {
+      "term": "Domain event",
+      "definition": "An immutable record, named in the past tense, of something meaningful to domain experts that happened in the application."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.07.c1",
+      "type": "basic",
+      "front": "Which two dimensions sort production code into four types?",
+      "back": "Complexity or domain significance, and the number of collaborators.",
+      "keyIdeaId": "unit-testing-1e.07.k1",
+      "tags": [
+        "types-of-code"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c2",
+      "type": "compare",
+      "front": "Domain model, trivial code, controllers, overcomplicated code: how should each be tested?",
+      "back": "Domain model and algorithms: unit test thoroughly. Trivial code: don't test. Controllers: cover briefly with integration tests. Overcomplicated code: split it into the other types first.",
+      "keyIdeaId": "unit-testing-1e.07.k3",
+      "tags": [
+        "types-of-code",
+        "testing-strategy"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c3",
+      "type": "basic",
+      "front": "What is cyclomatic complexity?",
+      "back": "A count of the independent paths through code: one plus the number of branching points, counting each simple condition separately. It's also the number of tests needed for full branch coverage.",
+      "keyIdeaId": "unit-testing-1e.07.k2",
+      "tags": [
+        "types-of-code",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c4",
+      "type": "code",
+      "front": "What is the cyclomatic complexity of this function?\n```python\ndef fee(order):\n    if order.rush and order.total > 100:\n        return 20\n    return 5\n```",
+      "back": "3. There are two simple conditions joined by `and`, which count as two branching points: 1 + 2 = 3.",
+      "keyIdeaId": "unit-testing-1e.07.k2",
+      "tags": [
+        "types-of-code"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c5",
+      "type": "basic",
+      "front": "What is domain significance?",
+      "back": "How directly code relates to the business problem the application solves. Domain-layer code usually has it; utility code usually doesn't.",
+      "keyIdeaId": "unit-testing-1e.07.k2",
+      "tags": [
+        "types-of-code",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c6",
+      "type": "basic",
+      "front": "An order-total method has no branches at all. Is it still worth unit testing?",
+      "back": "Yes, if it's business-critical. Domain significance and complexity are independent, and either one makes code test-worthy.",
+      "keyIdeaId": "unit-testing-1e.07.k2",
+      "tags": [
+        "types-of-code",
+        "test-value"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c7",
+      "type": "basic",
+      "front": "A factory that builds an object from a raw database row has just one branch. Why might it still be complex enough to test?",
+      "back": "Indexing into the row and casting each value hide decisions inside the language and libraries, each a chance for something to go wrong. Complexity includes those implicit branches.",
+      "keyIdeaId": "unit-testing-1e.07.k2",
+      "tags": [
+        "types-of-code"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c8",
+      "type": "basic",
+      "front": "Why does code with many collaborators make unit tests expensive?",
+      "back": "Each collaborator has to be put into a known state and then checked afterwards, which makes tests longer and harder to maintain. Out-of-process collaborators also need mock machinery.",
+      "keyIdeaId": "unit-testing-1e.07.k1",
+      "tags": [
+        "types-of-code",
+        "test-maintenance"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c9",
+      "type": "basic",
+      "front": "What is overcomplicated code, and why is it the hardest to deal with?",
+      "back": "Code that's both complex or important and has many collaborators, like a fat controller. It's too risky to leave untested but too expensive to unit test.",
+      "keyIdeaId": "unit-testing-1e.07.k3",
+      "tags": [
+        "types-of-code",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c10",
+      "type": "basic",
+      "front": "What is a controller (application service), in terms of the four types of code?",
+      "back": "Code that orchestrates many collaborators, domain classes and external systems, without doing complex or important work itself.",
+      "keyIdeaId": "unit-testing-1e.07.k3",
+      "tags": [
+        "types-of-code",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c11",
+      "type": "cloze",
+      "front": "The more important or complex code is, the fewer {{c1::collaborators}} it should have.",
+      "back": "Code can be deep (complex or important) or wide (many collaborators), but never both.",
+      "keyIdeaId": "unit-testing-1e.07.k4",
+      "tags": [
+        "types-of-code"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c12",
+      "type": "basic",
+      "front": "What is the Humble Object pattern?",
+      "back": "Pull logic out of code that's tied to a hard-to-test dependency into its own class, leaving a thin wrapper so simple it needs no tests.",
+      "keyIdeaId": "unit-testing-1e.07.k5",
+      "tags": [
+        "humble-object",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c13",
+      "type": "basic",
+      "front": "Name some well-known designs that are forms of the Humble Object pattern.",
+      "back": "Hexagonal architecture, functional architecture, and MVC/MVP, where the controller or presenter is the humble glue. DDD aggregates also help by reducing connections between classes.",
+      "keyIdeaId": "unit-testing-1e.07.k5",
+      "tags": [
+        "humble-object"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c14",
+      "type": "compare",
+      "front": "Hexagonal vs functional architecture as Humble Objects: what does each separate business logic from?",
+      "back": "Hexagonal separates it from out-of-process dependencies. Functional separates it from all collaborators, so the core works only with values.",
+      "keyIdeaId": "unit-testing-1e.07.k5",
+      "tags": [
+        "humble-object",
+        "functional-architecture"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c15",
+      "type": "basic",
+      "front": "What is the Active Record pattern, and why does it scale poorly?",
+      "back": "A domain object that loads and saves itself. It mixes business logic with database access, which puts important code in the overcomplicated quadrant as the codebase grows.",
+      "keyIdeaId": "unit-testing-1e.07.k6",
+      "tags": [
+        "types-of-code",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c16",
+      "type": "code",
+      "front": "A domain class now takes interfaces instead of calling the database and bus directly. Why isn't that enough?\n```python\nclass Account:\n    def __init__(self, db: Db, bus: Bus): ...\n    def change_email(self, new):\n        row = self.db.load(self.id)\n        ...\n        self.bus.publish(EmailChanged(...))\n```",
+      "back": "The class still depends on out-of-process collaborators, just behind interfaces. Tests need mock machinery, and mocking the database makes them brittle. Move the I/O into an application service so the class works on in-memory data.",
+      "keyIdeaId": "unit-testing-1e.07.k6",
+      "tags": [
+        "humble-object",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c17",
+      "type": "basic",
+      "front": "After extracting I/O from a domain class, where should building it from raw database rows go?",
+      "back": "Into an ORM mapping or a factory in the domain layer, not the controller, which should only orchestrate and hold no logic.",
+      "keyIdeaId": "unit-testing-1e.07.k7",
+      "tags": [
+        "humble-object"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c18",
+      "type": "basic",
+      "front": "A user method returns the company's updated employee count. What does that suggest?",
+      "back": "A misplaced responsibility, which hints at a missing abstraction. Add a Company class that owns its data and the operations on it (tell, don't ask), and let the user tell the company to update.",
+      "keyIdeaId": "unit-testing-1e.07.k7",
+      "tags": [
+        "encapsulation",
+        "humble-object"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c19",
+      "type": "basic",
+      "front": "What is a precondition?",
+      "back": "A check at the start of an operation that fails fast if an assumption is violated, stopping a bug before it spreads or reaches the database.",
+      "keyIdeaId": "unit-testing-1e.07.k8",
+      "tags": [
+        "preconditions",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c20",
+      "type": "compare",
+      "front": "\"Employee count can never go negative\" vs \"the raw row must have at least three fields\": which precondition deserves a test?",
+      "back": "The employee count one: it's a domain invariant. The row-length check is a technical safeguard with no domain meaning, so it's not worth testing.",
+      "keyIdeaId": "unit-testing-1e.07.k8",
+      "tags": [
+        "preconditions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c21",
+      "type": "basic",
+      "front": "When a decision needs external data midway, which three attributes are in tension?",
+      "back": "Domain model testability, controller simplicity and performance. You can keep only two.",
+      "keyIdeaId": "unit-testing-1e.07.k9",
+      "tags": [
+        "controllers",
+        "trade-offs"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c22",
+      "type": "compare",
+      "front": "Pushing all I/O to the edges vs injecting dependencies into the domain vs splitting the decision: what does each give up?",
+      "back": "Edges: performance. Injecting into the domain: domain testability, so avoid it. Splitting into steps: controller simplicity, usually the best compromise.",
+      "keyIdeaId": "unit-testing-1e.07.k9",
+      "tags": [
+        "controllers",
+        "trade-offs"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c23",
+      "type": "basic",
+      "front": "What is the CanExecute/Execute pattern?",
+      "back": "Pair an action with a check method, like `can_change_email()`, and make the check's success a precondition of the action, so the decision stays in the domain.",
+      "keyIdeaId": "unit-testing-1e.07.k10",
+      "tags": [
+        "controllers",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c24",
+      "type": "code",
+      "front": "Why does this make the controller's if statement not worth testing?\n```python\nclass User:\n    def can_change_email(self):\n        return None if not self.confirmed else \"Email confirmed\"\n    def change_email(self, new, company):\n        assert self.can_change_email() is None\n        ...\n```",
+      "back": "The controller can't skip the check, since `change_email` enforces it. All the decision logic lives in `User`, and unit testing that precondition there is enough.",
+      "keyIdeaId": "unit-testing-1e.07.k10",
+      "tags": [
+        "controllers",
+        "preconditions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c25",
+      "type": "basic",
+      "front": "What is a domain event?",
+      "back": "An immutable record, named in the past tense, of something meaningful to domain experts that happened in the application. It's often used to notify external systems.",
+      "keyIdeaId": "unit-testing-1e.07.k11",
+      "tags": [
+        "domain-events",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c26",
+      "type": "basic",
+      "front": "A controller sends an email-changed message even when the email didn't change. How do domain events fix this without putting logic in the controller?",
+      "back": "The domain class adds an EmailChanged event only when the email actually changes. The controller just publishes whatever events exist, and a unit test checks the event list.",
+      "keyIdeaId": "unit-testing-1e.07.k11",
+      "tags": [
+        "domain-events"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c27",
+      "type": "basic",
+      "front": "The controller still saves the user unconditionally after adopting domain events. Why is that acceptable while the bus messages aren't?",
+      "back": "Only your app uses its database, so the number of writes is an implementation detail as long as the final state is right. Bus messages are seen by other systems, so they must be sent only when the change happened.",
+      "keyIdeaId": "unit-testing-1e.07.k11",
+      "tags": [
+        "domain-events",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c28",
+      "type": "cloze",
+      "front": "It's easier to test {{c1::abstractions}} than the things they abstract.",
+      "back": "Domain events stand in for future bus messages; in-memory state changes stand in for future database writes.",
+      "keyIdeaId": "unit-testing-1e.07.k11",
+      "tags": [
+        "domain-events",
+        "testability"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c29",
+      "type": "basic",
+      "front": "Can every decision be kept out of controllers?",
+      "back": "No. Checks like email uniqueness need the database, and reacting to an external system's failure happens where the call is made. That logic stays in the controller and is covered by integration tests.",
+      "keyIdeaId": "unit-testing-1e.07.k9",
+      "tags": [
+        "controllers"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c30",
+      "type": "basic",
+      "front": "How should you think about observable behavior across the layers of a call stack?",
+      "back": "Like onion layers: test each layer from the perspective of the layer above it, and don't verify how it calls the layers beneath, which are implementation details at that level.",
+      "keyIdeaId": "unit-testing-1e.07.k12",
+      "tags": [
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.c31",
+      "type": "basic",
+      "front": "A domain class has two in-process domain collaborators. Should a test mock them and verify the calls?",
+      "back": "No. A couple of in-process collaborators don't make code overcomplicated, but calls between domain classes are implementation details, so don't verify them with mocks.",
+      "keyIdeaId": "unit-testing-1e.07.k12",
+      "tags": [
+        "mocks",
+        "observable-behavior"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.07.q1",
+      "type": "mcq",
+      "question": "A class computes shipping rules and also reads from the database and posts to a queue. Which quadrant is it in, and what should you do?",
+      "options": [
+        "Domain model; unit test it thoroughly",
+        "Controller; cover with integration tests",
+        "Overcomplicated; split the logic from the orchestration",
+        "Trivial; skip testing"
+      ],
+      "answer": "Overcomplicated; split the logic from the orchestration",
+      "explanation": "It's both important and collaborator-heavy. Extract the rules into a domain class and leave a thin controller."
+    },
+    {
+      "id": "unit-testing-1e.07.q2",
+      "type": "short",
+      "question": "A teammate says, \"I've injected interfaces for the database and the bus into our domain class, so it's testable now.\" What's still wrong?",
+      "answer": "The domain class still depends on out-of-process collaborators, just through interfaces. Tests need mock setups, and mocking the database makes them brittle. Move the I/O to an application service so the domain class takes and returns in-memory data.",
+      "explanation": "The types-of-code map doesn't care whether a dependency is injected; an out-of-process collaborator still makes the code wide."
+    },
+    {
+      "id": "unit-testing-1e.07.q3",
+      "type": "mcq",
+      "question": "Which approach to a mid-decision data lookup should you usually avoid?",
+      "options": [
+        "Fetch all data up front at the edges",
+        "Pass the database into the domain model",
+        "Split the decision into steps in the controller",
+        "Use the CanExecute/Execute pattern"
+      ],
+      "answer": "Pass the database into the domain model",
+      "explanation": "It puts important code back into the overcomplicated quadrant. The other options trade performance or controller simplicity instead."
+    },
+    {
+      "id": "unit-testing-1e.07.q4",
+      "type": "short",
+      "question": "How do domain events make it easier to test that a message is sent only when an email really changes?",
+      "answer": "The domain class records an event only when the email changes, in memory. A unit test checks the event list directly, with no mocks. The controller just publishes the events, so it needs only a few integration tests.",
+      "explanation": "Domain events move the decision about whether to notify into the domain, where output- and state-based tests can reach it."
+    },
+    {
+      "id": "unit-testing-1e.07.q5",
+      "type": "mcq",
+      "question": "Which precondition is worth a unit test?",
+      "options": [
+        "A non-negative account balance rule",
+        "A check that a raw row has enough columns",
+        "A null check on a logger argument",
+        "An assertion that a list index is in range"
+      ],
+      "answer": "A non-negative account balance rule",
+      "explanation": "It's a domain invariant. The others are technical safeguards with no business meaning."
+    }
+  ],
+  "applyPrompts": [
+    "Pick five classes in a codebase you know and place each on the types-of-code map. Which ones are overcomplicated, and what would you extract from them?",
+    "Find a controller or handler with business rules mixed into its orchestration. Sketch what moving those rules into a domain class would look like.",
+    "Does your system send notifications or messages from deep inside business logic? How would recording domain events and publishing them afterwards change your tests?"
+  ],
+  "compareTables": [
+    {
+      "id": "unit-testing-1e.07.t1",
+      "title": "Four types of code",
+      "columns": [
+        "Complexity or significance",
+        "Collaborators",
+        "How to test"
+      ],
+      "rows": [
+        {
+          "label": "Domain model and algorithms",
+          "cells": [
+            "High",
+            "Few",
+            "Unit test thoroughly"
+          ]
+        },
+        {
+          "label": "Trivial code",
+          "cells": [
+            "Low",
+            "Few",
+            "Don't test"
+          ]
+        },
+        {
+          "label": "Controllers",
+          "cells": [
+            "Low",
+            "Many",
+            "A few integration tests"
+          ]
+        },
+        {
+          "label": "Overcomplicated code",
+          "cells": [
+            "High",
+            "Many",
+            "Split it first"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-testing-1e.07.t2",
+      "title": "Handling a mid-decision lookup",
+      "columns": [
+        "Domain testability",
+        "Controller simplicity",
+        "Performance"
+      ],
+      "rows": [
+        {
+          "label": "Push all I/O to the edges",
+          "cells": [
+            "Kept",
+            "Kept",
+            "Lost"
+          ]
+        },
+        {
+          "label": "Inject I/O into the domain",
+          "cells": [
+            "Lost",
+            "Kept",
+            "Kept"
+          ]
+        },
+        {
+          "label": "Split the decision into steps",
+          "cells": [
+            "Kept",
+            "Lost",
+            "Kept"
+          ]
+        }
+      ]
+    }
+  ]
+}

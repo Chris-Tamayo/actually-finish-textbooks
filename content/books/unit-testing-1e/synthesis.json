@@ -1,0 +1,82 @@
+{
+  "bookId": "unit-testing-1e",
+  "items": [
+    {
+      "id": "unit-testing-1e.s1",
+      "afterChapter": "03",
+      "chapterIds": [
+        "01",
+        "02",
+        "03"
+      ],
+      "prompt": "A teammate says, \"We have thousands of tests and 90% coverage, so our suite is in great shape.\" Using Part 1, explain what unit testing is actually for, why that claim doesn't prove much, and how the definition of a unit test you adopt shapes what a good test looks like.",
+      "keyPoints": [
+        "The goal of unit testing is sustainable growth, keeping development speed steady as the code ages.",
+        "Every test has ongoing costs, so tests are a liability and only those with clearly positive net value belong in the suite.",
+        "Coverage is a good negative indicator but a bad positive one: it can't tell whether outcomes are checked or how library code behaves.",
+        "The classical school isolates tests from each other and treats a unit as a unit of behavior; the London school isolates classes and mocks collaborators, which tends to overspecify.",
+        "Well-shaped tests follow arrange-act-assert with one act, share setup through factory methods, and are named as plain-English facts about behavior."
+      ]
+    },
+    {
+      "id": "unit-testing-1e.s2",
+      "afterChapter": "07",
+      "chapterIds": [
+        "04",
+        "05",
+        "06",
+        "07"
+      ],
+      "prompt": "Your team's tests break every time someone refactors, so people have stopped refactoring. Using Part 2, diagnose the likely causes and lay out a plan to make the suite valuable again, covering both test changes and production-code changes.",
+      "keyPoints": [
+        "Judge tests on protection against regressions, resistance to refactoring, fast feedback and maintainability; value is roughly their product.",
+        "Frequent false alarms come from coupling tests to implementation details, and resistance to refactoring is the one attribute you can't trade away.",
+        "Mocks are legitimate only for interactions that cross the application boundary with externally visible side effects; asserting on stubs or internal calls is overspecification.",
+        "Prefer output-based tests, then state-based, using communication-based tests sparingly; a functional core with a thin mutable shell enables more output-based tests.",
+        "Refactor overcomplicated code with the Humble Object pattern so domain logic has few collaborators and controllers only orchestrate; domain events and CanExecute/Execute keep decisions in the domain."
+      ]
+    },
+    {
+      "id": "unit-testing-1e.s3",
+      "afterChapter": "10",
+      "chapterIds": [
+        "08",
+        "09",
+        "10"
+      ],
+      "prompt": "You're adding integration tests to a service that has its own Postgres database, publishes events to a message bus other teams consume, and writes audit logs that the support team reads. Using Part 3, describe which tests you'd write and how you'd handle each dependency.",
+      "keyPoints": [
+        "Cover edge cases with unit tests and use integration tests for the longest happy path plus edge cases unit tests can't reach; failing fast can replace some tests.",
+        "The service's own database is a managed dependency: use a real instance of the same vendor and check its final state, with a separate unit of work per test section.",
+        "The bus is unmanaged: mock it at the system edge, ideally with a spy, checking exact messages and that no unexpected ones were sent.",
+        "Support logging is a business requirement: raise domain events, route them through a domain-specific logger, and mock that logger.",
+        "Keep the database schema and reference data in migrations under source control, run integration tests sequentially, and clean data at the start of each test."
+      ]
+    },
+    {
+      "id": "unit-testing-1e.s4",
+      "afterChapter": "11",
+      "chapterIds": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11"
+      ],
+      "prompt": "A new team lead asks you for the handful of testing principles the team should adopt. Drawing on the whole book, write the short list you'd give, with one line on why each matters.",
+      "keyPoints": [
+        "Aim for sustainable growth: keep only tests whose value clearly exceeds their upkeep, judged on the four attributes rather than coverage.",
+        "Test observable behavior only, black-box, and never give up resistance to refactoring; avoid exposing private methods or state for tests.",
+        "Separate business logic from orchestration so the domain has few collaborators; unit test the domain, cover controllers with a few integration tests, and skip trivial code.",
+        "Use real managed dependencies in integration tests and mock only unmanaged ones, at the system edge, and only types you own.",
+        "Keep tests independent and readable: one act per unit test, factory methods for setup, hard-coded expected values, and explicit dependencies such as time passed as values."
+      ]
+    }
+  ]
+}

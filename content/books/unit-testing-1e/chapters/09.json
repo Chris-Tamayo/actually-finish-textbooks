@@ -1,0 +1,303 @@
+{
+  "chapterId": "09",
+  "weight": "supporting",
+  "preview": "Restricting mocks to dependencies the outside world can see gets you most of the way to useful mocking, but not all of it. This short chapter covers the rest: where along the chain of wrappers a mock should sit, when a handwritten double beats a library-generated one, and a handful of rules about how many mocks to use, what to verify on them, and which types are safe to mock at all.",
+  "summary": "Mocks belong only on unmanaged dependencies. Beyond that, place the mock at the very edge of the system: on the last type your code calls before the dependency, such as a thin wrapper around a message-bus client, not a higher-level class that builds domain-specific messages. That makes the test run more of your code, improving protection against regressions, and makes it check what outside systems actually receive, the raw message, which improves resistance to refactoring. Once the higher-level class is no longer mocked, its single-implementation interface can go.\n\nAt the edge, a handwritten spy often beats a library mock: it can offer fluent, reusable assertions that read almost like sentences. Unlike asserting through a production wrapper, a spy is test code, so it acts as an independent auditor of the message format. Tests in general shouldn't lean on production code for their expected values; duplicate literals if needed, or you risk tautology tests. You can still call it a mock to avoid confusing colleagues.\n\nNot every unmanaged dependency needs the same strictness. Message formats must stay exact because you can't predict how other systems react to changes; support logs only need the entry and its information to exist, so mocking the domain logger is enough.\n\nFurther rules: mocks are for integration tests only, since only controllers talk to unmanaged dependencies and domain classes shouldn't. \"One mock per test\" is a myth; the number of mocks equals the number of unmanaged dependencies in the operation. Verify both that expected calls happened and that no unexpected ones did, including the exact count. Only mock types you own: write adapters over third-party libraries that reach unmanaged dependencies, so you mock your own understanding of them and contain library upgrades in one place. This doesn't apply to in-process libraries or an ORM over your own database.",
+  "preReadingQuestions": [
+    "If your code calls a message-sending class that calls a bus client that calls the vendor SDK, which one should a test mock?",
+    "When would you hand-write a test double instead of generating one with a library?",
+    "Is \"one mock per test\" a good rule?",
+    "Why might checking that a message was sent not be enough?",
+    "What's the risk in mocking a third-party library's interface directly?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.09.k1",
+      "text": "Verify interactions with an unmanaged dependency at the very edge of your system by mocking the last type before the dependency, which increases both protection against regressions and resistance to refactoring."
+    },
+    {
+      "id": "unit-testing-1e.09.k2",
+      "text": "A handwritten spy at the system edge allows reusable, fluent assertions and serves as an independent check on the message format, unlike asserting through production wrappers."
+    },
+    {
+      "id": "unit-testing-1e.09.k3",
+      "text": "Tests shouldn't rely on production code for expected values; use their own literals so they stay an independent checkpoint rather than a tautology."
+    },
+    {
+      "id": "unit-testing-1e.09.k4",
+      "text": "Unmanaged dependencies don't all need the same strictness: message formats must stay exact, but for support logs it's enough that the entry and its information exist."
+    },
+    {
+      "id": "unit-testing-1e.09.k5",
+      "text": "Mocks belong in integration tests only, because only controllers should talk to unmanaged dependencies."
+    },
+    {
+      "id": "unit-testing-1e.09.k6",
+      "text": "The number of mocks in a test doesn't matter; it simply equals the number of unmanaged dependencies involved in the operation."
+    },
+    {
+      "id": "unit-testing-1e.09.k7",
+      "text": "Verify both that expected calls happened and that no unexpected calls did, including the exact number of calls."
+    },
+    {
+      "id": "unit-testing-1e.09.k8",
+      "text": "Only mock types you own: wrap third-party libraries that reach unmanaged dependencies in your own adapters and mock those."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Spy (handwritten mock)",
+      "definition": "A test double written by hand that records calls so tests can check them, often with reusable, fluent assertions."
+    },
+    {
+      "term": "Tautology test",
+      "definition": "A test that can't meaningfully fail, for example because it computes its expected value with the same production code it's checking."
+    },
+    {
+      "term": "Adapter (anti-corruption layer)",
+      "definition": "Your own wrapper over a third-party library that exposes only what you need, in your domain's terms."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.09.c1",
+      "type": "basic",
+      "front": "Where along the call chain should you mock an unmanaged dependency?",
+      "back": "At the very edge: the last type your code calls before the dependency itself, such as a thin wrapper around the bus client.",
+      "keyIdeaId": "unit-testing-1e.09.k1",
+      "tags": [
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c2",
+      "type": "code",
+      "front": "Your code calls `Notifications.email_changed(id, addr)`, which formats a string and calls `bus.send(text)`. Which should the integration test mock, and why?\n```python\nclass Notifications:\n    def __init__(self, bus): self.bus = bus\n    def email_changed(self, uid, addr):\n        self.bus.send(f\"type=EMAIL;id={uid};to={addr}\")\n```",
+      "back": "Mock `bus`, the last link, and assert on the exact text sent. More of your code runs (better protection), and you check what outside systems receive rather than an internal method call (better resistance to refactoring).",
+      "keyIdeaId": "unit-testing-1e.09.k1",
+      "tags": [
+        "mocks",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c3",
+      "type": "basic",
+      "front": "Why does mocking at the system edge improve resistance to refactoring?",
+      "back": "Outside systems only see the final message, not which of your classes built it. Checking the message means you can restructure those classes freely as long as the format holds.",
+      "keyIdeaId": "unit-testing-1e.09.k1",
+      "tags": [
+        "mocks",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c4",
+      "type": "basic",
+      "front": "Once tests mock the edge wrapper instead of the higher-level message class, what happens to that class's interface?",
+      "back": "If it has only one implementation, it can be deleted: mocking was its only justification.",
+      "keyIdeaId": "unit-testing-1e.09.k1",
+      "tags": [
+        "interfaces",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c5",
+      "type": "basic",
+      "front": "What is a spy, and why can it beat a library mock at the system edge?",
+      "back": "A handwritten double that records calls. At the edge it can expose reusable, fluent assertions, which makes tests shorter and more readable.",
+      "keyIdeaId": "unit-testing-1e.09.k2",
+      "tags": [
+        "test-doubles",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c6",
+      "type": "code",
+      "front": "How does this spy improve the test's assertions?\n```python\nclass BusSpy:\n    def __init__(self): self.sent = []\n    def send(self, msg): self.sent.append(msg)\n    def should_send(self, n):\n        assert len(self.sent) == n\n        return self\n    def with_email_changed(self, uid, to):\n        assert f\"type=EMAIL;id={uid};to={to}\" in self.sent\n        return self\n```",
+      "back": "Assertions become reusable and chainable, like `spy.should_send(1).with_email_changed(5, \"a@x.com\")`. And because the format is written in test code, the spy catches any change to the real message.",
+      "keyIdeaId": "unit-testing-1e.09.k2",
+      "tags": [
+        "test-doubles",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c7",
+      "type": "basic",
+      "front": "Why isn't asserting with a spy the same as mocking the production message class, even though the assertions look alike?",
+      "back": "The spy is test code with its own copy of the message format, so it's an independent check. Mocking the production class trusts that production code builds the right message.",
+      "keyIdeaId": "unit-testing-1e.09.k2",
+      "tags": [
+        "mocks",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c8",
+      "type": "basic",
+      "front": "What is a tautology test?",
+      "back": "A test that can't meaningfully fail, for instance because it computes its expected value with the same production code it checks.",
+      "keyIdeaId": "unit-testing-1e.09.k3",
+      "tags": [
+        "test-value",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c9",
+      "type": "cloze",
+      "front": "Tests should act like {{c1::auditors}}: use their own literals for expected values rather than trusting production code.",
+      "back": "Duplicating a constant from production code is fine; reusing production code to build the expectation isn't.",
+      "keyIdeaId": "unit-testing-1e.09.k3",
+      "tags": [
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c10",
+      "type": "compare",
+      "front": "Message bus vs support logger: which needs its mock at the very edge, and why?",
+      "back": "The message bus. Other systems may break if a message's structure changes, so check the exact text. For support logs, what matters is that the entry and its information exist, so mocking the domain logger is enough.",
+      "keyIdeaId": "unit-testing-1e.09.k4",
+      "tags": [
+        "mocks",
+        "logging"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c11",
+      "type": "basic",
+      "front": "Why should mocks appear only in integration tests?",
+      "back": "Only controllers should talk to unmanaged dependencies, and tests of controllers are integration tests. Domain classes have no unmanaged dependencies, so unit tests have nothing to mock.",
+      "keyIdeaId": "unit-testing-1e.09.k5",
+      "tags": [
+        "mocks",
+        "integration-testing"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c12",
+      "type": "basic",
+      "front": "Is \"only one mock per test\" a good rule?",
+      "back": "No. It comes from thinking a unit is a unit of code. The number of mocks just equals the number of unmanaged dependencies in the operation you're testing.",
+      "keyIdeaId": "unit-testing-1e.09.k6",
+      "tags": [
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c13",
+      "type": "basic",
+      "front": "What two things must you verify about calls to an unmanaged dependency?",
+      "back": "That expected calls happened, and that no unexpected calls did. Backward compatibility works both ways: don't miss messages, and don't send extra ones.",
+      "keyIdeaId": "unit-testing-1e.09.k7",
+      "tags": [
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c14",
+      "type": "code",
+      "front": "What's missing from this verification?\n```python\nbus.send.assert_any_call(\"type=EMAIL;id=5;to=a@x.com\")\n```",
+      "back": "It only checks the message was sent at some point. It doesn't check it was sent exactly once or that nothing else was sent. Check the exact count and that there were no other calls.",
+      "keyIdeaId": "unit-testing-1e.09.k7",
+      "tags": [
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c15",
+      "type": "basic",
+      "front": "What does \"only mock types you own\" mean?",
+      "back": "Write your own adapter over a third-party library that reaches an unmanaged dependency, and mock the adapter, never the library's own types.",
+      "keyIdeaId": "unit-testing-1e.09.k8",
+      "tags": [
+        "mocks",
+        "adapters"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c16",
+      "type": "basic",
+      "front": "Why not mock a vendor SDK's interface directly, even if it's clean?",
+      "back": "You may not know exactly how it behaves, so your mock might not match reality. An adapter states your relationship with the library in your terms and contains the ripple effect of upgrades to one class.",
+      "keyIdeaId": "unit-testing-1e.09.k8",
+      "tags": [
+        "mocks",
+        "adapters"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c17",
+      "type": "basic",
+      "front": "What is an adapter, or anti-corruption layer, in this context?",
+      "back": "Your own wrapper over a third-party library that hides its complexity and exposes only what you need, in your domain's language.",
+      "keyIdeaId": "unit-testing-1e.09.k8",
+      "tags": [
+        "adapters",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.09.c18",
+      "type": "basic",
+      "front": "Do you need your own wrapper over a date library or over an ORM used for your own database?",
+      "back": "No. \"Mock your own types\" applies only to libraries that reach unmanaged dependencies. In-process libraries and managed dependencies don't get mocked, so wrapping them rarely pays off.",
+      "keyIdeaId": "unit-testing-1e.09.k8",
+      "tags": [
+        "adapters",
+        "mocks"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.09.q1",
+      "type": "mcq",
+      "question": "Your code goes controller, then event dispatcher, then a domain message class, then a bus wrapper, then the vendor SDK. Which should an integration test mock?",
+      "options": [
+        "The event dispatcher",
+        "The domain message class",
+        "The bus wrapper",
+        "The controller"
+      ],
+      "answer": "The bus wrapper",
+      "explanation": "It's the last type you own before the unmanaged dependency, so mocking it exercises the most code and checks the actual message sent."
+    },
+    {
+      "id": "unit-testing-1e.09.q2",
+      "type": "short",
+      "question": "A test computes its expected message by calling the same formatting function production uses. What's the problem?",
+      "answer": "The test trusts production code, so a format change breaks production and the test agrees. It becomes a tautology. Write the expected message as a literal in the test.",
+      "explanation": "Tests should be an independent checkpoint on the code they cover."
+    },
+    {
+      "id": "unit-testing-1e.09.q3",
+      "type": "mcq",
+      "question": "Why can a test reasonably check a domain logger call, rather than the raw text written to the log?",
+      "options": [
+        "Loggers can't be mocked at the edge",
+        "Log readers care that the entry and its information exist, not its exact text format",
+        "Logging isn't an unmanaged dependency",
+        "Logs are an implementation detail"
+      ],
+      "answer": "Log readers care that the entry and its information exist, not its exact text format",
+      "explanation": "Support logs need weaker backward compatibility than bus messages, so the domain-level mock gives enough protection."
+    },
+    {
+      "id": "unit-testing-1e.09.q4",
+      "type": "short",
+      "question": "A reviewer flags a test for using three mocks, citing \"one mock per test.\" How do you respond?",
+      "answer": "The rule assumes a unit is a unit of code. The test checks one unit of behavior that happens to touch three unmanaged dependencies, so three mocks is exactly right. The mock count follows from the dependencies, not from a style rule.",
+      "explanation": "The number of mocks equals the number of unmanaged dependencies in the operation."
+    }
+  ],
+  "applyPrompts": [
+    "Find an integration test that mocks a high-level notification or messaging class. What does the outside system actually receive, and could the test check that instead?",
+    "Look for mocks in your unit tests. Which unmanaged dependency is each one standing in for, and why is a domain class talking to it?",
+    "Which third-party SDKs does your code use to reach external systems? Are they behind your own adapters, or mocked directly?"
+  ]
+}

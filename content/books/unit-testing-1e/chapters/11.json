@@ -1,0 +1,300 @@
+{
+  "chapterId": "11",
+  "weight": "supporting",
+  "preview": "Some testing habits look sensible in the moment and cause trouble later. This closing chapter gathers a handful of them, from testing private methods to faking the clock, and checks each against the principles from earlier in the book. Most turn out to be one idea in different clothes: tests should see the code exactly the way its real clients do.",
+  "summary": "Don't make private methods public just to test them; that couples tests to implementation details. Test them through the observable behavior that uses them. If that leaves a complex private method poorly covered, either it's dead code to delete, or it's a missing abstraction to extract into its own class, which can then get output-based tests. Rarely, a private member really is observable behavior, such as a constructor an ORM uses to restore objects; making it public, with its preconditions intact, or calling it via reflection is fine.\n\nDon't expose private state for tests either. Tests should interact with the code exactly as production code does, with no special privileges. Check what production code actually relies on, such as the discount a promotion grants, not the private status field behind it.\n\nDon't leak domain knowledge into tests by recomputing the expected result with the same algorithm; such tests can't tell real failures from false alarms and get \"fixed\" by copying the new code. Hard-code expected values worked out independently, ideally with a domain expert or from a legacy system's output.\n\nCode pollution is production code that exists only for tests, like an \"is test environment\" flag; it mixes concerns and adds paths that could run by mistake. Replace switches with an interface plus a fake implementation. The interface is still mild pollution, but it holds no code and can't misfire.\n\nNeeding to mock a concrete class, overriding one method while keeping the rest, signals a class with two responsibilities, typically logic plus access to an unmanaged dependency. Split it with a Humble Object: a gateway behind an interface, and a calculator with the logic.\n\nFor time, a static ambient clock pollutes production code and shares state between tests. Inject time explicitly instead, preferably as a plain value. A practical compromise is to inject a time service into the controller and pass the current time as a value into the domain.",
+  "preReadingQuestions": [
+    "How would you test a complex private method without making it public?",
+    "If a test can't see an object's internal status, what should it check instead?",
+    "What's wrong with computing a test's expected value using the same formula as the production code?",
+    "Is a flag that turns off logging in tests a harmless convenience?",
+    "What's the best way to make code that reads the current time testable?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "unit-testing-1e.11.k1",
+      "text": "Don't expose private methods to test them; test them indirectly through the observable behavior that uses them."
+    },
+    {
+      "id": "unit-testing-1e.11.k2",
+      "text": "A complex private method that public tests can't cover well is either dead code to delete or a missing abstraction to extract into its own class."
+    },
+    {
+      "id": "unit-testing-1e.11.k3",
+      "text": "In rare cases a private member is part of observable behavior, such as a constructor an ORM uses, and then exposing it or using reflection in tests is fine."
+    },
+    {
+      "id": "unit-testing-1e.11.k4",
+      "text": "Don't expose private state for testing: tests should interact with the code exactly as production code does and check only what production code relies on."
+    },
+    {
+      "id": "unit-testing-1e.11.k5",
+      "text": "Don't leak domain knowledge into tests by reimplementing the algorithm; hard-code expected results worked out independently of the code under test."
+    },
+    {
+      "id": "unit-testing-1e.11.k6",
+      "text": "Code pollution, production code that exists only for tests such as environment switches, mixes concerns; prefer an interface with a fake implementation."
+    },
+    {
+      "id": "unit-testing-1e.11.k7",
+      "text": "Needing to mock a concrete class to keep part of its behavior means the class has two responsibilities and should be split."
+    },
+    {
+      "id": "unit-testing-1e.11.k8",
+      "text": "Representing time as a static ambient context pollutes production code and shares state between tests; inject time explicitly, preferably as a plain value."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Anti-pattern",
+      "definition": "A familiar fix for a recurring problem that seems right at first but backfires later."
+    },
+    {
+      "term": "Code pollution",
+      "definition": "Production code added only to support testing, such as a flag that changes behavior in test environments."
+    },
+    {
+      "term": "Leaking domain knowledge",
+      "definition": "Writing a test that recomputes its expected result using the same algorithm as the code under test."
+    },
+    {
+      "term": "Single Responsibility principle",
+      "definition": "The principle that each class should have only one responsibility."
+    }
+  ],
+  "cards": [
+    {
+      "id": "unit-testing-1e.11.c1",
+      "type": "basic",
+      "front": "What is an anti-pattern?",
+      "back": "A familiar fix for a recurring problem that seems right at first but backfires later.",
+      "keyIdeaId": "unit-testing-1e.11.k1",
+      "tags": [
+        "anti-patterns",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c2",
+      "type": "basic",
+      "front": "Why shouldn't you make a private method public just to unit test it?",
+      "back": "It couples tests to implementation details, which destroys their resistance to refactoring. Test it indirectly through the observable behavior that uses it.",
+      "keyIdeaId": "unit-testing-1e.11.k1",
+      "tags": [
+        "anti-patterns",
+        "test-fragility"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c3",
+      "type": "basic",
+      "front": "A complex private method isn't well covered by tests of the public method that uses it. What are the two likely causes?",
+      "back": "It's dead code, left over from a refactor, so delete it. Or it's a missing abstraction, so extract it into its own class with its own tests.",
+      "keyIdeaId": "unit-testing-1e.11.k2",
+      "tags": [
+        "anti-patterns",
+        "design"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c4",
+      "type": "code",
+      "front": "How should you make the pricing logic testable here?\n```python\nclass Order:\n    def describe(self):\n        return f\"{self.customer.name}: {self._price()}\"\n    def _price(self):\n        # discounts, taxes, tiers: lots of logic\n        ...\n```",
+      "back": "Extract `_price` into its own class, such as `PriceCalculator`, that takes the customer and products and returns a price. It becomes a pure function you can test directly with output-based tests, while `Order` stays simple.",
+      "keyIdeaId": "unit-testing-1e.11.k2",
+      "tags": [
+        "anti-patterns",
+        "testing-styles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c5",
+      "type": "basic",
+      "front": "When is it acceptable to test a private member directly?",
+      "back": "When it's genuinely part of observable behavior, such as a private constructor an ORM uses to restore objects. Making it public, with its preconditions, or using reflection in tests won't cause brittleness.",
+      "keyIdeaId": "unit-testing-1e.11.k3",
+      "tags": [
+        "anti-patterns"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c6",
+      "type": "cloze",
+      "front": "Tests should use the code under test exactly the way {{c1::production code}} does, with no special access.",
+      "back": "That's why you shouldn't expose private state just so tests can read it.",
+      "keyIdeaId": "unit-testing-1e.11.k4",
+      "tags": [
+        "anti-patterns",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c7",
+      "type": "code",
+      "front": "How should you test `promote` without exposing `_status`?\n```python\nclass Customer:\n    def __init__(self):\n        self._status = \"regular\"\n    def promote(self):\n        self._status = \"preferred\"\n    def discount(self):\n        return 0.05 if self._status == \"preferred\" else 0\n```",
+      "back": "Check what production code relies on: a new customer has no discount, and after `promote()` the discount applies. If production code ever reads the status, it becomes observable and fair to test.",
+      "keyIdeaId": "unit-testing-1e.11.k4",
+      "tags": [
+        "anti-patterns",
+        "observable-behavior"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c8",
+      "type": "basic",
+      "front": "What does it mean to leak domain knowledge into a test?",
+      "back": "Recomputing the expected result with the same algorithm as the code under test, so the test duplicates the implementation.",
+      "keyIdeaId": "unit-testing-1e.11.k5",
+      "tags": [
+        "anti-patterns",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c9",
+      "type": "code",
+      "front": "What's wrong with this test?\n```python\ndef test_shipping_fee():\n    weight, zone = 12, 3\n    expected = 4.0 + weight * 0.5 * ZONE_RATE[zone]\n    assert shipping_fee(weight, zone) == expected\n```",
+      "back": "It reimplements the fee formula, so it can't catch a mistake in it. When the formula changes, people just copy the new version into the test. Hard-code expected values worked out independently, ideally with a domain expert.",
+      "keyIdeaId": "unit-testing-1e.11.k5",
+      "tags": [
+        "anti-patterns",
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c10",
+      "type": "basic",
+      "front": "Where should hard-coded expected values in an algorithm's tests come from?",
+      "back": "From something other than the code under test: a domain expert, a hand calculation, or the output of the legacy system you're replacing.",
+      "keyIdeaId": "unit-testing-1e.11.k5",
+      "tags": [
+        "anti-patterns",
+        "assertions"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c11",
+      "type": "basic",
+      "front": "What is code pollution?",
+      "back": "Production code added only to support testing, such as a flag that switches behavior off in test environments.",
+      "keyIdeaId": "unit-testing-1e.11.k6",
+      "tags": [
+        "anti-patterns",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c12",
+      "type": "compare",
+      "front": "An \"is test\" flag in a logger vs an interface with real and fake loggers: which is better, and why?",
+      "back": "The interface. The flag mixes test logic into production and adds a code path that can run by mistake. An interface is mild pollution too, but it has no code, so it can't have bugs or misfire.",
+      "keyIdeaId": "unit-testing-1e.11.k6",
+      "tags": [
+        "anti-patterns",
+        "test-doubles"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c13",
+      "type": "basic",
+      "front": "A test mocks a concrete class to override one method while keeping the rest of its real behavior. What does that indicate?",
+      "back": "The class has two responsibilities, usually business logic plus talking to an unmanaged dependency. It violates the Single Responsibility principle.",
+      "keyIdeaId": "unit-testing-1e.11.k7",
+      "tags": [
+        "anti-patterns",
+        "mocks"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c14",
+      "type": "basic",
+      "front": "What is the Single Responsibility principle?",
+      "back": "The principle that each class should have only one responsibility.",
+      "keyIdeaId": "unit-testing-1e.11.k7",
+      "tags": [
+        "design",
+        "term"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c15",
+      "type": "code",
+      "front": "How would you avoid partially mocking this class?\n```python\nclass Stats:\n    def summary(self, cid):\n        rows = self.fetch(cid)   # calls external service\n        return sum(r.weight for r in rows), sum(r.cost for r in rows)\n    def fetch(self, cid): ...\n```",
+      "back": "Split it: a gateway behind an interface that fetches deliveries, and a calculator that takes the rows and returns totals. The controller wires them together; tests mock the gateway and check the calculator directly.",
+      "keyIdeaId": "unit-testing-1e.11.k7",
+      "tags": [
+        "anti-patterns",
+        "humble-object"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c16",
+      "type": "basic",
+      "front": "Why is a static, settable clock (time as ambient context) an anti-pattern?",
+      "back": "It pollutes production code, hides the dependency, and its static state is shared between tests, which turns them into integration tests.",
+      "keyIdeaId": "unit-testing-1e.11.k8",
+      "tags": [
+        "anti-patterns",
+        "time"
+      ]
+    },
+    {
+      "id": "unit-testing-1e.11.c17",
+      "type": "compare",
+      "front": "Injecting time as a service vs as a plain value: which is preferable, and what's the practical compromise?",
+      "back": "A plain value is easier to use and to stub. Since DI containers handle values poorly, inject a time service into the controller and pass the current time as a value into domain methods.",
+      "keyIdeaId": "unit-testing-1e.11.k8",
+      "tags": [
+        "time",
+        "dependencies"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "unit-testing-1e.11.q1",
+      "type": "mcq",
+      "question": "A complex private method isn't fully covered through the public API. What's the best response?",
+      "options": [
+        "Make it public and test it",
+        "Use reflection to call it in tests",
+        "Extract it into a separate class with its own tests",
+        "Add a test-only public wrapper"
+      ],
+      "answer": "Extract it into a separate class with its own tests",
+      "explanation": "Poor coverage through the public API signals a missing abstraction. Extracting it keeps the API clean and makes the logic directly testable."
+    },
+    {
+      "id": "unit-testing-1e.11.q2",
+      "type": "short",
+      "question": "A test needs to check that promoting a customer works, but the status field is private. A teammate wants to make it public. What would you suggest?",
+      "answer": "Don't widen the API for tests. Check what production code relies on, like the discount the customer gets, through the public behavior. If production code later needs the status, it becomes observable and fair to test.",
+      "explanation": "Tests should have no special privileges over production code."
+    },
+    {
+      "id": "unit-testing-1e.11.q3",
+      "type": "mcq",
+      "question": "Which is code pollution?",
+      "options": [
+        "An interface with one real and one fake implementation",
+        "A production method that returns early when an \"isTest\" flag is set",
+        "A test helper that builds fixtures",
+        "A spy class in the test project"
+      ],
+      "answer": "A production method that returns early when an \"isTest\" flag is set",
+      "explanation": "It puts test-only branching into production code. The interface is arguably mild pollution but carries no logic."
+    },
+    {
+      "id": "unit-testing-1e.11.q4",
+      "type": "short",
+      "question": "A domain method calls a static clock to timestamp approvals, and tests set that clock globally. What should change?",
+      "answer": "Remove the ambient clock. Inject a time service into the controller and pass the current time as a value to the domain method. Tests then pass a fixed time, with no shared static state between them.",
+      "explanation": "Explicit time dependencies, ideally as values, keep production code clean and tests isolated."
+    }
+  ],
+  "applyPrompts": [
+    "Search your codebase for members made public or internal \"for testing.\" What observable behavior could those tests go through instead?",
+    "Find a test of a calculation. Does it hard-code its expected values, or recompute them the same way the code does?",
+    "How does your code get the current time? Trace one use from the controller down. Where could it become a plain value?"
+  ]
+}
