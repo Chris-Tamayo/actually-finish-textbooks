@@ -3,6 +3,8 @@ import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
+import { BrowsePage } from './pages/BrowsePage'
+import { parseShelf } from './lib/library'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound } from './pages/Placeholder'
 import { SettingsPage } from './pages/SettingsPage'
@@ -25,7 +27,8 @@ function page(route: string[]): ReactNode {
     case undefined:
       return <TodayPage />
     case 'library':
-      return <LibraryPage />
+      if (b === 'browse') return <BrowsePage />
+      return <LibraryPage key={b ?? 'reading'} shelf={parseShelf(b)} />
     case 'book':
       if (b && !c) return <BookPage bookId={b} />
       if (b && c === 'ch' && d) return <ChapterPage key={`${b}/${d}`} bookId={b} chapterId={d} tab={route[4]} />

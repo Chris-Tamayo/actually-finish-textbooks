@@ -13,6 +13,7 @@ import {
   type CardType,
   type ChapterNotes,
   type ChapterProgress,
+  type Enrollment,
   type OwnCard,
   type Plan,
   type PlanDay,
@@ -54,15 +55,37 @@ function weightOf(bookId: string, chapterId: string) {
 
 // ---------- Library and progress ----------
 
+/** Start a book. A book saved to Want to read moves to Reading. */
 export async function enroll(bookId: string) {
   const existing = await db.enrollments.get(bookId)
-  if (existing && !existing.deleted) return
+  if (existing && !existing.deleted && !existing.shelf) return
   await save(db.enrollments, { id: bookId, bookId, startedAt: Date.now(), updatedAt: 0 })
 }
 
-export async function enrolledBookIds(): Promise<string[]> {
+/** Save a book to Want to read. Does nothing if it's already in the library. */
+export async function wantToRead(bookId: string) {
+  const existing = await db.enrollments.get(bookId)
+  if (existing && !existing.deleted) return
+  await save(db.enrollments, { id: bookId, bookId, startedAt: Date.now(), shelf: 'want', updatedAt: 0 })
+}
+
+/** Take a book off Want to read. Started books stay: their progress lives on. */
+export async function removeWant(bookId: string) {
+  const existing = await db.enrollments.get(bookId)
+  if (existing && !existing.deleted && existing.shelf === 'want') await save(db.enrollments, { ...existing, deleted: true })
+}
+
+/** Every book in the user's library, started or saved, oldest first. */
+export async function libraryEntries(): Promise<Enrollment[]> {
   return alive(await db.enrollments.toArray())
     .filter((e) => getPack(e.bookId))
+    .sort((a, b) => a.startedAt - b.startedAt)
+}
+
+/** Started books (not ones only saved to Want to read), oldest first. */
+export async function enrolledBookIds(): Promise<string[]> {
+  return alive(await db.enrollments.toArray())
+    .filter((e) => getPack(e.bookId) && !e.shelf)
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((e) => e.bookId)
 }

@@ -198,7 +198,7 @@ export function TodayPage() {
         {header}
         <div className="card today-empty">
           <p className="muted">No books yet. Pick a textbook to start, and Today will show what to read and review each day.</p>
-          <a className="btn primary" href={href('library')}>
+          <a className="btn primary" href={href('library', 'browse')}>
             Browse books
           </a>
         </div>
