@@ -46,6 +46,13 @@ describe('store', () => {
     expect(p.nextRecallDue).toBe(addDays(toDay(), 7))
   })
 
+  it('finishChapter marks Read and saves an after-reading attempt', async () => {
+    await store.finishChapter({ bookId: BOOK, chapterId: '03', text: 'logs and trees', hit: [], missed: [] })
+    expect((await store.getProgress(BOOK, '03')).status).toBe('read')
+    const [a] = await db.attempts.toArray()
+    expect(a).toMatchObject({ kind: 'after-reading', chapterId: '03', text: 'logs and trees' })
+  })
+
   it('plans cover the unread chapters', async () => {
     await store.markRead(BOOK, '01')
     const plan = await store.makePlan(BOOK, '2027-03-31', [1, 3, 6], '2027-01-04')

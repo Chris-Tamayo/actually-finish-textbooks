@@ -299,6 +299,15 @@ export async function saveAttempt(a: Omit<RecallAttempt, 'id' | 'createdAt' | 'u
   return attempt
 }
 
+/**
+ * Last step of the after-reading flow (spec 5.3): mark the chapter Read (enables its cards and
+ * schedules the first recall check), then save the after-reading attempt (pulls missed key ideas forward).
+ */
+export async function finishChapter(a: { bookId: string; chapterId: string; text: string; hit: string[]; missed: string[] }) {
+  await markRead(a.bookId, a.chapterId)
+  return saveAttempt({ ...a, kind: 'after-reading' })
+}
+
 // ---------- Plans ----------
 
 export async function getPlan(bookId: string): Promise<Plan | undefined> {

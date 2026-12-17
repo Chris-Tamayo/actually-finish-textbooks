@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
+import { FinishPage } from './pages/FinishPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
+import { RecallPage } from './pages/RecallPage'
 import { href, useRoute } from './router'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 
@@ -23,9 +25,12 @@ function page(route: string[]): ReactNode {
       if (b && c === 'plan') return <Placeholder title="Reading plan" task="T2" />
       break
     case 'finish':
-      return <Placeholder title="After-reading flow" task="T4" />
+      if (b && c) return <FinishPage key={`${b}/${c}`} bookId={b} chapterId={c} />
+      break
     case 'recall':
-      return <Placeholder title="Recall check" task="T4" />
+      if (b && c === 's' && d) return <RecallPage key={`${b}/s/${d}`} bookId={b} synthesisId={d} />
+      if (b && c && !d) return <RecallPage key={`${b}/${c}`} bookId={b} chapterId={c} />
+      break
     case 'review':
       return <Placeholder title="Review" task="T1" />
     case 'quiz':
