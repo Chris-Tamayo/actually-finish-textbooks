@@ -1,0 +1,154 @@
+{
+  "bookId": "welc-1e",
+  "items": [
+    {
+      "id": "welc-1e.s1",
+      "afterChapter": "05",
+      "chapterIds": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05"
+      ],
+      "prompt": "You've inherited a payroll module with no tests, and a teammate wants to \"just be careful\" while changing it. Using Part I, argue for a different approach: what you'd aim for before editing, and how you'd find places to get tests in without rewriting the code.",
+      "keyPoints": [
+        "Every change must preserve far more behavior than it alters, and the hard part is knowing what is at risk.",
+        "Edit and pray relies on care; cover and modify relies on tests that catch what you broke.",
+        "Legacy code is code without tests, and dependencies are what keep tests out.",
+        "Breaking dependencies serves two goals: sensing values the code computes and separating it so it can run in a harness.",
+        "Seams are places to change behavior without editing there; object seams are usually the easiest to use and maintain."
+      ]
+    },
+    {
+      "id": "welc-1e.s2",
+      "afterChapter": "10",
+      "chapterIds": [
+        "06",
+        "07",
+        "08",
+        "09",
+        "10"
+      ],
+      "prompt": "A deadline is close and the class you must change can't be built in a test harness. Using chapters 6 to 10, walk through how you'd decide between adding the change as new, tested code and breaking dependencies to test the existing class or method.",
+      "keyPoints": [
+        "Try getting the class into a harness first; it's often easier than it looks.",
+        "Sprout and wrap techniques let new code be tested even when the old code can't, at the cost of leaving the old code untested.",
+        "Long build times are a dependency problem too, fixable with interfaces and packaging.",
+        "TDD and programming by difference add features in small, tested steps, followed by cleanup.",
+        "Construction and method-level obstacles each have a fitting technique, such as parameterizing a constructor or subclassing to override one method."
+      ]
+    },
+    {
+      "id": "welc-1e.s3",
+      "afterChapter": "15",
+      "chapterIds": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "prompt": "You need to change how discounts are calculated deep inside an order pipeline. Using chapters 11 to 15, explain how you'd decide what to test, where to put the tests, and how to protect behavior you don't fully understand.",
+      "keyPoints": [
+        "Effect sketches trace what a change can affect, forward from the change points.",
+        "Tests belong at interception points close to the change; a pinch point lets a few tests cover many changes.",
+        "Characterization tests pin down what the code actually does, not what it should do.",
+        "Wrapping library and API calls behind your own interfaces creates seams and separates core logic.",
+        "Targeted tests on the specific behavior you'll change are worth more than broad, shallow coverage."
+      ]
+    },
+    {
+      "id": "welc-1e.s4",
+      "afterChapter": "19",
+      "chapterIds": [
+        "16",
+        "17",
+        "18",
+        "19"
+      ],
+      "prompt": "A new teammate joins a sprawling codebase with no clear architecture. Using chapters 16 to 19, describe the practices you'd use together to understand the code and keep a shared picture of the system, including in parts that aren't object-oriented.",
+      "keyPoints": [
+        "Sketching, listing markup and scratch refactoring are cheap ways to build understanding before changing code.",
+        "Telling the story of the system in a few sentences, and Naked CRC sessions, build a shared architecture that the team keeps alive.",
+        "Test code should follow clear naming and location conventions so it doesn't get in the way.",
+        "Procedural code still has seams: link, preprocessing and function-pointer seams can stand in for object seams.",
+        "New behavior in procedural code can be written test-first in fresh functions, and objects can be introduced gradually."
+      ]
+    },
+    {
+      "id": "welc-1e.s5",
+      "afterChapter": "24",
+      "chapterIds": [
+        "20",
+        "21",
+        "22",
+        "23",
+        "24"
+      ],
+      "prompt": "A 3,000-line class and its 500-line central method keep collecting changes. Using chapters 20 to 24, lay out a plan for making it safer to work on over the next few months, and how the team keeps going when progress feels slow.",
+      "keyPoints": [
+        "Find responsibilities with heuristics like grouping methods, looking at hidden methods and feature sketches.",
+        "Extract classes incrementally at the implementation level, letting the big class delegate first.",
+        "Removing duplication in small steps lets a better design emerge.",
+        "For monster methods, lean on careful extraction, sensing variables and small pieces before deeper refactoring.",
+        "Hyperaware, single-goal editing, preserving signatures and leaning on the compiler reduce mistakes when tests are thin.",
+        "Team attitude and small wins matter more than the state of the codebase."
+      ]
+    },
+    {
+      "id": "welc-1e.s6",
+      "afterChapter": "25",
+      "chapterIds": [
+        "25"
+      ],
+      "prompt": "You must test code that reads a global configuration object, constructs a database client in its constructor, and calls a static logging function. Using chapter 25, pick a technique for each dependency and explain the trade-off behind each choice.",
+      "keyPoints": [
+        "Constructor dependencies: Parameterize Constructor first, then factory or getter overrides, and Supersede Instance Variable as a last resort.",
+        "Globals and statics: Introduce Static Setter, Replace Global Reference with Getter, Encapsulate Global References or Introduce Instance Delegator.",
+        "Calls you can't change: Extract and Override Call or Subclass and Override Method.",
+        "Language-level options like link substitution or text redefinition help where object seams don't exist.",
+        "These techniques are designed to be done safely before tests exist, using Preserve Signatures and Lean on the Compiler."
+      ]
+    },
+    {
+      "id": "welc-1e.s7",
+      "afterChapter": "25",
+      "chapterIds": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25"
+      ],
+      "prompt": "Explain to a colleague how you'd approach your next change to an untested system, from the moment the ticket arrives to the commit, using ideas from at least three parts of the book. Then name the one habit from the book you'd most want your team to adopt, and why.",
+      "keyPoints": [
+        "The legacy code change algorithm: identify change points, find test points, break dependencies, write tests, then change and refactor.",
+        "Seams and dependency-breaking techniques make it possible to get tests in place without big rewrites.",
+        "Characterization tests capture actual behavior, and effect analysis shows where to put them.",
+        "When tests can't go in yet, sprout or wrap new code so at least the new behavior is tested.",
+        "Small, disciplined steps and a team that believes the code can improve turn a legacy system around over time."
+      ]
+    }
+  ]
+}

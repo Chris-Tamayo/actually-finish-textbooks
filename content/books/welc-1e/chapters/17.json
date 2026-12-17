@@ -1,0 +1,280 @@
+{
+  "chapterId": "17",
+  "weight": "supporting",
+  "preview": "Long-lived systems drift until nobody can say where new code belongs, and changes pile up wherever people last made one. This chapter asks what stops teams from seeing their own architecture and why handing it to a single architect doesn't fix that. It then offers a few conversational techniques that keep a shared picture of the design alive and use that picture to guide each change.",
+  "summary": "Over years of schedule pressure, systems sprawl until nobody understands the whole structure and new features go into the recent hack points people happen to know. Some organizations hit a wall and debate a rewrite; others limp along without knowing what poor structure costs them. Architecture degrades when a team isn't aware of it, because the system takes too long to grasp, has no coherent picture at all, or the team is too busy firefighting to look.\n\nAn architect can help only by working in the code with the team every day; otherwise the code and the architect's picture drift apart. Architecture is too important to leave to a few people: everyone who touches the code should know it and have a stake in it, and practising a few techniques often keeps it in mind.\n\nTelling the story of the system means explaining the architecture to someone who supposedly knows nothing, in a few concepts, then adding the next most important details. The simplifications feel like lies, but they show what would be ideal and what exists only for expediency, and they can suggest new abstractions. The story then guides changes: prefer the option that keeps the short story closest to true.\n\nNaked CRC uses blank cards laid out, moved and pointed at to show how objects interact; cards stand for instances, and overlapping cards show a collection. Conversation scrutiny means noticing the concepts people use when discussing the design and asking why the code doesn't contain them, then putting them in. Underneath all three: design is never over, and believing it is lets classes bloat as people stop adding abstractions.",
+  "preReadingQuestions": [
+    "Why do long-lived systems lose their structure even when they started with a good architecture?",
+    "Can a dedicated architect keep a system's architecture intact on their own?",
+    "If a simple description of your system feels like a lie, is that a problem or a tool?",
+    "What does it mean when the concepts a team uses in conversation don't appear in the code?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.17.k1",
+      "text": "Under schedule pressure, systems sprawl until nobody knows the whole structure, and new features land in familiar hack points instead of where they belong."
+    },
+    {
+      "id": "welc-1e.17.k2",
+      "text": "Architecture degrades when a team isn't aware of it, which happens when the system takes too long to grasp, has no coherent big picture, or the team is too busy firefighting to look."
+    },
+    {
+      "id": "welc-1e.17.k3",
+      "text": "An architect can preserve the architecture only by working in the code with the team daily; otherwise the code and the architect's picture of it drift apart."
+    },
+    {
+      "id": "welc-1e.17.k4",
+      "text": "Architecture stays intact only if everyone who touches the code knows it and has a stake in it, and regularly practising techniques that surface it keeps it in mind."
+    },
+    {
+      "id": "welc-1e.17.k5",
+      "text": "Telling the story of the system means explaining its architecture in a few concepts to someone assumed to know nothing, then adding the next most important details in turn."
+    },
+    {
+      "id": "welc-1e.17.k6",
+      "text": "The simplifications in a short system story reveal what would be ideal versus what exists for expediency, and stripping away detail can suggest new abstractions."
+    },
+    {
+      "id": "welc-1e.17.k7",
+      "text": "When choosing between ways to add a feature, prefer the one that keeps the short story of the system closest to true."
+    },
+    {
+      "id": "welc-1e.17.k8",
+      "text": "Naked CRC explains a design by laying out and moving blank cards, where each card is an instance and overlapping cards show a collection, so position and motion make interactions vivid."
+    },
+    {
+      "id": "welc-1e.17.k9",
+      "text": "When the concepts a team uses to discuss the design don't appear in the code, it's a cue to create them, since large procedural code tempts you to keep adding inline logic instead."
+    },
+    {
+      "id": "welc-1e.17.k10",
+      "text": "Design is never over; treating it as finished while changes continue lets new code land in poor places and classes bloat because nobody adds new abstractions."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Telling the story of the system",
+      "definition": "Explaining a system's architecture in a few concepts to someone assumed to know nothing, then adding detail in order of importance."
+    },
+    {
+      "term": "CRC",
+      "definition": "Class, Responsibility and Collaborations: a design technique using an index card per class listing its responsibilities and the classes it works with."
+    },
+    {
+      "term": "Naked CRC",
+      "definition": "A variant of CRC using blank cards, laid out and moved to show how instances in a system interact."
+    },
+    {
+      "term": "Conversation scrutiny",
+      "definition": "Listening to the concepts people use when discussing a design and checking whether they exist in the code."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.17.c1",
+      "type": "basic",
+      "front": "On a long-lived system, developers keep adding features in the same few recently hacked spots. Why does that happen?",
+      "back": "After years of sprawl nobody knows where features are meant to go, so people use the hack points they know best. Each addition makes the structure harder to see.",
+      "keyIdeaId": "welc-1e.17.k1",
+      "tags": ["legacy-code", "architecture"]
+    },
+    {
+      "id": "welc-1e.17.c2",
+      "type": "basic",
+      "front": "A system has been slow to change for years, but nobody treats it as a crisis. What cost is the organization likely missing?",
+      "back": "Nobody knows how much faster development could be, or how much money poor structure is losing, so the slowness is just accepted as the price of doing business.",
+      "keyIdeaId": "welc-1e.17.k1",
+      "tags": ["legacy-code", "architecture"]
+    },
+    {
+      "id": "welc-1e.17.c3",
+      "type": "basic",
+      "front": "What three situations keep a team from being aware of its own architecture?",
+      "back": "The system is so complex that getting the big picture takes too long; it's so complex that there is no big picture; or the team is so busy with emergencies that it loses sight of it.",
+      "keyIdeaId": "welc-1e.17.k2",
+      "tags": ["architecture"]
+    },
+    {
+      "id": "welc-1e.17.c4",
+      "type": "basic",
+      "front": "Your organization has an architect who sets the big picture but rarely looks at the code. What tends to go wrong?",
+      "back": "The code and the architect's picture drift apart: developers do things that don't fit, or the picture itself needs to change and nobody notices. Communication breaks down, so an architect must be out in the code with the team.",
+      "keyIdeaId": "welc-1e.17.k3",
+      "tags": ["architecture", "teamwork"]
+    },
+    {
+      "id": "welc-1e.17.c5",
+      "type": "basic",
+      "front": "On a team of twenty where only three people know the architecture in detail, what happens?",
+      "back": "Either those three spend much of their time keeping the rest on track, or the rest make mistakes from not knowing the big picture. Everyone who touches the code should know the architecture.",
+      "keyIdeaId": "welc-1e.17.k4",
+      "tags": ["architecture", "teamwork"]
+    },
+    {
+      "id": "welc-1e.17.c6",
+      "type": "cloze",
+      "front": "The most important thing a team can do to preserve its architecture is keep it in {{c1::mind}}, by practising techniques that surface it often.",
+      "back": "It's hard to protect something you rarely think about.",
+      "keyIdeaId": "welc-1e.17.k4",
+      "tags": ["architecture", "teamwork"]
+    },
+    {
+      "id": "welc-1e.17.c7",
+      "type": "basic",
+      "front": "How do you tell the story of the system?",
+      "back": "One person asks another for the architecture. The explainer, assuming the listener knows nothing, describes the main pieces and how they interact in a few sentences using two or three concepts, then adds the next most important things, and so on.",
+      "keyIdeaId": "welc-1e.17.k5",
+      "tags": ["architecture", "term"]
+    },
+    {
+      "id": "welc-1e.17.c8",
+      "type": "basic",
+      "front": "While telling the story of your system you say \"orders come from the queue,\" and part of you objects that some come from a nightly batch too. What should you do with that feeling?",
+      "back": "Keep the simple version, and note the simplification. It shows what an easier design would look like, and invites the question of why orders need two sources, which may be an expediency rather than a necessity.",
+      "keyIdeaId": "welc-1e.17.k6",
+      "tags": ["architecture", "design"]
+    },
+    {
+      "id": "welc-1e.17.c9",
+      "type": "cloze",
+      "front": "Stripping detail away to tell a brief story of a system is really {{c1::abstracting}}, and it can reveal new abstractions.",
+      "back": "A system more complex than its shortest story isn't necessarily bad; systems grow. The story is guidance, not a verdict.",
+      "keyIdeaId": "welc-1e.17.k6",
+      "tags": ["architecture", "design"]
+    },
+    {
+      "id": "welc-1e.17.c10",
+      "type": "compare",
+      "front": "You need a new report on test runs. Option A puts report building on the test class; option B has tests send one more count to the results object, with a listener building the report. How does the system's story choose?",
+      "back": "B. If the story says tests report what happened to a results object, B only generalizes that slightly. A gives tests a responsibility the story never mentions, a bigger lie, so it pulls the code away from the architecture.",
+      "keyIdeaId": "welc-1e.17.k7",
+      "tags": ["architecture", "design"]
+    },
+    {
+      "id": "welc-1e.17.c11",
+      "type": "basic",
+      "front": "How does a short story of the system help when you're deciding where to add a feature?",
+      "back": "Pick the option that keeps the story closest to true. Changes that make the short story less of a lie fit the architecture and keep the system easier to understand.",
+      "keyIdeaId": "welc-1e.17.k7",
+      "tags": ["architecture", "design"]
+    },
+    {
+      "id": "welc-1e.17.c12",
+      "type": "basic",
+      "front": "What is CRC?",
+      "back": "Class, Responsibility and Collaborations: a design technique with one index card per class, listing its responsibilities and the classes it collaborates with. Misplaced responsibilities get crossed out and moved to another card.",
+      "keyIdeaId": "welc-1e.17.k8",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.17.c13",
+      "type": "basic",
+      "front": "What is Naked CRC?",
+      "back": "CRC with blank cards: the explainer lays them out, moves them and points at them to show the objects in a system and how they interact, using position and motion instead of writing.",
+      "keyIdeaId": "welc-1e.17.k8",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.17.c14",
+      "type": "basic",
+      "front": "What are the two guidelines of Naked CRC?",
+      "back": "Cards represent instances, not classes; and overlapping cards show a collection of them.",
+      "keyIdeaId": "welc-1e.17.k8",
+      "tags": ["design"]
+    },
+    {
+      "id": "welc-1e.17.c15",
+      "type": "basic",
+      "front": "Why can Naked CRC convey a design better than a class diagram?",
+      "back": "Position and motion show how instances interact in a scenario, which makes involved flows easier to grasp and the design more memorable. Any handy objects work, not just cards.",
+      "keyIdeaId": "welc-1e.17.k8",
+      "tags": ["design", "architecture"]
+    },
+    {
+      "id": "welc-1e.17.c16",
+      "type": "code",
+      "front": "The team keeps saying \"the retry policy decides\" while writing this. What does conversation scrutiny suggest?\n```java\nvoid send(Request r) {\n  int attempts = 0;\n  while (attempts < 3 && !trySend(r)) {\n    attempts++;\n    sleep(100 * attempts * attempts);\n  }\n}\n```",
+      "back": "The concept you're discussing, a retry policy, isn't in the code. Create a `RetryPolicy` class with intention-revealing methods such as `shouldRetry()` and `delayBefore(attempt)`, instead of inline counters and arithmetic.",
+      "keyIdeaId": "welc-1e.17.k9",
+      "tags": ["design", "code-quality"]
+    },
+    {
+      "id": "welc-1e.17.c17",
+      "type": "basic",
+      "front": "What is conversation scrutiny, and why does it matter in legacy code?",
+      "back": "Listening for the concepts people use when discussing a design and checking whether they exist in the code. In large procedural code it's tempting to keep writing logic inline, and the conversation points to abstractions you should create instead.",
+      "keyIdeaId": "welc-1e.17.k9",
+      "tags": ["design", "term"]
+    },
+    {
+      "id": "welc-1e.17.c18",
+      "type": "basic",
+      "front": "The way your team talks about the design barely overlaps with the classes in the code. What are the usual explanations?",
+      "back": "Either the code hasn't been allowed to adapt as the team's understanding grew, or the team needs to understand the system differently. Some gap is normal, since code has constraints beyond being easy to talk about.",
+      "keyIdeaId": "welc-1e.17.k9",
+      "tags": ["design", "architecture"]
+    },
+    {
+      "id": "welc-1e.17.c19",
+      "type": "basic",
+      "front": "What happens to a codebase when a team treats design as finished but keeps making changes?",
+      "back": "New code lands in poor places and classes bloat, because nobody feels comfortable introducing new abstractions. It's one of the surest ways to make a legacy system worse.",
+      "keyIdeaId": "welc-1e.17.k10",
+      "tags": ["design", "legacy-code"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.17.q1",
+      "type": "mcq",
+      "question": "Which arrangement best keeps a large system's architecture intact?",
+      "options": [
+        "A senior architect who documents the design and reviews changes from outside the team",
+        "Everyone who touches the code knows the architecture and regularly discusses it",
+        "A detailed UML model updated quarterly",
+        "Freezing the design after the first release"
+      ],
+      "answer": "Everyone who touches the code knows the architecture and regularly discusses it",
+      "explanation": "An architect working apart from the code loses touch with it, and frozen designs let code bloat. Shared, frequently revisited knowledge is what keeps changes in line."
+    },
+    {
+      "id": "welc-1e.17.q2",
+      "type": "short",
+      "question": "When telling the story of a system, why is it useful that the short version feels like a lie?",
+      "answer": "The gap between the simple story and the real system shows what would be ideal and what exists only for expediency, and it raises questions about whether the extra complexity is needed, which can point to new abstractions.",
+      "explanation": "The simplification is a deliberate abstraction; the discomfort marks where the design could be simpler."
+    },
+    {
+      "id": "welc-1e.17.q3",
+      "type": "mcq",
+      "question": "In Naked CRC, what does a single card on the table represent?",
+      "options": [
+        "A class",
+        "An instance",
+        "A module",
+        "A responsibility"
+      ],
+      "answer": "An instance",
+      "explanation": "Cards stand for objects, not classes, so you can show several of the same kind; overlapping cards represent a collection."
+    },
+    {
+      "id": "welc-1e.17.q4",
+      "type": "short",
+      "question": "Two designs for a feature both work. How can the story of the system help you pick one?",
+      "answer": "Check which one keeps the brief story of the system closest to true. A design that adds a responsibility the story never mentions moves the code away from its architecture; one that only slightly generalizes the story fits it.",
+      "explanation": "The story acts as a roadmap, and changes in line with it keep the system easier to understand."
+    },
+    {
+      "id": "welc-1e.17.q5",
+      "type": "short",
+      "question": "While planning a change, your team keeps referring to a \"pricing rule,\" but the code is a long method with inline conditionals. What should you do, and why?",
+      "answer": "Introduce a class or abstraction for the pricing rule with methods named for what it does. The concepts people use to explain the design are the ones that make it understandable, so the code should contain them.",
+      "explanation": "Big procedural methods tempt you to add more inline logic; conversation scrutiny counters that pull."
+    }
+  ],
+  "applyPrompts": [
+    "Ask a teammate to explain the architecture of a system you both work on in three sentences. Which simplifications did they make, and which of those hide complexity that might not be needed?",
+    "Think of the last feature you added. Did it make the short story of the system more or less true? Was there an option that would have fit better?",
+    "List the concepts your team uses when discussing one part of your codebase. Which of them have no class or module in the code?"
+  ]
+}

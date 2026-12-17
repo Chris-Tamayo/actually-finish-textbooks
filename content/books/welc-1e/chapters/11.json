@@ -1,0 +1,372 @@
+{
+  "chapterId": "11",
+  "weight": "core",
+  "preview": "Writing tests only for the method you change feels like enough, but in tangled code a change can surface far from where you made it. This chapter treats effect reasoning, tracing what a change can influence, as a skill you can practice and sketch on paper. It shows how effects travel through code, which language rules stop them, and what effect analysis reveals about good design.",
+  "summary": "Testing just the methods you change is enough only when the code is simple. In legacy code a change can ripple outward: a method returns something different, so its callers do too, all the way to a system boundary. To find where to put characterization tests, you reason forward from your change points to everything they could affect. That's the reverse of debugging, which reasons backward from a wrong result to its cause.\n\nAn effect sketch makes this concrete: a bubble for each variable that can change and each method whose result can change, with arrows from cause to effect. Tracing a small class this way shows which few methods can observe all the effects of a change; those are the places to test. Watch for clients you might miss, such as subclasses using non-private fields.\n\nEffects travel in three main ways: return values the caller uses, changes to objects passed in as parameters, and changes to global or static data. The last is the sneakiest, because nothing in a method's signature reveals it. Knowing your language helps: private fields, immutable values and const parameters act as firewalls, though some, like C++'s mutable, can be bypassed.\n\nEffect analysis also teaches design. Good codebases have unwritten rules that rule out whole kinds of surprises, so you needn't be paranoid. Narrowing effects makes code easier to understand and test, and removing small duplication, such as having one method reuse another, gives a sketch fewer endpoints and makes test choices easier. Many dependency-breaking techniques weaken encapsulation, but encapsulation matters because it aids reasoning; good tests aid reasoning too, so when the two conflict, favor coverage.",
+  "preReadingQuestions": [
+    "If you only test the methods you change, what could you miss?",
+    "How is reasoning about the effects of a change different from debugging?",
+    "Through which channels can a method change something other code will see later?",
+    "Why can a method affect the rest of the program without anything in its signature showing it?",
+    "When encapsulation and test coverage pull in opposite directions, which should win?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "welc-1e.11.k1",
+      "text": "In legacy code, testing only the methods you change can miss behavior changes elsewhere, so you reason about effects to decide where tests belong."
+    },
+    {
+      "id": "welc-1e.11.k2",
+      "text": "A functional change propagates through every caller, direct or indirect, up to a system boundary, while code that never reaches the changed method is unaffected."
+    },
+    {
+      "id": "welc-1e.11.k3",
+      "text": "Debugging reasons backward from a wrong result to its cause; changing legacy code requires reasoning forward from change points to everything they could affect."
+    },
+    {
+      "id": "welc-1e.11.k4",
+      "text": "An effect sketch draws a bubble for each variable and each method result that can change, with arrows from cause to effect, showing which few places can detect a change."
+    },
+    {
+      "id": "welc-1e.11.k5",
+      "text": "Holding a mutable object by reference means code outside the class can later change what its methods return, while immutable values rule that out."
+    },
+    {
+      "id": "welc-1e.11.k6",
+      "text": "Effects propagate through return values the caller uses, through changes to objects passed as parameters, and through changes to global or static data."
+    },
+    {
+      "id": "welc-1e.11.k7",
+      "text": "Changes to global or static data are the hardest effects to spot, because nothing in a method's signature reveals them."
+    },
+    {
+      "id": "welc-1e.11.k8",
+      "text": "Effect tracing must include every client of the changed data, including subclasses and package-level code that can reach non-private fields."
+    },
+    {
+      "id": "welc-1e.11.k9",
+      "text": "Language rules such as private access, immutability and const act as firewalls that stop effects, but you must know where they can be bypassed."
+    },
+    {
+      "id": "welc-1e.11.k10",
+      "text": "Good codebases follow unstated rules that rule out whole kinds of surprising effects, and narrowing effects makes code easier to understand and test."
+    },
+    {
+      "id": "welc-1e.11.k11",
+      "text": "Removing small duplication, such as having one method call another instead of repeating its logic, gives an effect sketch fewer endpoints and makes test choices easier."
+    },
+    {
+      "id": "welc-1e.11.k12",
+      "text": "Encapsulation is valuable because it helps you reason about code, so when it conflicts with test coverage, favor coverage, since tests also aid reasoning and can enable more encapsulation later."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Effect sketch",
+      "definition": "An informal diagram with a bubble for each variable and method result that a change could affect, and arrows showing what affects what."
+    },
+    {
+      "term": "Change point",
+      "definition": "A place in the code where you plan to make a change, and the starting point for tracing its effects forward."
+    },
+    {
+      "term": "Effect propagation",
+      "definition": "The ways a change in one piece of code becomes visible elsewhere: through used return values, modified parameters, or modified global or static data."
+    }
+  ],
+  "cards": [
+    {
+      "id": "welc-1e.11.c1",
+      "type": "basic",
+      "front": "Why isn't it always enough to write tests only for the methods you're about to change?",
+      "back": "In tangled code, a change can alter behavior somewhere else, and without a test there you may never find out. You have to reason about what the change affects to decide where tests belong.",
+      "keyIdeaId": "welc-1e.11.k1",
+      "tags": [
+        "legacy-code",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c2",
+      "type": "code",
+      "front": "You change `MARGIN` from 2 to 3. Which code can behave differently?\n```java\nint padded(int width) {\n  final int MARGIN = 2;\n  return width + MARGIN * 2;\n}\n```",
+      "back": "`padded` itself, every method that calls it, the methods that call those, and so on up to the system's boundary. Code that never reaches `padded`, directly or indirectly, is unaffected.",
+      "keyIdeaId": "welc-1e.11.k2",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c3",
+      "type": "compare",
+      "front": "Debugging vs preparing a legacy change: which direction do you reason in, and why?",
+      "back": "Debugging reasons backward from a wrong result to its source. Before a change you reason forward from the change points to everything that could be affected, because that's where tests have to be able to detect problems.",
+      "keyIdeaId": "welc-1e.11.k3",
+      "tags": [
+        "effect-analysis",
+        "legacy-code"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c4",
+      "type": "basic",
+      "front": "What is an effect sketch?",
+      "back": "A quick diagram with a bubble for each variable that can change and each method whose result can change, and an arrow from each thing to whatever it can affect at runtime.",
+      "keyIdeaId": "welc-1e.11.k4",
+      "tags": [
+        "effect-analysis",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c5",
+      "type": "basic",
+      "front": "What is a change point?",
+      "back": "A place where you intend to change the code. Effect tracing starts there and works forward to find where the change can be detected.",
+      "keyIdeaId": "welc-1e.11.k4",
+      "tags": [
+        "effect-analysis",
+        "term"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c6",
+      "type": "basic",
+      "front": "You've drawn an effect sketch for a change and it ends in two methods that return values to clients. What does that tell you about testing?",
+      "back": "Those two methods are the only places outside code can observe the change, so tests written against them should cover all its effects.",
+      "keyIdeaId": "welc-1e.11.k4",
+      "tags": [
+        "effect-analysis",
+        "testing"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c7",
+      "type": "code",
+      "front": "After a `Playlist` is constructed, what could change the value `length()` returns?\n```java\nclass Playlist {\n  private final String title;\n  private final List<Track> tracks;\n  Playlist(String title, List<Track> tracks) {\n    this.title = title; this.tracks = tracks;\n  }\n  int length() { return tracks.size(); }\n  String title() { return title; }\n}\n```",
+      "back": "Whoever passed in the list still holds a reference to it and can add or remove tracks. `title()` can't change: Java strings are immutable, and `final` only stops the field being reassigned, not the list being modified.",
+      "keyIdeaId": "welc-1e.11.k5",
+      "tags": [
+        "effect-analysis",
+        "immutability"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c8",
+      "type": "basic",
+      "front": "You find that a list handed to a constructor is fully populated before the object is built and nobody keeps a reference to it. Why is that worth knowing?",
+      "back": "It means the object's results can't change from outside after construction, so if they look wrong you only need to look where its parts were created. You can make that explicit, for example with `final` or an immutable copy.",
+      "keyIdeaId": "welc-1e.11.k5",
+      "tags": [
+        "effect-analysis",
+        "immutability"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c9",
+      "type": "basic",
+      "front": "What are the three basic ways a method's effects reach the rest of a program?",
+      "back": "Return values that callers use; changes to objects passed in as parameters that are used later; and changes to global or static data that is used later.",
+      "keyIdeaId": "welc-1e.11.k6",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c10",
+      "type": "basic",
+      "front": "In Java or C#, why can a method that returns `void` and touches only its parameters still affect the rest of the program?",
+      "back": "Object references are passed by value, so the method gets a handle to the caller's object and can change its state, which the caller and others see later.",
+      "keyIdeaId": "welc-1e.11.k6",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c11",
+      "type": "cloze",
+      "front": "In C++, declaring a parameter {{c1::const}} prevents the method from modifying the object passed to it.",
+      "back": "It closes off one of the effect channels, so readers know the argument comes back unchanged.",
+      "keyIdeaId": "welc-1e.11.k6",
+      "tags": [
+        "effect-analysis",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c12",
+      "type": "code",
+      "front": "Why is this effect easy to miss when you read the class's method signatures?\n```java\nclass Note {\n  private String body = \"\";\n  void append(String s) {\n    body += s;\n    Clipboard.current().push(s);\n  }\n}\n```",
+      "back": "`append` also changes global state through a static accessor. Nothing in its signature hints at that, so you'd only find the effect on the clipboard by reading the body. Global and static data is the sneakiest effect channel.",
+      "keyIdeaId": "welc-1e.11.k7",
+      "tags": [
+        "effect-analysis",
+        "global-state"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c13",
+      "type": "basic",
+      "front": "While sketching effects for a class, you see some of its fields are protected. What extra work does that create?",
+      "back": "You have to check subclasses, because methods there could read or modify those fields. With package-scoped fields you also need to check other code in the package, or make the fields private to rule it out.",
+      "keyIdeaId": "welc-1e.11.k8",
+      "tags": [
+        "effect-analysis",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c14",
+      "type": "basic",
+      "front": "You've traced a changed method's callers and the users of the fields it modifies. Which two places are easy to forget next?",
+      "back": "Parameters, and objects their methods return, that the code you're changing uses; and any global or static data modified by the methods you've identified. Also confirm you've included superclasses and subclasses.",
+      "keyIdeaId": "welc-1e.11.k8",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c15",
+      "type": "cloze",
+      "front": "Language features such as private access and immutable values act as {{c1::firewalls}} that stop effects from propagating, so you needn't look past them.",
+      "back": "Knowing your language's rules is the most important tool for effect reasoning.",
+      "keyIdeaId": "welc-1e.11.k9",
+      "tags": [
+        "effect-analysis"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c16",
+      "type": "code",
+      "front": "`area()` is a const member function. Can calling it change the object?\n```cpp\nclass Shape {\nprotected:\n  mutable double cached;\n};\nclass Circle : public Shape {\npublic:\n  double area() const;\n};\n```",
+      "back": "Yes. `mutable` members can be modified even inside const methods, so `area()` may update `cached`. Taking const at its word without checking can mislead your effect reasoning.",
+      "keyIdeaId": "welc-1e.11.k9",
+      "tags": [
+        "effect-analysis",
+        "cpp"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c17",
+      "type": "basic",
+      "front": "As you get to know a codebase, you stop checking for certain kinds of effects. What does that signal?",
+      "back": "The codebase has unwritten rules that rule out those surprises, a kind of basic goodness. A quick test: imagine an effect path you've never seen there and see if your reaction is that nobody would do that.",
+      "keyIdeaId": "welc-1e.11.k10",
+      "tags": [
+        "effect-analysis",
+        "code-quality"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c18",
+      "type": "cloze",
+      "front": "Programming gets easier as we {{c1::narrow the effects}} in a program, because we need to know less to understand any piece of it.",
+      "back": "Functional languages are the extreme case. In OO code, restricting effects, for example with immutability, makes testing easier at little cost.",
+      "keyIdeaId": "welc-1e.11.k10",
+      "tags": [
+        "effect-analysis",
+        "design"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c19",
+      "type": "code",
+      "front": "`summary()` repeats the lookup `entry(i)` already does. Why might changing it to call `entry(i)` make testing easier?\n```java\nObject entry(int i) { return items.get(i); }\nint count() { return items.size(); }\nString summary(int[] picks) {\n  StringBuilder sb = new StringBuilder();\n  for (int i : picks) sb.append(items.get(i));\n  return sb.toString();\n}\n```",
+      "back": "Then every test of `summary` also exercises `entry`, so the effect sketch has fewer separate endpoints and fewer tests cover more of the class.",
+      "keyIdeaId": "welc-1e.11.k11",
+      "tags": [
+        "effect-analysis",
+        "refactoring"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c20",
+      "type": "basic",
+      "front": "A colleague objects that your dependency-breaking change weakens encapsulation. How do you respond?",
+      "back": "Encapsulation matters because it makes code easier to reason about. Good tests also make code easier to reason about, and let you ask new questions of it. When the two conflict, favor coverage; it often lets you add more encapsulation later.",
+      "keyIdeaId": "welc-1e.11.k12",
+      "tags": [
+        "dependency-breaking",
+        "encapsulation"
+      ]
+    },
+    {
+      "id": "welc-1e.11.c21",
+      "type": "basic",
+      "front": "What is effect propagation?",
+      "back": "How a change in one piece of code becomes visible elsewhere: through return values callers use, objects passed as parameters that get modified, or global and static data that gets modified.",
+      "keyIdeaId": "welc-1e.11.k6",
+      "tags": [
+        "effect-analysis",
+        "term"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "welc-1e.11.q1",
+      "type": "mcq",
+      "question": "You plan to change how a method computes its result. Which code can't possibly change behavior as a result?",
+      "options": [
+        "Methods that call it",
+        "Methods that call its callers",
+        "Code that never reaches it, directly or indirectly",
+        "Subclasses that override its callers but still call it"
+      ],
+      "answer": "Code that never reaches it, directly or indirectly",
+      "explanation": "Effects travel through calls and shared data. Code with no path to the changed method or data is untouched."
+    },
+    {
+      "id": "welc-1e.11.q2",
+      "type": "mcq",
+      "question": "Which effect is hardest to discover by reading only method signatures?",
+      "options": [
+        "A method returns a new value",
+        "A method modifies an object passed to it",
+        "A method updates a static registry",
+        "A method throws an exception"
+      ],
+      "answer": "A method updates a static registry",
+      "explanation": "Return values and parameters appear in the signature; writes to global or static data don't, so you only find them by reading bodies."
+    },
+    {
+      "id": "welc-1e.11.q3",
+      "type": "short",
+      "question": "A class stores a list passed to its constructor and several methods depend on it. What do you need to find out to know whether its results can change after construction?",
+      "answer": "Whether anything else keeps a reference to the list or its elements and modifies them later, and whether the elements themselves are mutable. Look at where the list is built and passed in.",
+      "explanation": "Holding a mutable object by reference opens an effect path from outside the class; immutability or proof that nobody else holds it closes it."
+    },
+    {
+      "id": "welc-1e.11.q4",
+      "type": "mcq",
+      "question": "You're about to change the representation of a class's private fields. When must you look beyond the class itself?",
+      "options": [
+        "When the fields are private",
+        "When the fields are package-scoped or protected",
+        "When the class has a public constructor",
+        "When the class has getters"
+      ],
+      "answer": "When the fields are package-scoped or protected",
+      "explanation": "With private fields, the class's own methods are the only path to clients. Non-private fields can be read or written by other code in the package or by subclasses."
+    },
+    {
+      "id": "welc-1e.11.q5",
+      "type": "short",
+      "question": "Why does the book suggest that simplifying effect sketches is a design goal, not just a testing convenience?",
+      "answer": "A simpler sketch means fewer paths by which a change can affect the program, so the code is easier to understand and change. Complicated outward behavior built from simple internal effects is a mark of good structure, and it also leaves fewer places to test.",
+      "explanation": "Effect reasoning and design quality are linked: anything that simplifies the sketch tends to make code more maintainable."
+    },
+    {
+      "id": "welc-1e.11.q6",
+      "type": "short",
+      "question": "How is effect reasoning different from debugging, and when do you need it?",
+      "answer": "Debugging works backward from a wrong output to its cause. Effect reasoning works forward from a planned change to everything it could influence. You need it before changing legacy code, to choose where characterization tests must go.",
+      "explanation": "Legacy work asks what a change could break, not why something already broke."
+    }
+  ],
+  "applyPrompts": [
+    "Pick a change you're about to make. Draw an effect sketch from the change points forward. Which few methods could detect every effect, and do tests exist there?",
+    "Search a class you work on for writes to static or global data. Would a reader of its method signatures know these effects exist?",
+    "What unwritten rules does your codebase follow that save you from checking for certain effects? Where are they broken?"
+  ]
+}
