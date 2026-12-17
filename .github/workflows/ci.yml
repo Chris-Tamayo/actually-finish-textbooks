@@ -17,3 +17,20 @@ jobs:
       - run: npm test
       - run: npm run validate-content
       - run: npm run build
+  infra:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Synth only: CI never deploys. No AWS credentials are needed for an env-agnostic synth.
+      - run: npx cdk synth --quiet

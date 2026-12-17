@@ -1,0 +1,25 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "watch": {
+    "include": [
+      "bin/**",
+      "lib/**",
+      "lambda/**",
+      "../src/shared/**"
+    ]
+  },
+  "context": {
+    "siteUrl": "https://chris-tamayo.github.io/actually-finish-textbooks/",
+    "localUrl": "http://localhost:5173/actually-finish-textbooks/",
+    "googleSignIn": false,
+    "appleSignIn": false,
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:target-partitions": [
+      "aws"
+    ],
+    "cli-telemetry": false
+  },
+  "notices": false
+}
