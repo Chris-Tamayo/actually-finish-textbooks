@@ -1,0 +1,499 @@
+{
+  "chapterId": "01",
+  "weight": "supporting",
+  "summary": "Most applications today are limited by their data (how much, how complex, how fast it changes) rather than by CPU. They are assembled from standard parts such as databases, caches, search indexes, queues and batch jobs, and once you glue several of those together behind an API you are designing a data system yourself, with guarantees you now have to keep. The chapter sets up three goals used for the rest of the book.\n\nReliability means the system keeps doing the right thing when parts of it go wrong. A fault is one component misbehaving; a failure is the whole service letting users down, and the job is to stop faults from becoming failures. Hardware faults are frequent at scale but mostly independent. Software bugs are correlated, so they can take down every node at once. Human mistakes, especially configuration changes, cause more outages than hardware does.\n\nScalability is not a yes/no label. You first describe load with numbers that fit your system (Twitter's key one is how many followers each poster has, because that drives fan-out), then describe performance as a distribution of response times measured in percentiles, not an average. Tail latency matters because one slow backend call can make a whole user request slow. No architecture survives every 10x jump in load, and the right design depends on which operations you expect to be common.\n\nMaintainability, where most of a system's lifetime cost goes, breaks into operability (easy to run), simplicity (removing accidental complexity, mainly through good abstractions) and evolvability (easy to change later).",
+  "preReadingQuestions": [
+    "What is the difference between a fault and a failure, and why would anyone inject faults on purpose?",
+    "Why is \"our system is scalable\" a meaningless statement on its own?",
+    "Why do engineers report the 99th percentile response time instead of the average?",
+    "Twitter once rebuilt its home timeline so that posting a tweet does far more work. Why would that be a good trade?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.01.k1",
+      "text": "Combining a database, cache, index and queue behind one API makes you a data system designer, responsible for guarantees such as keeping the cache consistent with the database."
+    },
+    {
+      "id": "ddia-1e.01.k2",
+      "text": "A fault is one component deviating from its spec, a failure is the whole system stopping serving users, and fault tolerance is about keeping the first from causing the second."
+    },
+    {
+      "id": "ddia-1e.01.k3",
+      "text": "Hardware faults are mostly random and independent, while software bugs are correlated across nodes, so a single bad input or shared assumption can take down every machine at once."
+    },
+    {
+      "id": "ddia-1e.01.k4",
+      "text": "Human error, especially operator configuration changes, causes more outages than hardware, so systems should make the right action easy, give safe sandboxes, and make rollback fast."
+    },
+    {
+      "id": "ddia-1e.01.k5",
+      "text": "Scalability only means something relative to a specific load parameter, such as requests per second, read/write ratio, or followers per user."
+    },
+    {
+      "id": "ddia-1e.01.k6",
+      "text": "Precomputing results at write time (fan-out on write) pays off when reads vastly outnumber writes, but extreme cases like accounts with millions of followers may need a hybrid that falls back to read-time merging."
+    },
+    {
+      "id": "ddia-1e.01.k7",
+      "text": "Response time is a distribution, so it should be described with percentiles; the mean hides how many users actually waited."
+    },
+    {
+      "id": "ddia-1e.01.k8",
+      "text": "When one user request fans out to many backend calls, it is as slow as the slowest call, so a small fraction of slow backend calls makes a large fraction of user requests slow."
+    },
+    {
+      "id": "ddia-1e.01.k9",
+      "text": "Percentiles from different machines or time windows cannot be averaged; you combine the underlying histograms instead."
+    },
+    {
+      "id": "ddia-1e.01.k10",
+      "text": "Scaling stateless services out is easy, but distributing a stateful database adds a lot of complexity, which is why the usual advice was to scale the database up until cost or availability forced otherwise."
+    },
+    {
+      "id": "ddia-1e.01.k11",
+      "text": "A scalable architecture is built around assumptions about which operations are common, so wrong assumptions waste the scaling work, and early products should favour iteration speed over hypothetical scale."
+    },
+    {
+      "id": "ddia-1e.01.k12",
+      "text": "Maintainability splits into operability, simplicity and evolvability, and the main tool for simplicity is abstraction that removes accidental complexity."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Fault",
+      "definition": "One component of a system behaving outside its specification, such as a dead disk or a crashed process."
+    },
+    {
+      "term": "Failure",
+      "definition": "The system as a whole no longer providing the service users need."
+    },
+    {
+      "term": "Load parameter",
+      "definition": "A number that captures the load that matters for your architecture, such as writes per second or followers per user."
+    },
+    {
+      "term": "Fan-out",
+      "definition": "How many downstream requests or writes one incoming request or event triggers."
+    },
+    {
+      "term": "Response time",
+      "definition": "What the client experiences from sending a request to getting the answer, including network and queueing delays."
+    },
+    {
+      "term": "Latency",
+      "definition": "The time a request spends waiting to be handled, before service starts."
+    },
+    {
+      "term": "Percentile (p50, p99, p999)",
+      "definition": "The response time under which that share of requests complete; p50 is the median."
+    },
+    {
+      "term": "Tail latency amplification",
+      "definition": "The effect where a request that depends on many backend calls is slow if any one of them is slow."
+    },
+    {
+      "term": "Head-of-line blocking",
+      "definition": "A few slow requests occupying the server so that fast requests queued behind them also look slow."
+    },
+    {
+      "term": "Scale up / scale out",
+      "definition": "Moving to a bigger machine (vertical) versus spreading load across many machines (horizontal, shared-nothing)."
+    },
+    {
+      "term": "Elastic system",
+      "definition": "A system that adds resources automatically when it detects more load."
+    },
+    {
+      "term": "Accidental complexity",
+      "definition": "Complexity that comes from the implementation rather than from the problem users need solved."
+    },
+    {
+      "term": "Evolvability",
+      "definition": "How easily a data system can be changed to meet new requirements; agility at the level of the whole system."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.01.c1",
+      "type": "basic",
+      "front": "You put Memcached and Elasticsearch next to your main database behind one service API. What new responsibility have you taken on?",
+      "back": "You are now designing a data system: your code must keep the cache and index in sync with the database and provide whatever guarantees the API promises clients.",
+      "keyIdeaId": "ddia-1e.01.k1",
+      "tags": [
+        "data-systems",
+        "caching"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c2",
+      "type": "compare",
+      "front": "Fault vs failure: a single disk dies but users notice nothing. Which one happened?",
+      "back": "A fault. It becomes a failure only if the service as a whole stops working for users, which is what fault-tolerance mechanisms try to prevent.",
+      "keyIdeaId": "ddia-1e.01.k2",
+      "tags": [
+        "reliability",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c3",
+      "type": "basic",
+      "front": "Why would a team deliberately kill random processes in production (as Netflix's Chaos Monkey does)?",
+      "back": "Many serious bugs live in error-handling paths. Triggering faults regularly keeps that recovery code exercised, so you trust it when a real fault arrives.",
+      "keyIdeaId": "ddia-1e.01.k2",
+      "tags": [
+        "reliability",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c4",
+      "type": "basic",
+      "front": "When is preventing a fault better than tolerating it?",
+      "back": "When the damage can't be undone, for example a security breach that leaks data. Tolerance only works for faults you can recover from.",
+      "keyIdeaId": "ddia-1e.01.k2",
+      "tags": [
+        "reliability",
+        "security"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c5",
+      "type": "basic",
+      "front": "A storage cluster has 10,000 disks, each with a mean time to failure of roughly 10 to 50 years. About how often should you expect a disk to die?",
+      "back": "Roughly once a day. At scale, hardware faults stop being rare events and become routine.",
+      "keyIdeaId": "ddia-1e.01.k3",
+      "tags": [
+        "reliability",
+        "hardware-faults"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c6",
+      "type": "compare",
+      "front": "Hardware faults vs software bugs: which is more likely to take down every node at the same moment, and why?",
+      "back": "Software bugs. Hardware faults are mostly independent, but a bug triggered by a specific input or condition (like the 2012 leap second) hits every instance running that code at once.",
+      "keyIdeaId": "ddia-1e.01.k3",
+      "tags": [
+        "reliability",
+        "software-faults"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c7",
+      "type": "basic",
+      "front": "Why has the industry moved from hardware redundancy (RAID, dual power) toward software that tolerates losing a whole machine?",
+      "back": "More machines means more faults, cloud VMs can vanish without warning, and tolerating machine loss also allows rolling upgrades with no planned downtime.",
+      "keyIdeaId": "ddia-1e.01.k3",
+      "tags": [
+        "reliability",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c8",
+      "type": "cloze",
+      "front": "In one study of large internet services, the leading cause of outages was {{c1::configuration errors by operators}}, while hardware played a part in only 10 to 25% of them.",
+      "back": "Humans are the least reliable part of most systems, so design for their mistakes.",
+      "keyIdeaId": "ddia-1e.01.k4",
+      "tags": [
+        "reliability",
+        "human-error"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c9",
+      "type": "basic",
+      "front": "Name one design choice that limits the damage from human error after it happens.",
+      "back": "Any of: fast config rollback, gradual rollouts so bugs hit few users, or tools to recompute data that an earlier bad computation got wrong.",
+      "keyIdeaId": "ddia-1e.01.k4",
+      "tags": [
+        "reliability",
+        "human-error"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c10",
+      "type": "basic",
+      "front": "What's the risk of making admin interfaces too restrictive in the name of preventing mistakes?",
+      "back": "People work around them, which throws away the protection. The interface has to make the right thing easy without blocking legitimate work.",
+      "keyIdeaId": "ddia-1e.01.k4",
+      "tags": [
+        "reliability",
+        "human-error"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c11",
+      "type": "basic",
+      "front": "Someone says \"our service doesn't scale.\" What question should you ask first?",
+      "back": "Scale along which load parameter? Scalability only makes sense relative to a specific kind of growth, such as more requests per second, more data, or more followers per user.",
+      "keyIdeaId": "ddia-1e.01.k5",
+      "tags": [
+        "scalability",
+        "load"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c12",
+      "type": "cloze",
+      "front": "For Twitter's home timeline, the key load parameter was not tweet volume but {{c1::the distribution of followers per user}}, because it sets the fan-out.",
+      "back": "About 4.6k tweets per second became around 345k timeline writes per second.",
+      "keyIdeaId": "ddia-1e.01.k5",
+      "tags": [
+        "scalability",
+        "fan-out"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c13",
+      "type": "compare",
+      "front": "Home timeline: merge followees' posts at read time, or push each post into followers' timeline caches at write time? Which and why, when reads outnumber writes about 100 to 1?",
+      "back": "Push at write time. Doing more work on the rare operation (posting) makes the common one (reading a timeline) a cheap cache lookup.",
+      "keyIdeaId": "ddia-1e.01.k6",
+      "tags": [
+        "scalability",
+        "fan-out",
+        "caching"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c14",
+      "type": "code",
+      "front": "This runs every time someone posts. What breaks when a user with 30 million followers posts?\n\n```python\ndef on_post(post):\n    for follower in followers_of(post.author):\n        timeline_cache[follower].prepend(post)\n```",
+      "back": "One post becomes 30 million cache writes, which can't finish within the few seconds users expect. The fix is a hybrid: skip fan-out for very popular accounts and merge their posts in at read time.",
+      "keyIdeaId": "ddia-1e.01.k6",
+      "tags": [
+        "scalability",
+        "fan-out"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c15",
+      "type": "compare",
+      "front": "Mean vs median response time: which tells you what a typical user waits, and why?",
+      "back": "The median (p50). Half of requests finish faster and half slower. The mean is pulled by outliers and doesn't tell you how many users saw a given delay.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "percentiles"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c16",
+      "type": "basic",
+      "front": "Why might a company set response time targets at p99.9 even though that affects only 1 in 1,000 requests?",
+      "back": "The slowest requests often belong to the heaviest users, who have the most data and are often the most valuable customers.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "percentiles"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c17",
+      "type": "basic",
+      "front": "Why is optimizing p99.99 usually not worth it?",
+      "back": "At that extreme, response times are dominated by random events you can't control (GC pauses, packet loss, page faults), so the effort is high and the gains small.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "percentiles"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c18",
+      "type": "basic",
+      "front": "Why should response time be measured on the client side rather than only on the server?",
+      "back": "Queueing delay: a few slow requests can hold up the ones behind them (head-of-line blocking). The server sees fast processing; the client sees the wait.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "queueing"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c19",
+      "type": "code",
+      "front": "This load test waits for each response before sending the next request. Why will it understate real-world response times?\n\n```python\nwhile True:\n    start = now()\n    send_request_and_wait()\n    record(now() - start)\n```",
+      "back": "Real clients don't wait for each other. Sending one request at a time keeps the server's queue artificially short, so queueing delay, a big part of tail latency, never shows up.",
+      "keyIdeaId": "ddia-1e.01.k7",
+      "tags": [
+        "performance",
+        "load-testing"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c20",
+      "type": "basic",
+      "front": "Each backend call is slow 1% of the time, and one page needs 100 backend calls in parallel. Roughly what share of page loads are slow?",
+      "back": "Most of them: about 1 − 0.99^100 ≈ 63%. The page is as slow as its slowest call. This is tail latency amplification.",
+      "keyIdeaId": "ddia-1e.01.k8",
+      "tags": [
+        "performance",
+        "tail-latency"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c21",
+      "type": "cloze",
+      "front": "To combine response time percentiles from several servers, you {{c1::add the histograms}}; averaging the percentiles themselves is mathematically meaningless.",
+      "back": "Tools like t-digest or HdrHistogram keep compact approximations you can merge.",
+      "keyIdeaId": "ddia-1e.01.k9",
+      "tags": [
+        "performance",
+        "percentiles",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c22",
+      "type": "compare",
+      "front": "Scale up vs scale out a database with moderate, steady growth: which, and why?",
+      "back": "Usually scale up first. A single node is far simpler, and distributing stateful data adds a lot of complexity. Scale out once cost or availability requirements force it.",
+      "keyIdeaId": "ddia-1e.01.k10",
+      "tags": [
+        "scalability",
+        "distributed-systems"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c23",
+      "type": "compare",
+      "front": "Elastic autoscaling vs manual scaling: when is manual the better choice?",
+      "back": "When load is fairly predictable. Manual scaling is simpler and has fewer operational surprises; elasticity earns its keep when load is highly unpredictable.",
+      "keyIdeaId": "ddia-1e.01.k10",
+      "tags": [
+        "scalability",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c24",
+      "type": "basic",
+      "front": "Two systems each move 100 MB per second: one handles 100,000 small requests a second, the other a few 2 GB requests a minute. Will they look alike?",
+      "back": "No. Same throughput, very different architectures. There's no generic scalable design; it depends on which operations are common.",
+      "keyIdeaId": "ddia-1e.01.k11",
+      "tags": [
+        "scalability",
+        "architecture"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c25",
+      "type": "basic",
+      "front": "Why is designing for large future scale often a mistake for an early-stage product?",
+      "back": "Scalable designs bake in assumptions about which operations will be common. If those guesses are wrong the work is wasted or harmful, while iteration speed is what the product needs now.",
+      "keyIdeaId": "ddia-1e.01.k11",
+      "tags": [
+        "scalability",
+        "architecture"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c26",
+      "type": "cloze",
+      "front": "The three parts of maintainability are operability, simplicity and {{c1::evolvability}}.",
+      "back": "Easy to run, easy to understand, and easy to change.",
+      "keyIdeaId": "ddia-1e.01.k12",
+      "tags": [
+        "maintainability"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c27",
+      "type": "basic",
+      "front": "What makes complexity \"accidental\", and what's the main tool for removing it?",
+      "back": "It comes from the implementation, not from the problem users need solved. Good abstractions hide it behind a clean interface, as SQL hides storage layouts and concurrency.",
+      "keyIdeaId": "ddia-1e.01.k12",
+      "tags": [
+        "maintainability",
+        "abstraction"
+      ]
+    },
+    {
+      "id": "ddia-1e.01.c28",
+      "type": "basic",
+      "front": "Name two things a data system can do to make life easier for its operators.",
+      "back": "Any two of: good monitoring and visibility, no dependency on single machines, sensible defaults that can be overridden, predictable behavior, and a clear operational model (\"if I do X, Y happens\").",
+      "keyIdeaId": "ddia-1e.01.k12",
+      "tags": [
+        "maintainability",
+        "operations"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.01.q1",
+      "type": "mcq",
+      "question": "Which kind of fault is most likely to cause many machines to fail at the same time?",
+      "options": [
+        "A failing hard disk",
+        "A software bug triggered by an unusual input",
+        "A blown power supply",
+        "A bad RAM module"
+      ],
+      "answer": "A software bug triggered by an unusual input",
+      "explanation": "Hardware faults are mostly independent. A bug runs on every instance, so the input that triggers it on one node triggers it on all of them."
+    },
+    {
+      "id": "ddia-1e.01.q2",
+      "type": "mcq",
+      "question": "A service's p95 response time is 1.5 seconds. What does that mean?",
+      "options": [
+        "The average response time is 1.5 s",
+        "95 of 100 requests take 1.5 s or longer",
+        "5 of 100 requests take 1.5 s or longer",
+        "The service is up 95% of the time"
+      ],
+      "answer": "5 of 100 requests take 1.5 s or longer",
+      "explanation": "The 95th percentile is the threshold that 95% of requests come in under, so the slowest 5% take at least that long."
+    },
+    {
+      "id": "ddia-1e.01.q3",
+      "type": "short",
+      "question": "Explain why fanning out posts to followers' timelines at write time worked better for Twitter than merging at read time, and what problem it created.",
+      "answer": "Timeline reads were about two orders of magnitude more frequent than posts, so precomputing timelines made the common operation cheap. The cost is that accounts with millions of followers turn one post into millions of writes, so very popular accounts were excluded and merged at read time instead.",
+      "explanation": "The deciding factor is the ratio of reads to writes plus the shape of the follower distribution, which is why it's the key load parameter."
+    },
+    {
+      "id": "ddia-1e.01.q4",
+      "type": "mcq",
+      "question": "You have p99 response times from 10 servers. How do you get the p99 for the whole fleet?",
+      "options": [
+        "Average the 10 values",
+        "Take the largest of the 10",
+        "Merge the servers' response time histograms and read p99 from the result",
+        "Take the median of the 10 values"
+      ],
+      "answer": "Merge the servers' response time histograms and read p99 from the result",
+      "explanation": "Percentiles don't combine by averaging. You need the underlying distribution, which histograms let you merge."
+    },
+    {
+      "id": "ddia-1e.01.q5",
+      "type": "short",
+      "question": "A page makes 50 parallel backend calls. Why can the page be slow far more often than any single backend is?",
+      "answer": "The page waits for the slowest call, so if each call has a small chance of being slow, the chance that at least one of 50 is slow is much larger. This is tail latency amplification.",
+      "explanation": "That's why backend services that sit behind fan-out care so much about high percentiles."
+    },
+    {
+      "id": "ddia-1e.01.q6",
+      "type": "mcq",
+      "question": "Which is an example of reducing accidental complexity?",
+      "options": [
+        "Removing a feature users rely on",
+        "Hiding storage and concurrency details behind a query language like SQL",
+        "Adding a second cache in front of the first",
+        "Writing more detailed runbooks"
+      ],
+      "answer": "Hiding storage and concurrency details behind a query language like SQL",
+      "explanation": "Accidental complexity comes from implementation, and a good abstraction removes it without cutting functionality."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on, what is the one load parameter that most determines whether it will cope with 10x growth? How would you measure it today?",
+    "Think of an outage you lived through. Was the root cause hardware, software or human? What would have kept that fault from becoming a failure?",
+    "Which dashboards in your current system show averages where a percentile would tell the truth? Pick one and say what p99 would reveal."
+  ]
+}

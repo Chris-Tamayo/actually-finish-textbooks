@@ -1,0 +1,962 @@
+{
+  "chapterId": "05",
+  "weight": "core",
+  "summary": "Replication keeps copies of the same data on several machines, to stay up when nodes fail, to put data near users, and to serve more reads. Copying static data is trivial; all the difficulty is in propagating changes. Nearly every system uses one of three schemes.\n\nSingle-leader replication sends every write to one node, which streams changes to followers in order. It is easy to reason about and has no write conflicts. Synchronous followers are guaranteed current but block writes when they stall, so real setups make at most one follower synchronous. Asynchronous followers keep writes flowing but can lose confirmed writes on failover. Failover itself is risky: you detect death by timeout, may promote a lagging follower, can end up with two leaders, and may break other systems that depended on discarded writes. The replication log can carry SQL statements (fragile with nondeterminism), raw storage-engine WAL (ties versions together), or logical row changes (decoupled, and readable by outside systems).\n\nReading from lagging followers gives eventual consistency, which shows up as users not seeing their own writes, data moving backward between refreshes, or answers appearing before questions. Read-your-writes, monotonic reads and consistent prefix reads are the guarantees that fix each one.\n\nMulti-leader replication lets each datacenter, device or editor accept writes locally, which helps latency and offline work, but concurrent writes to the same record now conflict and must converge, ideally by avoiding conflicts or merging rather than discarding.\n\nLeaderless (Dynamo-style) systems send writes and reads to several replicas and rely on quorums, read repair and anti-entropy. w + r > n makes stale reads unlikely but not impossible. Concurrent writes are detected with version numbers or version vectors; last write wins converges by silently dropping data.",
+  "preReadingQuestions": [
+    "If a database confirms your write, can that write still be lost? Under which replication setup?",
+    "Why might a user post a comment, refresh, and see it vanish, even though nothing failed?",
+    "What does it actually mean for two writes to be \"concurrent\" if not that they happened at the same instant?",
+    "With three replicas, why is writing to two and reading from two enough to see the latest value, and when does that break?",
+    "Why would anyone accept the headache of multiple leaders?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "ddia-1e.05.k1",
+      "text": "In single-leader replication all writes go to the leader, which streams changes to followers in the same order, so there are no write conflicts but the leader is a single path for writes."
+    },
+    {
+      "id": "ddia-1e.05.k2",
+      "text": "A synchronous follower is guaranteed up to date but blocks writes when it stalls, so practical setups make one follower synchronous (semi-synchronous) and the rest asynchronous, accepting that fully asynchronous setups can lose confirmed writes."
+    },
+    {
+      "id": "ddia-1e.05.k3",
+      "text": "A new follower is added without downtime by copying a consistent snapshot tied to a position in the leader's log, then replaying every change since that position."
+    },
+    {
+      "id": "ddia-1e.05.k4",
+      "text": "Automatic failover is risky: timeouts misjudge death, a lagging follower may become leader and discard writes, two nodes can both think they lead (split brain), and discarded writes can corrupt systems outside the database."
+    },
+    {
+      "id": "ddia-1e.05.k5",
+      "text": "Statement-based replication breaks on nondeterminism, WAL shipping couples replicas to one storage-engine version, and logical row-based logs decouple replication from storage and let outside systems consume changes."
+    },
+    {
+      "id": "ddia-1e.05.k6",
+      "text": "Serving reads from asynchronous followers gives eventual consistency, and replication lag that is normally sub-second can grow to minutes under load or network trouble."
+    },
+    {
+      "id": "ddia-1e.05.k7",
+      "text": "Read-your-writes consistency guarantees a user sees their own updates, typically by reading user-editable data from the leader or from a replica caught up to the user's last write."
+    },
+    {
+      "id": "ddia-1e.05.k8",
+      "text": "Monotonic reads stop a user from seeing newer data and then older data, usually by pinning each user's reads to one replica."
+    },
+    {
+      "id": "ddia-1e.05.k9",
+      "text": "Consistent prefix reads guarantee that writes are seen in the order they happened, which partitioned databases can violate because partitions replicate independently."
+    },
+    {
+      "id": "ddia-1e.05.k10",
+      "text": "Multi-leader replication suits multiple datacenters, offline-capable clients and collaborative editing because writes are accepted locally, but it is rarely worth its complexity inside one datacenter."
+    },
+    {
+      "id": "ddia-1e.05.k11",
+      "text": "With multiple leaders, concurrent writes to the same record conflict, and the replicas must converge on one value, preferably by routing a record's writes to one leader or by merging, since last write wins and replica-priority rules lose data."
+    },
+    {
+      "id": "ddia-1e.05.k12",
+      "text": "Sparse multi-leader topologies like circles and stars break when one node fails, while all-to-all topologies can deliver writes out of causal order."
+    },
+    {
+      "id": "ddia-1e.05.k13",
+      "text": "Leaderless databases send writes and reads to several replicas, and repair stale replicas through read repair on read and anti-entropy in the background."
+    },
+    {
+      "id": "ddia-1e.05.k14",
+      "text": "With n replicas, w write acknowledgements and r read responses, w + r > n makes the read and write sets overlap, so a read usually sees the latest value."
+    },
+    {
+      "id": "ddia-1e.05.k15",
+      "text": "Quorums are not a hard guarantee: sloppy quorums, concurrent writes, partially failed writes and restores from stale replicas can all return old values, and leaderless systems don't give read-your-writes or monotonic reads."
+    },
+    {
+      "id": "ddia-1e.05.k16",
+      "text": "A sloppy quorum accepts writes on reachable nodes outside a key's home set and later moves them home by hinted handoff, which raises write availability but breaks the w + r > n overlap."
+    },
+    {
+      "id": "ddia-1e.05.k17",
+      "text": "Two operations are concurrent when neither knew about the other, regardless of clock time, and only then is there a conflict to resolve."
+    },
+    {
+      "id": "ddia-1e.05.k18",
+      "text": "Last write wins converges by keeping the highest timestamp and silently discarding other concurrent writes, so it is only safe when each key is written once."
+    },
+    {
+      "id": "ddia-1e.05.k19",
+      "text": "Version numbers per key (or version vectors across replicas) let the database tell overwrites from concurrent writes and keep concurrent values as siblings for the application to merge, using tombstones for deletions."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Leader / follower",
+      "definition": "The replica that accepts writes and the replicas that apply its change stream; also called primary/secondary or master/replica."
+    },
+    {
+      "term": "Semi-synchronous replication",
+      "definition": "One follower is synchronous and the rest asynchronous, so at least two nodes always hold every confirmed write."
+    },
+    {
+      "term": "Failover",
+      "definition": "Promoting a follower to leader after the leader fails and redirecting clients and other followers to it."
+    },
+    {
+      "term": "Split brain",
+      "definition": "Two nodes both believing they are the leader and both accepting writes."
+    },
+    {
+      "term": "Fencing (STONITH)",
+      "definition": "Forcibly shutting down or cutting off a node so that only one leader can act."
+    },
+    {
+      "term": "WAL shipping",
+      "definition": "Replicating by sending the storage engine's low-level write-ahead log to followers."
+    },
+    {
+      "term": "Logical (row-based) log",
+      "definition": "A replication log of row-level inserts, updates and deletes, independent of the storage format."
+    },
+    {
+      "term": "Change data capture",
+      "definition": "Reading a database's logical change log to feed other systems such as warehouses, caches or indexes."
+    },
+    {
+      "term": "Replication lag",
+      "definition": "The delay between a write applying on the leader and on a given follower."
+    },
+    {
+      "term": "Eventual consistency",
+      "definition": "If writes stop, replicas will converge eventually, with no bound on how long that takes."
+    },
+    {
+      "term": "Read-your-writes (read-after-write) consistency",
+      "definition": "A user always sees updates they made themselves; says nothing about other users' writes."
+    },
+    {
+      "term": "Monotonic reads",
+      "definition": "Successive reads by one user never return older data than an earlier read did."
+    },
+    {
+      "term": "Consistent prefix reads",
+      "definition": "Readers see writes in the order they were made, so effects never appear before their causes."
+    },
+    {
+      "term": "Replication topology",
+      "definition": "The paths writes take between leaders, such as circular, star or all-to-all."
+    },
+    {
+      "term": "Read repair",
+      "definition": "A client that reads several replicas and notices a stale one writes the newer value back to it."
+    },
+    {
+      "term": "Anti-entropy",
+      "definition": "A background process that compares replicas and copies missing data, in no particular order."
+    },
+    {
+      "term": "Quorum (n, w, r)",
+      "definition": "n replicas per value, w acknowledgements needed for a write, r responses needed for a read."
+    },
+    {
+      "term": "Sloppy quorum",
+      "definition": "Counting acknowledgements from nodes outside a value's home replicas when the home replicas are unreachable."
+    },
+    {
+      "term": "Hinted handoff",
+      "definition": "Forwarding writes held by a stand-in node to the value's home nodes once they are reachable again."
+    },
+    {
+      "term": "Last write wins (LWW)",
+      "definition": "Resolving concurrent writes by keeping the one with the highest timestamp and dropping the rest."
+    },
+    {
+      "term": "Happens-before",
+      "definition": "Operation A happens before B if B knew about, depended on, or built on A."
+    },
+    {
+      "term": "Siblings",
+      "definition": "Concurrent values for one key kept side by side until the application merges them (Riak's term)."
+    },
+    {
+      "term": "Tombstone",
+      "definition": "A marker recording that an item was deleted, so a merge doesn't bring it back."
+    },
+    {
+      "term": "Version vector",
+      "definition": "A set of per-replica version counters that lets replicas tell whether one write supersedes another or they are concurrent."
+    },
+    {
+      "term": "CRDT",
+      "definition": "A data type, such as a set, counter or list, designed so concurrent edits merge automatically and sensibly."
+    }
+  ],
+  "cards": [
+    {
+      "id": "ddia-1e.05.c1",
+      "type": "basic",
+      "front": "Copying data that never changes to several machines is easy. What makes replication hard?",
+      "back": "Propagating changes. Every difficulty in the chapter comes from keeping replicas in agreement while writes keep arriving and nodes or networks fail.",
+      "keyIdeaId": "ddia-1e.05.k1",
+      "tags": [
+        "replication"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c2",
+      "type": "basic",
+      "front": "Why does single-leader replication never have write conflicts?",
+      "back": "Every write passes through the leader, which picks one order and streams changes to followers in that order. Followers never accept writes from clients.",
+      "keyIdeaId": "ddia-1e.05.k1",
+      "tags": [
+        "replication",
+        "single-leader"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c3",
+      "type": "compare",
+      "front": "Synchronous vs asynchronous follower: which would you choose to make sure a confirmed write survives a leader crash, and what does it cost?",
+      "back": "Synchronous. The follower is guaranteed to have the write, but if it stalls or disconnects, the leader must block all writes until it returns.",
+      "keyIdeaId": "ddia-1e.05.k2",
+      "tags": [
+        "replication",
+        "durability"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c4",
+      "type": "cloze",
+      "front": "Making exactly one follower synchronous and the rest asynchronous is called {{c1::semi-synchronous}} replication.",
+      "back": "It guarantees two up-to-date copies (leader plus one follower) without letting any single slow follower halt writes; if the sync follower stalls, an async one is promoted to sync.",
+      "keyIdeaId": "ddia-1e.05.k2",
+      "tags": [
+        "replication",
+        "durability"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c5",
+      "type": "basic",
+      "front": "In a fully asynchronous leader setup, the leader confirms a write and then dies for good. What happens to the write?",
+      "back": "If it hadn't reached a follower yet, it's gone, even though the client was told it succeeded. The upside of async is that the leader keeps accepting writes even when every follower lags.",
+      "keyIdeaId": "ddia-1e.05.k2",
+      "tags": [
+        "replication",
+        "durability"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c6",
+      "type": "basic",
+      "front": "Why can't you add a follower by just copying the leader's data files while it runs?",
+      "back": "Writes keep landing during the copy, so different files reflect different moments and the result is inconsistent. Locking the database to copy would cost availability.",
+      "keyIdeaId": "ddia-1e.05.k3",
+      "tags": [
+        "replication",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c7",
+      "type": "basic",
+      "front": "What links a new follower's snapshot to the stream of changes it must replay?",
+      "back": "An exact position in the leader's replication log (Postgres calls it the log sequence number, MySQL the binlog coordinates). The follower asks for every change after that point.",
+      "keyIdeaId": "ddia-1e.05.k3",
+      "tags": [
+        "replication",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c8",
+      "type": "cloze",
+      "front": "A follower that crashed recovers by reading {{c1::its own local log}} to find the last change it applied, then requesting everything after that from the leader.",
+      "back": "This is catch-up recovery; follower failure is the easy case.",
+      "keyIdeaId": "ddia-1e.05.k3",
+      "tags": [
+        "replication",
+        "fault-tolerance"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c9",
+      "type": "basic",
+      "front": "What is the trade-off in choosing the timeout before declaring a leader dead?",
+      "back": "Too long and recovery is slow after a real failure. Too short and load spikes or network blips trigger needless failovers, which add load to a system that is already struggling.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c10",
+      "type": "basic",
+      "front": "After async failover, the old leader comes back with writes the new leader never got. What do most systems do with them, and why is that dangerous?",
+      "back": "Discard them. That breaks the durability clients were promised, and anything outside the database that already acted on those writes is now inconsistent with it.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c11",
+      "type": "basic",
+      "front": "A lagging MySQL follower is promoted and its auto-increment counter is behind. Redis caches data keyed by those ids. What can go wrong?",
+      "back": "The new leader reuses primary keys the old leader already handed out, so Redis entries point at the wrong rows. At GitHub this exposed private data to the wrong users.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c12",
+      "type": "cloze",
+      "front": "When two nodes both believe they are the leader and accept writes, the situation is called {{c1::split brain}}.",
+      "back": "Without conflict resolution, data gets lost or corrupted. Fencing shuts one node down, but a badly designed fence can shut both down.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c13",
+      "type": "basic",
+      "front": "Why do some operations teams do failover by hand even when the database can do it automatically?",
+      "back": "Automatic failover can misjudge failures, promote a stale node, cause split brain or make an overloaded system worse. A human can weigh those risks.",
+      "keyIdeaId": "ddia-1e.05.k4",
+      "tags": [
+        "replication",
+        "failover",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c14",
+      "type": "code",
+      "front": "With statement-based replication, what goes wrong when each replica re-runs this?\n\n```sql\nINSERT INTO sessions (id, token, created_at)\nVALUES (42, md5(random()::text), now());\n```",
+      "back": "`random()` and `now()` produce different values on each replica, so the copies diverge. The leader would have to substitute fixed values before logging the statement.",
+      "keyIdeaId": "ddia-1e.05.k5",
+      "tags": [
+        "replication",
+        "replication-logs"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c15",
+      "type": "code",
+      "front": "Two transactions run concurrently on the leader. Why might statement-based followers end up with different data?\n\n```sql\n-- T1\nUPDATE accounts SET tier = 'gold' WHERE balance > 1000;\n-- T2\nUPDATE accounts SET balance = balance + 500 WHERE id = 7;\n```",
+      "back": "T1's effect depends on balances that T2 changes. Followers must run the statements in exactly the leader's order, or account 7 may or may not become gold.",
+      "keyIdeaId": "ddia-1e.05.k5",
+      "tags": [
+        "replication",
+        "replication-logs"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c16",
+      "type": "compare",
+      "front": "WAL shipping vs logical (row-based) replication: which lets you upgrade the database with zero downtime, and why?",
+      "back": "Logical. Its format is independent of storage internals, so followers can run a newer version; upgrade them, then fail over. WAL describes bytes in disk blocks, which usually ties leader and followers to the same version.",
+      "keyIdeaId": "ddia-1e.05.k5",
+      "tags": [
+        "replication",
+        "replication-logs",
+        "operations"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c17",
+      "type": "basic",
+      "front": "Besides decoupling from the storage engine, what's a practical benefit of a logical replication log?",
+      "back": "Outside systems can parse it, so you can stream changes into a warehouse, cache or search index. This is change data capture.",
+      "keyIdeaId": "ddia-1e.05.k5",
+      "tags": [
+        "replication",
+        "change-data-capture"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c18",
+      "type": "basic",
+      "front": "When would you replicate with database triggers instead of built-in replication?",
+      "back": "When you need flexibility: replicating only a subset of data, replicating to a different kind of database, or running custom conflict logic. Expect more overhead and more bugs.",
+      "keyIdeaId": "ddia-1e.05.k5",
+      "tags": [
+        "replication",
+        "replication-logs"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c19",
+      "type": "basic",
+      "front": "Why does a read-scaling architecture (one leader, many followers) only work with asynchronous replication?",
+      "back": "With all followers synchronous, any one failed node or network blip would block every write, and more nodes makes that more likely.",
+      "keyIdeaId": "ddia-1e.05.k6",
+      "tags": [
+        "replication",
+        "scalability"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c20",
+      "type": "cloze",
+      "front": "Reading from async followers gives {{c1::eventual consistency}}: if writes stop, followers catch up, but there's no bound on how long that takes.",
+      "back": "Lag is usually under a second but can reach minutes when nodes are near capacity or the network has trouble.",
+      "keyIdeaId": "ddia-1e.05.k6",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c21",
+      "type": "basic",
+      "front": "A user edits their profile, reloads, and sees the old version. Which guarantee is missing?",
+      "back": "Read-your-writes (read-after-write) consistency: a user always sees their own submitted updates. It promises nothing about other users' updates.",
+      "keyIdeaId": "ddia-1e.05.k7",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c22",
+      "type": "code",
+      "front": "This router gives read-your-writes for profiles. What rule is it using, and when does it stop scaling?\n\n```python\ndef replica_for(viewer_id, profile_id):\n    if viewer_id == profile_id:\n        return LEADER\n    return random.choice(FOLLOWERS)\n```",
+      "back": "Read anything the user can edit from the leader. It works because only owners edit profiles; if most data is user-editable, most reads go to the leader and read scaling is lost.",
+      "keyIdeaId": "ddia-1e.05.k7",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c23",
+      "type": "basic",
+      "front": "Most data in your app is user-editable. Name a way to get read-your-writes without sending all reads to the leader.",
+      "back": "Remember the time or log position of the user's last write, and only serve their reads from a replica caught up to it (or read from the leader for a minute after they write).",
+      "keyIdeaId": "ddia-1e.05.k7",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c24",
+      "type": "basic",
+      "front": "Why is cross-device read-your-writes harder than single-device?",
+      "back": "One device doesn't know the other's last write time, so that metadata must be centralized. And the two devices may be routed to different datacenters.",
+      "keyIdeaId": "ddia-1e.05.k7",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c25",
+      "type": "basic",
+      "front": "A user refreshes twice: the first load shows a new comment, the second doesn't. What caused it, and which guarantee prevents it?",
+      "back": "The two requests hit followers with different lag. Monotonic reads guarantees a user never sees older data after newer data.",
+      "keyIdeaId": "ddia-1e.05.k8",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c26",
+      "type": "code",
+      "front": "What guarantee does this routing provide, and what happens when replica 2 dies?\n\n```python\ndef replica_for(user_id):\n    return REPLICAS[hash(user_id) % len(REPLICAS)]\n```",
+      "back": "Monotonic reads: each user always reads from the same replica, so they never go back in time. If that replica fails, its users must be rerouted, and the new replica may be further behind.",
+      "keyIdeaId": "ddia-1e.05.k8",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c27",
+      "type": "basic",
+      "front": "A reader sees an answer before the question it answers. Which guarantee was violated, and why do partitioned databases hit this?",
+      "back": "Consistent prefix reads. Partitions replicate independently, so with no global write order a reader can see one partition's newer writes alongside another's older state.",
+      "keyIdeaId": "ddia-1e.05.k9",
+      "tags": [
+        "replication",
+        "consistency-models",
+        "partitioning"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c28",
+      "type": "basic",
+      "front": "What's one way to get consistent prefix reads in a partitioned database?",
+      "back": "Write causally related data to the same partition, so it is applied in order. This isn't always efficient, which is why algorithms that track causal dependencies exist.",
+      "keyIdeaId": "ddia-1e.05.k9",
+      "tags": [
+        "replication",
+        "consistency-models"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c29",
+      "type": "compare",
+      "front": "Single-leader vs multi-leader across three datacenters: which tolerates a flaky inter-datacenter link better, and why?",
+      "back": "Multi-leader. Each datacenter accepts writes locally and replicates asynchronously, so a link outage doesn't block writes. With one leader, every remote write crosses that link.",
+      "keyIdeaId": "ddia-1e.05.k10",
+      "tags": [
+        "replication",
+        "multi-leader",
+        "multi-datacenter"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c30",
+      "type": "basic",
+      "front": "How is a calendar app that works offline on phone and laptop a multi-leader system?",
+      "back": "Each device's local database accepts writes like a leader, and sync is asynchronous replication with lag of hours or days. It's the multi-datacenter case taken to the extreme.",
+      "keyIdeaId": "ddia-1e.05.k10",
+      "tags": [
+        "replication",
+        "multi-leader",
+        "offline"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c31",
+      "type": "compare",
+      "front": "Collaborative editor: lock the document per editor, or apply each keystroke locally without locks? Which and why?",
+      "back": "Locking is single-leader with transactions: no conflicts, but people wait. Lock-free keystrokes give fast collaboration at the cost of multi-leader conflict resolution.",
+      "keyIdeaId": "ddia-1e.05.k10",
+      "tags": [
+        "replication",
+        "multi-leader",
+        "collaborative-editing"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c32",
+      "type": "basic",
+      "front": "Why is multi-leader replication usually not worth it inside a single datacenter?",
+      "back": "The benefits (local writes, tolerance of slow links) barely apply there, while the costs (conflicts, retrofitted features clashing with auto-increment, triggers and constraints) remain.",
+      "keyIdeaId": "ddia-1e.05.k10",
+      "tags": [
+        "replication",
+        "multi-leader"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c33",
+      "type": "basic",
+      "front": "Why can't a multi-leader system ask the user to resolve a write conflict the way a single-leader system can?",
+      "back": "Both writes already succeeded locally, and the conflict is only noticed later during async replication, when the user may be long gone. Detecting it synchronously would remove the point of having multiple leaders.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "multi-leader",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c34",
+      "type": "cloze",
+      "front": "The simplest way to handle multi-leader write conflicts is {{c1::conflict avoidance}}: route all writes for a given record through the same leader.",
+      "back": "For example, give each user a home datacenter. It breaks down when that leader changes, such as during a datacenter outage or when a user moves.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c35",
+      "type": "basic",
+      "front": "Leader 1 sets a title to B then sees C; leader 2 sets C then sees B. If each applies writes in arrival order, what's wrong?",
+      "back": "They end with different values forever. Every replication scheme must converge: all replicas must reach the same final value once all changes have propagated.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c36",
+      "type": "compare",
+      "front": "Conflict handler on write vs on read: which can involve the user, and why?",
+      "back": "On read. The database keeps all conflicting versions and returns them to the app at the next read, which can ask the user (CouchDB works this way). Handlers on write run in a background process and must finish fast.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c37",
+      "type": "basic",
+      "front": "Amazon's shopping cart conflict handler kept added items but not removals. What did customers see?",
+      "back": "Items they had removed reappeared in their carts. Custom conflict logic is easy to get subtly wrong.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c38",
+      "type": "basic",
+      "front": "Two people book the same meeting room at the same time on different leaders. Why is this a conflict even though they wrote different records?",
+      "back": "The rule \"no overlapping bookings\" spans records. Each leader's availability check passed locally, and only together do the writes break the invariant.",
+      "keyIdeaId": "ddia-1e.05.k11",
+      "tags": [
+        "replication",
+        "conflict-resolution"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c39",
+      "type": "compare",
+      "front": "Circular or star topology vs all-to-all for multi-leader replication: which handles a node failure better, and what's its weakness?",
+      "back": "All-to-all, since messages have several paths. Its weakness is that writes can overtake each other on faster links and arrive out of causal order.",
+      "keyIdeaId": "ddia-1e.05.k12",
+      "tags": [
+        "replication",
+        "multi-leader",
+        "topology"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c40",
+      "type": "cloze",
+      "front": "In circular or star topologies, each write is tagged with {{c1::the ids of the nodes it has passed through}}, so a node can ignore changes it has already processed.",
+      "back": "This stops writes looping around the ring forever.",
+      "keyIdeaId": "ddia-1e.05.k12",
+      "tags": [
+        "replication",
+        "topology"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c41",
+      "type": "basic",
+      "front": "In all-to-all replication, a leader receives an update to a row before the insert that created it. Why don't timestamps fix the ordering?",
+      "back": "Clocks on different nodes aren't synchronized well enough to order the events reliably. Causal order needs something like version vectors.",
+      "keyIdeaId": "ddia-1e.05.k12",
+      "tags": [
+        "replication",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c42",
+      "type": "basic",
+      "front": "In a leaderless database, one of three replicas is down when you write. What happens, and what is different from a leader-based system?",
+      "back": "The write goes to all three; two acknowledge and it succeeds. There is no failover, because no node is special.",
+      "keyIdeaId": "ddia-1e.05.k13",
+      "tags": [
+        "replication",
+        "leaderless"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c43",
+      "type": "compare",
+      "front": "Read repair vs anti-entropy: which keeps a rarely read value durable on every replica, and why?",
+      "back": "Anti-entropy. Read repair only fixes a value when someone reads it, so without a background process, values that are rarely read can stay missing on some replicas.",
+      "keyIdeaId": "ddia-1e.05.k13",
+      "tags": [
+        "replication",
+        "leaderless"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c44",
+      "type": "cloze",
+      "front": "With n replicas, w write acks and r read responses, reads are expected to be up to date as long as {{c1::w + r > n}}.",
+      "back": "The nodes written and the nodes read must then share at least one node, which has the latest value.",
+      "keyIdeaId": "ddia-1e.05.k14",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c45",
+      "type": "basic",
+      "front": "With n = 5, w = 3, r = 3, how many unavailable nodes can you tolerate, and why?",
+      "back": "Two. Three nodes remain, enough for both w and r, and 3 + 3 > 5 still guarantees overlap.",
+      "keyIdeaId": "ddia-1e.05.k14",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c46",
+      "type": "compare",
+      "front": "For a read-heavy workload you set w = n, r = 1 instead of majority quorums. What do you gain and lose?",
+      "back": "Reads get faster (one response). But a single unavailable node makes every write fail.",
+      "keyIdeaId": "ddia-1e.05.k14",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c47",
+      "type": "basic",
+      "front": "Why might you deliberately set w + r ≤ n?",
+      "back": "Lower latency and higher availability: operations succeed with fewer responses and survive more unreachable replicas. The cost is more stale reads.",
+      "keyIdeaId": "ddia-1e.05.k14",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c48",
+      "type": "basic",
+      "front": "A write reached 1 of the required 2 replicas and was reported as failed. Can a later read still return it?",
+      "back": "Yes. Leaderless writes aren't rolled back on the replicas where they did succeed, so later reads may or may not see the \"failed\" value.",
+      "keyIdeaId": "ddia-1e.05.k15",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c49",
+      "type": "basic",
+      "front": "Name two ways a leaderless store can return a stale value even with w + r > n.",
+      "back": "Any two of: a sloppy quorum put the write outside the home nodes; concurrent writes resolved by timestamp; a read racing a write; a partly failed write; a node restored from a stale replica.",
+      "keyIdeaId": "ddia-1e.05.k15",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c50",
+      "type": "basic",
+      "front": "Why is replication lag easy to monitor with a single leader but hard in a leaderless store?",
+      "back": "With a leader, all nodes apply writes in one order, so lag is the difference between log positions. Leaderless nodes apply writes in no fixed order, and with read repair only, a stale value can be arbitrarily old.",
+      "keyIdeaId": "ddia-1e.05.k15",
+      "tags": [
+        "replication",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c51",
+      "type": "compare",
+      "front": "During a network split you can reach some nodes but not a key's home replicas. Strict quorum or sloppy quorum: which keeps accepting writes, and what do you give up?",
+      "back": "Sloppy quorum: it writes to any w reachable nodes and hands the data home later. You give up the guarantee that a read of r nodes sees the write until handoff completes.",
+      "keyIdeaId": "ddia-1e.05.k16",
+      "tags": [
+        "replication",
+        "quorums",
+        "availability"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c52",
+      "type": "cloze",
+      "front": "When the network heals, a node that held writes for unreachable replicas sends them to their home nodes. This is called {{c1::hinted handoff}}.",
+      "back": "Until it finishes, the sloppy quorum only promises the data is stored on w nodes somewhere.",
+      "keyIdeaId": "ddia-1e.05.k16",
+      "tags": [
+        "replication",
+        "quorums"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c53",
+      "type": "basic",
+      "front": "Two writes happen ten seconds apart on wall clocks. Can they still be concurrent?",
+      "back": "Yes. Concurrency means neither operation knew about the other. If a slow or broken network kept each from seeing the other, they're concurrent whatever the clocks say.",
+      "keyIdeaId": "ddia-1e.05.k17",
+      "tags": [
+        "concurrency",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c54",
+      "type": "basic",
+      "front": "For two operations A and B, what are the three possible relationships, and which one means a conflict?",
+      "back": "A happened before B, B happened before A, or they're concurrent. Only concurrent writes conflict; otherwise the later one simply overwrites.",
+      "keyIdeaId": "ddia-1e.05.k17",
+      "tags": [
+        "concurrency",
+        "causality"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c55",
+      "type": "basic",
+      "front": "Several clients write the same key concurrently, each told \"success\" by w replicas. What does last write wins do with those writes?",
+      "back": "It keeps only the one with the highest timestamp and silently drops the rest. Replicas converge, but confirmed writes are lost.",
+      "keyIdeaId": "ddia-1e.05.k18",
+      "tags": [
+        "conflict-resolution",
+        "lww"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c56",
+      "type": "cloze",
+      "front": "To use a last-write-wins store like Cassandra without losing data, {{c1::write each key only once}} and treat it as immutable, for example by using a UUID as the key.",
+      "back": "With no concurrent updates to one key, LWW never has to discard anything.",
+      "keyIdeaId": "ddia-1e.05.k18",
+      "tags": [
+        "conflict-resolution",
+        "lww"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c57",
+      "type": "code",
+      "front": "A server stores concurrent values per key. A client writes with the version number from its last read. What should the server do?\n\n```python\ndef write(key, new_value, based_on_version):\n    # stored[key] is a list of (version, value)\n    ...\n```",
+      "back": "Drop every stored value with version ≤ based_on_version (the client already merged them), keep values with higher versions as siblings, and store new_value under a fresh, incremented version.",
+      "keyIdeaId": "ddia-1e.05.k19",
+      "tags": [
+        "concurrency",
+        "version-vectors"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c58",
+      "type": "basic",
+      "front": "A client writes a key without including any version number. What does the version-number scheme do with it?",
+      "back": "It treats the write as concurrent with everything, so it overwrites nothing and becomes another sibling returned on later reads.",
+      "keyIdeaId": "ddia-1e.05.k19",
+      "tags": [
+        "concurrency",
+        "version-vectors"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c59",
+      "type": "basic",
+      "front": "Merging shopping cart siblings by taking the union works for additions. Why does it fail for removals, and what's the fix?",
+      "back": "An item removed in only one sibling is still present in the other, so the union brings it back. Record removals as tombstones with a version, rather than deleting.",
+      "keyIdeaId": "ddia-1e.05.k19",
+      "tags": [
+        "conflict-resolution",
+        "tombstones"
+      ]
+    },
+    {
+      "id": "ddia-1e.05.c60",
+      "type": "compare",
+      "front": "Single version number per key vs version vector: when do you need the vector?",
+      "back": "When several replicas accept writes for the same key. Each replica needs its own counter so the database can tell overwrites from concurrent writes even if you read from one replica and write to another.",
+      "keyIdeaId": "ddia-1e.05.k19",
+      "tags": [
+        "concurrency",
+        "version-vectors"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ddia-1e.05.q1",
+      "type": "mcq",
+      "question": "A leader with only asynchronous followers crashes permanently right after confirming a write. Which statement is true?",
+      "options": [
+        "The write is guaranteed to be on a follower",
+        "The write may be lost even though it was confirmed",
+        "The leader blocks until a follower acknowledges it",
+        "The write will be recovered by read repair"
+      ],
+      "answer": "The write may be lost even though it was confirmed",
+      "explanation": "Async replication confirms before followers have the write. If the leader dies first, the change never left it."
+    },
+    {
+      "id": "ddia-1e.05.q2",
+      "type": "mcq",
+      "question": "Which replication log format lets followers run a newer database version than the leader most easily?",
+      "options": [
+        "Statement-based",
+        "Write-ahead log shipping",
+        "Logical (row-based) log",
+        "None of them can"
+      ],
+      "answer": "Logical (row-based) log",
+      "explanation": "A logical log is independent of the storage format, so it can stay backward compatible across versions. WAL shipping describes bytes in disk blocks and is tied to the storage engine."
+    },
+    {
+      "id": "ddia-1e.05.q3",
+      "type": "short",
+      "question": "Name the three replication-lag anomalies the chapter describes and the guarantee that fixes each.",
+      "answer": "Not seeing your own write after submitting it (read-your-writes); seeing data, then seeing it disappear on the next read (monotonic reads); seeing an effect before its cause, like an answer before the question (consistent prefix reads).",
+      "explanation": "Each is a guarantee stronger than eventual consistency but weaker than full strong consistency."
+    },
+    {
+      "id": "ddia-1e.05.q4",
+      "type": "mcq",
+      "question": "With n = 3, which (w, r) setting does NOT satisfy the quorum condition?",
+      "options": [
+        "w = 2, r = 2",
+        "w = 3, r = 1",
+        "w = 1, r = 3",
+        "w = 1, r = 2"
+      ],
+      "answer": "w = 1, r = 2",
+      "explanation": "The condition is w + r > n. 1 + 2 = 3, which is not greater than 3, so the read set might miss the node that has the write."
+    },
+    {
+      "id": "ddia-1e.05.q5",
+      "type": "short",
+      "question": "Why is a sloppy quorum \"not really a quorum\"?",
+      "answer": "Its w acknowledgements can come from nodes outside the key's home replicas, so the w written nodes and the r read nodes no longer have to overlap. It only promises the data is stored somewhere until hinted handoff moves it home.",
+      "explanation": "It trades read freshness for write availability during network interruptions."
+    },
+    {
+      "id": "ddia-1e.05.q6",
+      "type": "mcq",
+      "question": "When are two writes concurrent in the sense the chapter uses?",
+      "options": [
+        "When their timestamps are within a millisecond",
+        "When they reach the server in the same request batch",
+        "When neither write knew about or depended on the other",
+        "When they modify different keys"
+      ],
+      "answer": "When neither write knew about or depended on the other",
+      "explanation": "Concurrency is about causal knowledge, not physical time. Writes far apart in time can be concurrent if neither saw the other."
+    },
+    {
+      "id": "ddia-1e.05.q7",
+      "type": "short",
+      "question": "Give two concrete risks of automatic failover in a leader-based database.",
+      "answer": "Any two of: a timeout declares a slow but alive leader dead and causes an unnecessary failover; a lagging follower is promoted and confirmed writes are discarded; split brain, with two leaders accepting writes; discarded writes leave external systems (like a cache keyed by reused ids) inconsistent.",
+      "explanation": "These are why some teams prefer manual failover."
+    },
+    {
+      "id": "ddia-1e.05.q8",
+      "type": "mcq",
+      "question": "Which use case is the weakest fit for multi-leader replication?",
+      "options": [
+        "A database serving users from three continents",
+        "A notes app that must work offline on phones",
+        "A real-time collaborative text editor",
+        "A single-datacenter service that needs more read capacity"
+      ],
+      "answer": "A single-datacenter service that needs more read capacity",
+      "explanation": "Read scaling is handled well by single-leader with followers. Multi-leader's complexity pays off only when local writes or offline writes matter."
+    },
+    {
+      "id": "ddia-1e.05.q9",
+      "type": "short",
+      "question": "Why is last write wins a poor choice for a shopping cart, and what does a version-number scheme do instead?",
+      "answer": "LWW keeps one concurrent write and silently drops the rest, so items added by one client vanish. Version numbers let the server keep concurrent writes as siblings that the client merges (for example by union, with tombstones for removals), so nothing is lost.",
+      "explanation": "LWW only converges; it does not preserve data."
+    }
+  ],
+  "applyPrompts": [
+    "In a system you've worked on that reads from replicas, which screen would break first if replication lag hit 30 seconds? Which of the three guarantees would fix it, and how would you implement it?",
+    "Think of a failover you've seen, or imagine one in your current database. What would happen to writes that hadn't replicated, and what outside systems would notice?",
+    "Where in your stack is last write wins used, explicitly or by accident (a plain overwrite of a row or key)? Could concurrent updates silently lose data there?"
+  ]
+}
