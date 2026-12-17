@@ -114,10 +114,21 @@ export async function markUnread(bookId: string, chapterId: string) {
   await save(db.progress, { ...p, status: 'reading', readAt: undefined, nextRecallDue: undefined, recallStage: 0 })
 }
 
-/** Put a chapter's progress back as it was (undo for ticking a chapter off on the book page). */
+/** Put a chapter's progress back as it was. */
 export async function restoreProgress(prev: ChapterProgress) {
   const cur = await getProgress(prev.bookId, prev.chapterId)
   return save(db.progress, { ...prev, id: cur.id })
+}
+
+/**
+ * Uncheck a chapter on the book page's chapter path. With `prev` (its progress from before it was
+ * checked, in the same visit) everything goes back as it was; otherwise it goes back to Reading.
+ */
+export async function uncheckChapter(bookId: string, chapterId: string, prev?: ChapterProgress) {
+  const p = await getProgress(bookId, chapterId)
+  if (p.status !== 'read') return
+  if (prev && prev.status !== 'read') return restoreProgress(prev)
+  return markUnread(bookId, chapterId)
 }
 
 export async function setReviewEnabled(bookId: string, chapterId: string, enabled: boolean) {
@@ -350,6 +361,22 @@ export async function recallDueList(today = toDay()): Promise<RecallDue[]> {
     }
   }
   return out.sort((a, b) => a.due.localeCompare(b.due))
+}
+
+/**
+ * Read chapters still waiting for their after-reading recall (the blank page and self-check of the
+ * finish flow), oldest first. A chapter checked off on the book page lands here until its finish
+ * flow is done.
+ */
+export async function afterReadingDue(): Promise<{ bookId: string; chapterId: string; title: string }[]> {
+  const done = new Set(alive(await db.attempts.toArray()).filter((a) => a.kind === 'after-reading' && a.chapterId).map((a) => `${a.bookId}/${a.chapterId}`))
+  return alive(await db.progress.toArray())
+    .filter((p) => p.status === 'read' && !done.has(`${p.bookId}/${p.chapterId}`))
+    .sort((a, b) => (a.readAt ?? 0) - (b.readAt ?? 0))
+    .flatMap((p) => {
+      const ch = getPack(p.bookId)?.book.chapters.find((c) => c.id === p.chapterId)
+      return ch ? [{ bookId: p.bookId, chapterId: p.chapterId, title: `Ch ${ch.number}: ${ch.title}` }] : []
+    })
 }
 
 /** At most one a day on Today (spec 5.5). Synthesis waits until no chapter check is overdue. */

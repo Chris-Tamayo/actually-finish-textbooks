@@ -6,7 +6,7 @@ import { formatDay, toDay } from '../lib/dates'
 import { planStatus, todaysAssignment, type PlanStatus } from '../lib/plan'
 import { longDate, reviewMinutes, weekStrip } from '../lib/today'
 import { href } from '../router'
-import { activityDays, bookProgress, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
+import { activityDays, afterReadingDue, bookProgress, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
 import { useLive } from '../useLive'
 import './TodayPage.css'
 
@@ -40,8 +40,16 @@ async function load(today: string) {
       assignment: plan && todaysAssignment(plan.schedule, readIds, today),
     })
   }
-  const [queue, recall, done, days, streakDays, nextDue] = await Promise.all([reviewQueue(), todaysRecall(today), doneToday(today), activityDays(), streak(today), nextReviewDue()])
-  return { books, queue, recall, done, days, streak: streakDays, nextDue }
+  const [queue, recall, done, days, streakDays, nextDue, afterReading] = await Promise.all([
+    reviewQueue(),
+    todaysRecall(today),
+    doneToday(today),
+    activityDays(),
+    streak(today),
+    nextReviewDue(),
+    afterReadingDue(),
+  ])
+  return { books, queue, recall, done, days, streak: streakDays, nextDue, afterReading }
 }
 
 function chapterOf(pack: Pack, chapterId: string) {
@@ -154,7 +162,7 @@ export function TodayPage() {
   const today = toDay()
   const data = useLive(() => load(today), [today])
   if (!data) return null
-  const { books, queue, recall, done } = data
+  const { books, queue, recall, done, afterReading } = data
 
   const header = (
     <header className="today-head">
@@ -190,6 +198,12 @@ export function TodayPage() {
   const rows: ReactNode[] = []
   if (cards) rows.push(<TaskRow key="review" to={href('review')} title={`Review ${cards} ${cards === 1 ? 'card' : 'cards'}`} meta={reviewMeta} end={`${reviewMinutes(cards)} min`} />)
   else if (done.reviews) rows.push(<TaskRow key="review" done title="Reviews" meta={`${done.reviews} ${done.reviews === 1 ? 'card' : 'cards'} today`} />)
+  // One row for chapters checked off without the finish flow: the oldest first, then the next ones.
+  const after = afterReading[0]
+  if (after) {
+    const more = afterReading.length - 1
+    rows.push(<TaskRow key="after-reading" to={href('finish', after.bookId, after.chapterId)} title="Recall what you read" meta={more ? `${after.title} · ${more} more` : after.title} end="10 min" />)
+  }
   if (recall)
     rows.push(<TaskRow key="recall" to={recallTo} title={recall.kind === 'synthesis' ? 'Synthesis review' : 'Recall check'} meta={recall.kind === 'synthesis' ? getPack(recall.bookId)?.book.title : recall.title} end={recall.kind === 'synthesis' ? '15 min' : '10 min'} />)
   else if (done.recall) rows.push(<TaskRow key="recall" done title="Recall check" meta="Done today" />)
@@ -197,7 +211,7 @@ export function TodayPage() {
     const ch = chapterOf(b.pack, b.assignment!.chapterId)
     if (ch) rows.push(<TaskRow key={`read-${b.pack.book.id}`} to={href('book', b.pack.book.id, 'ch', ch.id)} title={`Read Ch ${ch.number}: ${ch.title}`} meta={`${b.pack.book.title} · ${dayLine(b.assignment!, today)}`} />)
   }
-  const pending = Boolean(session || cards || recall || otherReading.length)
+  const pending = Boolean(session || cards || recall || otherReading.length || afterReading.length)
 
   // Side column: the session's book (or the first with a plan) drives the week strip and the next chapters.
   const focus = (session?.plan ? session : undefined) ?? books.find((b) => b.plan)

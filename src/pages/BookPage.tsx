@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { getPack } from '../content'
 import type { ChapterProgress } from '../db'
 import { chapterTrail, isSolid } from '../lib/chapter-status'
 import { formatDay, toDay } from '../lib/dates'
 import { planStatus } from '../lib/plan'
 import { href } from '../router'
-import { bookProgress, getPlan, markRead, restoreProgress } from '../store'
+import { bookProgress, getPlan, markRead, uncheckChapter } from '../store'
 import { useLive } from '../useLive'
 import './BookPage.css'
 import { BookTabs } from './BookTabs'
@@ -20,13 +20,10 @@ const CHECK = (
 export function BookPage({ bookId }: { bookId: string }) {
   const pack = getPack(bookId)
   const data = useLive(async () => ({ progress: await bookProgress(bookId), plan: await getPlan(bookId) }), [bookId])
-  // Undo for ticking a chapter off: the progress as it was before.
-  const [undo, setUndo] = useState<{ prev: ChapterProgress; label: string }>()
-  useEffect(() => {
-    if (!undo) return
-    const t = setTimeout(() => setUndo(undefined), 6000)
-    return () => clearTimeout(t)
-  }, [undo])
+  // Progress from before each chapter was checked in this visit, so unchecking puts it back exactly.
+  const before = useRef(new Map<string, ChapterProgress>())
+  // After checking a chapter: offer its after-reading recall now or later (later = a task on Today).
+  const [prompt, setPrompt] = useState<{ chapterId: string; label: string }>()
   if (!pack) return <NotFound />
   if (!data) return null
   const { book } = pack
@@ -49,10 +46,16 @@ export function BookPage({ bookId }: { bookId: string }) {
   const withContent = Object.keys(pack.chapters).length
   const groups = book.groups.length ? book.groups : [{ id: '', title: '' }]
 
-  const tick = async (chapterId: string, label: string) => {
-    const prev = prog[chapterId] ?? { id: `${bookId}/${chapterId}`, bookId, chapterId, status: 'not-started' as const, recallStage: 0, reviewEnabled: false, updatedAt: 0 }
+  const toggle = async (chapterId: string, label: string) => {
+    if (prog[chapterId]?.status === 'read') {
+      await uncheckChapter(bookId, chapterId, before.current.get(chapterId))
+      before.current.delete(chapterId)
+      if (prompt?.chapterId === chapterId) setPrompt(undefined)
+      return
+    }
+    before.current.set(chapterId, prog[chapterId] ?? { id: `${bookId}/${chapterId}`, bookId, chapterId, status: 'not-started', recallStage: 0, reviewEnabled: false, updatedAt: 0 })
     await markRead(bookId, chapterId)
-    setUndo({ prev, label })
+    setPrompt({ chapterId, label })
   }
 
   return (
@@ -85,13 +88,16 @@ export function BookPage({ bookId }: { bookId: string }) {
                     const label = `Ch ${c.number}: ${c.title}`
                     return (
                       <li key={c.id} className={done ? 'done' : ''}>
-                        {done ? (
-                          <span className="check done" title="Read">
-                            {CHECK}
-                          </span>
-                        ) : (
-                          <button type="button" className={`check ${p?.status === 'reading' ? 'current' : ''}`} aria-label={`Mark ${label} as read`} title="Mark as read" onClick={() => void tick(c.id, label)} />
-                        )}
+                        <button
+                          type="button"
+                          className={`check ${done ? 'done' : p?.status === 'reading' ? 'current' : ''}`}
+                          aria-pressed={done}
+                          aria-label={`${label}: read`}
+                          title={done ? 'Read. Tap to uncheck' : 'Mark as read'}
+                          onClick={() => void toggle(c.id, label)}
+                        >
+                          {done && CHECK}
+                        </button>
                         <a className="path-link" href={href('book', bookId, 'ch', c.id)}>
                           <span className="list-row-main">
                             <span className="list-row-title">
@@ -160,19 +166,19 @@ export function BookPage({ bookId }: { bookId: string }) {
           <p className="muted small">Get the book from the publisher or your library. This site holds study notes written in our own words, not book content.</p>
         </div>
       </div>
-      {undo && (
-        <div className="toast" role="status">
-          <span>{undo.label} marked Read.</span>
-          <button
-            type="button"
-            className="btn ghost small"
-            onClick={async () => {
-              await restoreProgress(undo.prev)
-              setUndo(undefined)
-            }}
-          >
-            Undo
-          </button>
+      {prompt && (
+        <div className="recall-prompt" role="dialog" aria-label="Recall this chapter">
+          <p>
+            <strong>{prompt.label}</strong> is Read. Recall it now, while it's fresh? It takes about 10 minutes.
+          </p>
+          <div className="recall-prompt-actions">
+            <button type="button" className="btn ghost small" onClick={() => setPrompt(undefined)}>
+              Later
+            </button>
+            <a className="btn primary small" href={href('finish', bookId, prompt.chapterId)}>
+              Do recall now
+            </a>
+          </div>
         </div>
       )}
     </div>

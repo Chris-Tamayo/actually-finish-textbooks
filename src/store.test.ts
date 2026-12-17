@@ -198,14 +198,41 @@ describe('store', () => {
     expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).not.toContain(card.id)
   })
 
-  it('restoreProgress undoes marking a chapter read', async () => {
+  it('unchecking a chapter checked in the same visit puts it back as it was', async () => {
     const before = await store.getProgress(BOOK, '04')
     await store.markRead(BOOK, '04')
-    await store.restoreProgress(before)
+    await store.uncheckChapter(BOOK, '04', before)
     const after = await store.getProgress(BOOK, '04')
     expect(after).toMatchObject({ status: 'not-started', reviewEnabled: false, recallStage: 0 })
     expect(after.nextRecallDue).toBeUndefined()
     expect(after.readAt).toBeUndefined()
+  })
+
+  it('unchecking without the earlier state sends a read chapter back to Reading', async () => {
+    await store.markRead(BOOK, '04')
+    await store.uncheckChapter(BOOK, '04')
+    const after = await store.getProgress(BOOK, '04')
+    expect(after).toMatchObject({ status: 'reading', recallStage: 0 })
+    expect(after.nextRecallDue).toBeUndefined()
+    // A chapter that isn't Read is left alone.
+    await store.uncheckChapter(BOOK, '05')
+    expect((await store.getProgress(BOOK, '05')).status).toBe('not-started')
+  })
+
+  it('a chapter checked off without the finish flow waits on Today until its after-reading recall is done', async () => {
+    await store.markRead(BOOK, '01')
+    await store.finishChapter({ bookId: BOOK, chapterId: '02', text: 'dump', hit: [], missed: [] })
+    expect((await store.afterReadingDue()).map((d) => d.chapterId)).toEqual(['01'])
+    expect((await store.afterReadingDue())[0].title).toMatch(/^Ch 1: /)
+    // Doing the finish flow later clears it, without changing the recall schedule.
+    const due = (await store.getProgress(BOOK, '01')).nextRecallDue
+    await store.finishChapter({ bookId: BOOK, chapterId: '01', text: 'later', hit: [], missed: [] })
+    expect(await store.afterReadingDue()).toEqual([])
+    expect((await store.getProgress(BOOK, '01')).nextRecallDue).toBe(due)
+    // Unchecking also clears it.
+    await store.markRead(BOOK, '03')
+    await store.uncheckChapter(BOOK, '03')
+    expect(await store.afterReadingDue()).toEqual([])
   })
 
   it('doneToday counts today\'s reviews and recall attempts, and streak counts activity days', async () => {

@@ -17,12 +17,14 @@
 .dot.solid { background: var(--accent-deep); }
 .dot.read { background: var(--accent-tint); margin-left: var(--s-2); }
 
-.toast {
+.recall-prompt {
   position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-3));
-  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-  background: var(--ink-button); color: var(--on-ink-button); border-radius: var(--r-md); box-shadow: var(--shadow-raise); font-size: 14px;
-  width: max-content; max-width: calc(100vw - 2 * var(--s-5));
+  width: min(440px, calc(100vw - 2 * var(--s-5)));
+  display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-raise); font-size: 14px;
 }
-.toast .btn.ghost { color: var(--on-ink-button); text-decoration: underline; }
-@media (min-width: 768px) { .toast { bottom: var(--s-6); left: calc(50% + var(--sidebar-w) / 2); } }
+.recall-prompt p { margin: 0; }
+.recall-prompt-actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
+.recall-prompt-actions .btn { align-self: auto; min-height: 40px; }
+@media (min-width: 768px) { .recall-prompt { bottom: var(--s-6); left: calc(50% + var(--sidebar-w) / 2); } }
