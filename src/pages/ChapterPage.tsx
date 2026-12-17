@@ -1,4 +1,5 @@
-import { Card } from '../components/ui'
+import { useState } from 'react'
+import { Card, Timer } from '../components/ui'
 import { chapterContent, getPack } from '../content'
 import { formatDay } from '../lib/dates'
 import { stageLabel } from '../lib/recall'
@@ -19,8 +20,12 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number][0]
 
+/** Chris's default reading session length. */
+const SESSION_MINUTES = 30
+
 /** `#/book/:bookId/ch/:chapterId[/notes|study|cards]` */
 export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapterId: string; tab?: string }) {
+  const [session, setSession] = useState<'off' | 'on' | 'done'>('off')
   const pack = getPack(bookId)
   const idx = pack?.book.chapters.findIndex((c) => c.id === chapterId) ?? -1
   const data = useLive(
@@ -62,8 +67,19 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       <Card className="chapter-actions">
         <div className="row">
           {p.status === 'not-started' && (
-            <button className="btn primary" onClick={() => startReading(bookId, chapterId)}>
+            <button
+              className="btn primary"
+              onClick={async () => {
+                await startReading(bookId, chapterId)
+                setSession('on')
+              }}
+            >
               Start reading
+            </button>
+          )}
+          {p.status === 'reading' && session === 'off' && (
+            <button className="btn" onClick={() => setSession('on')}>
+              Start a {SESSION_MINUTES}-min session
             </button>
           )}
           {!isRead && (
@@ -82,6 +98,16 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           )}
           {isRead && <span className="muted small">Read. Its cards are in your reviews.</span>}
         </div>
+        {session !== 'off' && !isRead && (
+          <div className="reading-session">
+            <p className="small muted">
+              {session === 'done'
+                ? 'Session done. If you reached the end of the chapter, finish it now while it is fresh.'
+                : `Reading session: ${SESSION_MINUTES} minutes. Write Q&A notes as you go.`}
+            </p>
+            <Timer minutes={SESSION_MINUTES} autoStart onDone={() => setSession('done')} />
+          </div>
+        )}
       </Card>
 
       <div className="chapter-tabs" role="tablist">

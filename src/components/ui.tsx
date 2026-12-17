@@ -109,9 +109,9 @@ export function MdEditor(props: Parameters<typeof AutoText>[0]) {
   )
 }
 
-export function Timer({ minutes, onDone }: { minutes: number; onDone?: () => void }) {
+export function Timer({ minutes, onDone, autoStart = false }: { minutes: number; onDone?: () => void; autoStart?: boolean }) {
   const [left, setLeft] = useState(minutes * 60)
-  const [running, setRunning] = useState(false)
+  const [running, setRunning] = useState(autoStart)
   useEffect(() => {
     if (!running) return
     const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000)

@@ -40,3 +40,5 @@
 .chapter-nav { padding-top: 0.5rem; }
 /* One-line fields grow with their text instead of hiding it (progressive: browsers without field-sizing keep a resize handle). */
 .notes textarea[rows='1'] { field-sizing: content; min-height: 2.4rem; }
+.reading-session { display: flex; flex-direction: column; gap: 0.3rem; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+.reading-session p { margin: 0; }

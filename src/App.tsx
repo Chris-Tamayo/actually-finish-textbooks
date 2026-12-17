@@ -20,7 +20,7 @@ function page(route: string[]): ReactNode {
       return <LibraryPage />
     case 'book':
       if (b && !c) return <BookPage bookId={b} />
-      if (b && c === 'ch' && d) return <ChapterPage bookId={b} chapterId={d} tab={route[4]} />
+      if (b && c === 'ch' && d) return <ChapterPage key={`${b}/${d}`} bookId={b} chapterId={d} tab={route[4]} />
       if (b && c === 'plan') return <Placeholder title="Reading plan" task="T2" />
       break
     case 'finish':
