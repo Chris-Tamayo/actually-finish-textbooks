@@ -57,6 +57,12 @@ describe('validatePack', () => {
     expect(long.issues.some((i) => i.level === 'warning' && /preview: 95 words/.test(i.message))).toBe(true)
     expect(validatePack({ book, chapters: { '01.json': { ...chapter, preview: '' } } }).pack).toBeUndefined()
   })
+  it('accepts a valid ISBN-13 and rejects a bad one', () => {
+    expect(validatePack({ book: { ...book, isbn: '9781449373320' }, chapters: {} }).pack?.book.isbn).toBe('9781449373320')
+    const bad = validatePack({ book: { ...book, isbn: '978-1449373320' }, chapters: {} })
+    expect(bad.pack).toBeUndefined()
+    expect(bad.issues.some((i) => /ISBN-13/.test(i.message))).toBe(true)
+  })
   it('checks synthesis references', () => {
     const { issues } = validatePack({
       book,
