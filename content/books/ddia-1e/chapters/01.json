@@ -160,8 +160,8 @@
     {
       "id": "ddia-1e.01.c5",
       "type": "basic",
-      "front": "A storage cluster has 10,000 disks, each with a mean time to failure of roughly 10 to 50 years. About how often should you expect a disk to die?",
-      "back": "Roughly once a day. At scale, hardware faults stop being rare events and become routine.",
+      "front": "Why do large clusters treat a dead disk as a routine, everyday event rather than an emergency?",
+      "back": "Each disk fails rarely, but across thousands of disks the failures add up (with 10,000 disks, roughly one a day). So the system has to absorb disk loss automatically.",
       "keyIdeaId": "ddia-1e.01.k3",
       "tags": [
         "reliability",
@@ -193,8 +193,8 @@
     {
       "id": "ddia-1e.01.c8",
       "type": "cloze",
-      "front": "In one study of large internet services, the leading cause of outages was {{c1::configuration errors by operators}}, while hardware played a part in only 10 to 25% of them.",
-      "back": "Humans are the least reliable part of most systems, so design for their mistakes.",
+      "front": "In large internet services, the leading cause of outages tends to be {{c1::operator mistakes, especially configuration changes}}, not hardware faults.",
+      "back": "One study found hardware played a part in only a small minority of outages. Design for human error.",
       "keyIdeaId": "ddia-1e.01.k4",
       "tags": [
         "reliability",
@@ -326,8 +326,8 @@
     {
       "id": "ddia-1e.01.c20",
       "type": "basic",
-      "front": "Each backend call is slow 1% of the time, and one page needs 100 backend calls in parallel. Roughly what share of page loads are slow?",
-      "back": "Most of them: about 1 − 0.99^100 ≈ 63%. The page is as slow as its slowest call. This is tail latency amplification.",
+      "front": "Each backend call is only rarely slow, but one page needs 100 of them in parallel. Why are slow page loads far more common than slow backend calls?",
+      "back": "The page waits for its slowest call, so it only takes one slow call to make the page slow. If 1% of calls are slow, about 63% of pages are. This is tail latency amplification.",
       "keyIdeaId": "ddia-1e.01.k8",
       "tags": [
         "performance",

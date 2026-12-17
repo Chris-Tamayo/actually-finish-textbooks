@@ -595,8 +595,8 @@
     {
       "id": "ddia-1e.05.c37",
       "type": "basic",
-      "front": "Amazon's shopping cart conflict handler kept added items but not removals. What did customers see?",
-      "back": "Items they had removed reappeared in their carts. Custom conflict logic is easy to get subtly wrong.",
+      "front": "A shopping cart merges conflicting versions by keeping every item added on either side, but it ignores removals. What will customers see?",
+      "back": "Items they removed come back. Amazon's cart once behaved like this; conflict logic that looks reasonable can be subtly wrong.",
       "keyIdeaId": "ddia-1e.05.k11",
       "tags": [
         "replication",

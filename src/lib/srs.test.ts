@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clozeBack, clozeFront } from './cloze'
+import { cardTypeLabel, clozeBack, clozeFront } from './cloze'
 import { grade, humanInterval, newCard, previewIntervals, Rating } from './srs'
 
 describe('srs', () => {
@@ -36,5 +36,13 @@ describe('cloze', () => {
     expect(clozeFront(t)).toBe('Writes go to the **[…]** first.')
     expect(clozeBack(t)).toBe('Writes go to the **leader** first.')
     expect(clozeFront('{{c1::B-tree::index}}')).toBe('**[index]**')
+  })
+})
+
+describe('cardTypeLabel', () => {
+  it('names card types in plain words, never "cloze"', () => {
+    expect(cardTypeLabel('cloze')).toBe('Fill in the blank')
+    expect(cardTypeLabel('basic')).toBe('Question')
+    expect(cardTypeLabel('mystery')).toBe('mystery')
   })
 })

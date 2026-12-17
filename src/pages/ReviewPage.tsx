@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CardFace } from '../components/CardFace'
 import { Card, Empty } from '../components/ui'
 import { getPack } from '../content'
+import { cardTypeLabel } from '../lib/cloze'
 import { advance, comesBackThisSession, type SessionStats } from '../lib/session'
 import { newCard, previewIntervals, Rating, type Grade } from '../lib/srs'
 import { href } from '../router'
@@ -27,8 +28,6 @@ import './ReviewPage.css'
  * Two buttons, like Quizlet's Know / Still learning. They map to FSRS Good and Again: pass/fail grading
  * is fully supported by FSRS, and Hard/Easy only fine-tune intervals (spec 5.4).
  */
-const TYPE_LABEL: Record<string, string> = { basic: 'Basic', cloze: 'Fill in', code: 'Code', compare: 'Compare' }
-
 const GRADES: { g: Grade; label: string; key: string; dir: 'left' | 'right' }[] = [
   { g: Rating.Again, label: 'Still learning', key: '1', dir: 'left' },
   { g: Rating.Good, label: 'Know', key: '2', dir: 'right' },
@@ -223,7 +222,7 @@ function ReviewOne({
           <span aria-hidden> · </span>
           <a href={href('book', card.bookId, 'ch', card.chapterId)}>{where.chapter}</a>
           <span className="rv-pills">
-            <span className="pill dim">{TYPE_LABEL[card.type] ?? card.type}</span>
+            <span className="pill dim">{cardTypeLabel(card.type)}</span>
             {!card.state || card.state.fsrs.reps === 0 ? <span className="pill">new</span> : null}
             {card.source === 'own' && <span className="pill dim">my card</span>}
           </span>

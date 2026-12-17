@@ -37,9 +37,11 @@ Then write one card per idea worth remembering in six months, and stop. Don't pa
 - **One idea per card.** If the back needs "and", split it.
 - **Front is a question you can answer from memory**, not a prompt to recite a list. Lists of more than 3 items become several cards or a cloze.
 - **Back is short**: one to three sentences, or a small code block.
+- **Test ideas, not trivia.** The test for every card and quiz question: would a strong engineer be expected to recall this, unprompted, six months from now? Never make the answer a statistic, a date, a percentage from a study, a version number, or a vendor-specific name. If a number makes the point vivid, ask about the reasoning and put the number in the back as context. Bad: "About how often does a disk die in a 10,000-disk cluster?" Good: "Why do large clusters treat a dead disk as routine?" (back: "...roughly one a day at 10,000 disks"). A small calculation is fine only when the reasoning is the point and the front gives every number needed.
+- **Stories are context, not answers.** Name an incident (GitHub, Amazon) in the back. Put the situation in the front as a scenario to reason about, never "What happened at X?"
 - Types:
   - `basic`: question / answer.
-  - `cloze`: `front` contains `{{c1::hidden text}}`; `back` adds context. One cloze per card.
+  - `cloze` (shown to readers as "Fill in the blank"): `front` contains `{{c1::hidden text}}`, which the app shows as a blank; `back` adds context. One blank per card. Blank out a concept or term of art, never a number or a name. The front must read as a clear sentence with the blank in it.
   - `code`: front shows a short snippet (our own, under 15 lines, fenced with a language) and asks what it does, what breaks, or its complexity.
   - `compare`: "X vs Y: which and why for <situation>?" Back gives the deciding factor.
 - Aim for roughly 50% basic, 20% cloze, 30% code + compare (code/compare where the chapter supports it).
