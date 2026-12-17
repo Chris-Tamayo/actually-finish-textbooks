@@ -6,3 +6,4 @@ dist
 sources/
 *.epub
 *.pdf
+!.env.example

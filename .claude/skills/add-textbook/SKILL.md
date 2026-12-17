@@ -13,7 +13,7 @@ You are authoring shared study content for one textbook. Every book on the site 
 
 ## Steps (stop at each CHECKPOINT and wait for Chris)
 
-1. **Extract text by chapter** into `sources/<book-id>/NN.txt` with `npm run extract -- <file> <book-id>`.
+1. **Extract text by chapter** into `sources/<book-id>/NN.txt` with `npm run extract -- <file> <book-id>` (script added in task T8 of `docs/TASKS.md`).
    EPUB: use the TOC (nav/ncx). PDF: use the outline (bookmarks); if missing, ask Chris for chapter start pages.
 2. **Draft `content/books/<book-id>/book.json`**: title, authors, edition, year, groups (only if the book has parts), chapters with number and exact title, optional `relativeLength` from word counts.
    Skip front matter, appendices, index and glossary unless Chris wants them.
