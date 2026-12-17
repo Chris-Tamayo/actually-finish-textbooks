@@ -63,7 +63,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   return (
     <div className="page book-page">
       <header className="book-head">
-        <BookCover title={book.title} isbn={book.isbn} size="lg" />
+        <BookCover title={book.title} isbn={book.isbn} coverId={book.coverId} size="lg" />
         <div>
           <h1>{book.title}</h1>
           <p className="muted">

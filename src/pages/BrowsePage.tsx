@@ -44,13 +44,12 @@ export function BrowsePage() {
         </div>
       )}
       <div className="book-grid">
-        {books.map(({ book, chapters }) => {
+        {books.map(({ book }) => {
           const shelf = shelves.get(book.id)
-          const withContent = Object.keys(chapters).length
           return (
             <section key={book.id} className="card book-card" aria-label={book.title}>
               <div className="book-card-top">
-                <BookCover title={book.title} isbn={book.isbn} />
+                <BookCover title={book.title} isbn={book.isbn} coverId={book.coverId} />
                 <div className="book-card-title">
                   <h2>
                     <a href={href('book', book.id)}>{book.title}</a>
@@ -62,7 +61,7 @@ export function BrowsePage() {
                     {book.year ? ` · ${book.year}` : ''}
                   </p>
                   <p className="muted small">
-                    {book.chapters.length} chapters · study material for {withContent}
+                    {book.chapters.length} chapters
                   </p>
                 </div>
               </div>

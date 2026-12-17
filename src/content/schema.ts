@@ -43,6 +43,11 @@ export const BookSchema = z.object({
   publisher: z.string().optional(),
   /** Print ISBN-13, digits only. Used to load the cover from Open Library at runtime. */
   isbn: z.string().refine(isIsbn13, 'isbn must be a valid ISBN-13, digits only, e.g. 9781449373320').optional(),
+  /**
+   * Open Library cover id, only for books whose ISBN has no cover there (e.g. a newer edition
+   * whose artwork matches an older one). Wins over the ISBN for the cover image.
+   */
+  coverId: z.number().int().positive().optional(),
   tags: z.array(z.string()).default([]),
   groups: z.array(z.object({ id, title: z.string().min(1) })).default([]),
   chapters: z.array(ChapterRefSchema).min(1),
