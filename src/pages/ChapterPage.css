@@ -42,3 +42,13 @@
 .notes textarea[rows='1'] { field-sizing: content; min-height: 2.4rem; }
 .reading-session { display: flex; flex-direction: column; gap: var(--s-2); background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
 .reading-session p { margin: 0; }
+.compare-static th, .compare-static td { padding: var(--s-2) var(--s-3); font-size: 14px; text-align: left; }
+.compare-static thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+.compare-static tbody th { font-weight: 600; }
+
+.similar-cards { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-2); }
+.similar-cards p { margin: 0; }
+.similar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.similar-list li { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; border-top: 1px solid var(--divider); }
+.similar-list li:first-child { border-top: 0; }
+.similar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }

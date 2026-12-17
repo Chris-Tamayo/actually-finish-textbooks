@@ -45,6 +45,18 @@ export const QuizItemSchema = z.object({
   retired: z.boolean().optional(),
 })
 
+/**
+ * A compare table the author writes for a trade-off chapter (B-tree vs LSM-tree): rows are the options,
+ * columns the criteria. Same shape as the user's own table in their notes.
+ */
+export const CompareTableSchema = z.object({
+  id,
+  title: z.string().min(1),
+  columns: z.array(z.string().min(1)).min(1),
+  rows: z.array(z.object({ label: z.string().min(1), cells: z.array(z.string()) })).min(2),
+  retired: z.boolean().optional(),
+})
+
 export const ChapterContentSchema = z.object({
   chapterId: id,
   weight: z.enum(['core', 'supporting', 'light']),
@@ -55,6 +67,7 @@ export const ChapterContentSchema = z.object({
   cards: z.array(DeckCardSchema).default([]),
   quiz: z.array(QuizItemSchema).default([]),
   applyPrompts: z.array(z.string()).default([]),
+  compareTables: z.array(CompareTableSchema).default([]),
 })
 
 export const SynthesisSchema = z.object({
@@ -156,6 +169,12 @@ export function validatePack(raw: {
       if (c.keyIdeaId && !keyIdeaIds.has(c.keyIdeaId)) err(where, `card ${c.id} references unknown key idea ${c.keyIdeaId}`)
       if (c.type === 'cloze' && !/\{\{c1::.+?\}\}/.test(c.front)) err(where, `cloze card ${c.id} needs {{c1::...}} in front`)
       if (c.type !== 'cloze' && !c.back.trim()) err(where, `card ${c.id} has an empty back`)
+    }
+    for (const t of ch.compareTables) {
+      claim(where, t.id)
+      if (!t.id.startsWith(prefix + 't')) err(where, `compare table id ${t.id} should start with ${prefix}t`)
+      for (const row of t.rows)
+        if (row.cells.length !== t.columns.length) err(where, `compare table ${t.id} row "${row.label}" has ${row.cells.length} cells for ${t.columns.length} columns`)
     }
     for (const q of ch.quiz) {
       claim(where, q.id)

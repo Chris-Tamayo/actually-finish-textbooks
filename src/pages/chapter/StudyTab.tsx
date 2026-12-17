@@ -8,7 +8,7 @@ export function StudyTab({ bookId, chapterId, content, isRead }: { bookId: strin
   if (!content)
     return (
       <Card>
-        <Empty>No study material for this chapter yet. Your notes and own cards work the same without it.</Empty>
+        <Empty>Study material for this chapter is coming soon. Your notes and own cards work the same without it.</Empty>
       </Card>
     )
   const keyIdeas = content.keyIdeas.filter((k) => !k.retired)
@@ -50,6 +50,38 @@ export function StudyTab({ bookId, chapterId, content, isRead }: { bookId: strin
           </dl>
         </Card>
       )}
+      {content.compareTables
+        .filter((t) => !t.retired)
+        .map((t) => (
+          <Card key={t.id} title={t.title}>
+            <div className="compare-scroll">
+              <table className="compare compare-static">
+                <thead>
+                  <tr>
+                    <th />
+                    {t.columns.map((c, i) => (
+                      <th key={i} scope="col">
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {t.rows.map((row, ri) => (
+                    <tr key={ri}>
+                      <th scope="row">{row.label}</th>
+                      {t.columns.map((_, ci) => (
+                        <td key={ci}>
+                          <Markdown text={row.cells[ci] ?? ''} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ))}
       {content.applyPrompts.length > 0 && (
         <Card title="Apply it">
           <p className="muted small">How would you build or use this? Answer in your Scratch notes or out loud.</p>

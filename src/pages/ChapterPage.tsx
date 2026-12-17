@@ -61,7 +61,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           {isRead && <span className="pill good">{stageLabel(p.recallStage, content?.weight)}</span>}
           {isRead && p.nextRecallDue && <span className="small muted">Next recall check {formatDay(p.nextRecallDue)}</span>}
           {!isRead && p.reviewEnabled && <span className="pill">Cards in reviews</span>}
-          {!content && <span className="pill dim">outline only</span>}
+          {!content && <span className="pill dim">Study material coming soon</span>}
         </div>
       </header>
       <section className="chapter-actions" aria-label="Reading">
@@ -120,7 +120,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
         ))}
       </nav>
 
-      {active === 'notes' && <NotesTab bookId={bookId} chapterId={chapterId} notes={notes} content={content} />}
+      {active === 'notes' && <NotesTab bookId={bookId} chapterId={chapterId} notes={notes} content={content} cards={cards} />}
       {active === 'study' && <StudyTab bookId={bookId} chapterId={chapterId} content={content} isRead={isRead} />}
       {active === 'cards' && <CardsTab bookId={bookId} chapterId={chapterId} cards={cards} content={content} reviewEnabled={p.reviewEnabled} />}
 

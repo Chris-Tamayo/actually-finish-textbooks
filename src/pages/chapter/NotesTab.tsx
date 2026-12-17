@@ -4,7 +4,9 @@ import type { ChapterContent } from '../../content/schema'
 import { uid, type ChapterNotes, type QA } from '../../db'
 import * as N from '../../lib/notes'
 import { href } from '../../router'
-import { addOwnCard, updateNotes } from '../../store'
+import { similarCards } from '../../lib/similar'
+import { addOwnCard, updateNotes, type ReviewCard } from '../../store'
+import { Markdown } from '../../components/Markdown'
 import { CardForm } from './CardForm'
 import { ConfirmButton } from './ConfirmButton'
 
@@ -14,14 +16,18 @@ type Update = (change: (n: ChapterNotes) => ChapterNotes) => Promise<unknown>
 const SHORT_ANSWER = 280
 
 /** The directed notes page for one chapter, in the order of spec 6.2. Every section autosaves. */
-export function NotesTab({ bookId, chapterId, notes, content }: { bookId: string; chapterId: string; notes: ChapterNotes; content?: ChapterContent }) {
+export function NotesTab({ bookId, chapterId, notes, content, cards }: { bookId: string; chapterId: string; notes: ChapterNotes; content?: ChapterContent; cards: ReviewCard[] }) {
   const up: Update = (change) => updateNotes(bookId, chapterId, change)
   const pre = content?.preReadingQuestions ?? []
 
   return (
     <div className="notes">
       <Card title="Questions">
-        <p className="muted small">Before you read: what should this chapter answer? Add one or two of your own.</p>
+        <p className="muted small">
+          Before you read, take two or three minutes to skim the chapter: its headings, the intro and the summary at the end. Don't read it yet. Then, if you like, jot one or two questions you want it to
+          answer. This step is optional, but a question in mind gives your reading a purpose.
+        </p>
+        {pre.length > 0 && <p className="label">Questions to keep in mind</p>}
         {pre.length > 0 && (
           <ul className="pre-questions">
             {pre.map((q, i) => (
@@ -32,7 +38,7 @@ export function NotesTab({ bookId, chapterId, notes, content }: { bookId: string
         <MdEditor value={notes.questions} rows={2} placeholder="Your own questions…" onSave={(v) => up((n) => ({ ...n, questions: v }))} />
       </Card>
 
-      <QASection bookId={bookId} chapterId={chapterId} qa={notes.qa} up={up} />
+      <QASection bookId={bookId} chapterId={chapterId} qa={notes.qa} up={up} cards={cards} />
 
       <Card title="After reading">
         <p className="muted small">
@@ -66,7 +72,7 @@ export function NotesTab({ bookId, chapterId, notes, content }: { bookId: string
         </Field>
       </Card>
 
-      <CompareSection table={notes.compare} up={up} />
+      <CompareSection table={notes.compare} up={up} authored={(content?.compareTables ?? []).length} bookId={bookId} chapterId={chapterId} />
 
       <Card title="Scratch">
         <MdEditor value={notes.scratch} rows={4} placeholder="Anything else. Markdown and code blocks work." onSave={(v) => up((n) => ({ ...n, scratch: v }))} />
@@ -85,7 +91,7 @@ function Field({ label, hint, children }: { label: string; hint: string; childre
   )
 }
 
-function QASection({ bookId, chapterId, qa, up }: { bookId: string; chapterId: string; qa: QA[]; up: Update }) {
+function QASection({ bookId, chapterId, qa, up, cards }: { bookId: string; chapterId: string; qa: QA[]; up: Update; cards: ReviewCard[] }) {
   const [focusId, setFocusId] = useState<string>()
   const add = async () => {
     const id = uid()
@@ -98,7 +104,7 @@ function QASection({ bookId, chapterId, qa, up }: { bookId: string; chapterId: s
       {qa.length === 0 && <p className="empty">No Q&A notes yet.</p>}
       <ol className="qa-list">
         {qa.map((item, i) => (
-          <QAItem key={item.id} bookId={bookId} chapterId={chapterId} item={item} index={i} count={qa.length} up={up} autoFocus={item.id === focusId} />
+          <QAItem key={item.id} bookId={bookId} chapterId={chapterId} item={item} index={i} count={qa.length} up={up} autoFocus={item.id === focusId} cards={cards} />
         ))}
       </ol>
       {qa.length > 0 && (
@@ -110,8 +116,33 @@ function QASection({ bookId, chapterId, qa, up }: { bookId: string; chapterId: s
   )
 }
 
-function QAItem({ bookId, chapterId, item, index, count, up, autoFocus }: { bookId: string; chapterId: string; item: QA; index: number; count: number; up: Update; autoFocus: boolean }) {
-  const [making, setMaking] = useState(false)
+function QAItem({
+  bookId,
+  chapterId,
+  item,
+  index,
+  count,
+  up,
+  autoFocus,
+  cards,
+}: {
+  bookId: string
+  chapterId: string
+  item: QA
+  index: number
+  count: number
+  up: Update
+  autoFocus: boolean
+  cards: ReviewCard[]
+}) {
+  // Make card first shows up to 3 similar cards already in this chapter, if any; then the card form.
+  const [making, setMaking] = useState<false | 'similar' | 'form'>(false)
+  const [similar, setSimilar] = useState<ReviewCard[]>([])
+  const startMaking = () => {
+    const hits = similarCards(item, cards)
+    setSimilar(hits)
+    setMaking(hits.length ? 'similar' : 'form')
+  }
   return (
     <li className="qa-item">
       <AutoText rows={1} value={item.q} placeholder="Question" autoFocus={autoFocus} className="qa-q" onSave={(v) => up((n) => N.patchQA(n, item.id, { q: v }))} />
@@ -120,10 +151,10 @@ function QAItem({ bookId, chapterId, item, index, count, up, autoFocus }: { book
       <div className="row">
         {item.cardId ? (
           <a className="pill good" href={href('book', bookId, 'ch', chapterId, 'cards')}>
-            Card made
+            Has a card
           </a>
         ) : (
-          <button className="btn small" disabled={!item.q.trim() || !item.a.trim()} onClick={() => setMaking(true)} title={!item.q.trim() || !item.a.trim() ? 'Write a question and an answer first' : undefined}>
+          <button className="btn small" disabled={!item.q.trim() || !item.a.trim()} onClick={startMaking} title={!item.q.trim() || !item.a.trim() ? 'Write a question and an answer first' : undefined}>
             Make card
           </button>
         )}
@@ -136,7 +167,45 @@ function QAItem({ bookId, chapterId, item, index, count, up, autoFocus }: { book
         </button>
         <ConfirmButton onConfirm={() => up((n) => N.removeQA(n, item.id))}>Delete</ConfirmButton>
       </div>
-      {making && (
+      {making === 'similar' && (
+        <div className="similar-cards" role="group" aria-label="Similar cards in this chapter">
+          <p className="small">
+            <strong>
+              {similar.length === 1 ? 'This chapter already has a card like this.' : `This chapter already has ${similar.length} cards like this.`}
+            </strong>{' '}
+            Use one instead of adding a near-duplicate?
+          </p>
+          <ul className="similar-list">
+            {similar.map((c) => (
+              <li key={c.id}>
+                <div className="similar-text">
+                  <Markdown text={c.front} />
+                  {c.back && <Markdown text={c.back} className="muted small" />}
+                </div>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={async () => {
+                    await up((n) => N.patchQA(n, item.id, { cardId: c.id }))
+                    setMaking(false)
+                  }}
+                >
+                  Use existing
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="row">
+            <button type="button" className="btn small" onClick={() => setMaking('form')}>
+              Create anyway
+            </button>
+            <button type="button" className="btn ghost small" onClick={() => setMaking(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {making === 'form' && (
         <CardForm
           initial={N.cardFromQA(item)}
           onCancel={() => setMaking(false)}
@@ -151,13 +220,23 @@ function QAItem({ bookId, chapterId, item, index, count, up, autoFocus }: { book
   )
 }
 
-function CompareSection({ table, up }: { table?: ChapterNotes['compare']; up: Update }) {
+function CompareSection({ table, up, authored, bookId, chapterId }: { table?: ChapterNotes['compare']; up: Update; authored: number; bookId: string; chapterId: string }) {
+  const authoredNote =
+    authored > 0 ? (
+      <p className="muted small">
+        The <a href={href('book', bookId, 'ch', chapterId, 'study')}>Study tab</a> has {authored === 1 ? 'a compare table' : `${authored} compare tables`} for this chapter. Try building yours from memory first, then check
+        against it.
+      </p>
+    ) : null
   const edit = (f: (t: NonNullable<ChapterNotes['compare']>) => NonNullable<ChapterNotes['compare']>) =>
     up((n) => ({ ...n, compare: f(n.compare ?? N.emptyCompare()) }))
   if (!table)
     return (
       <Card title="Compare table" actions={<button className="btn small" onClick={() => up((n) => ({ ...n, compare: N.emptyCompare() }))}>Add table</button>}>
-        <p className="muted small">Optional. For trade-off chapters: rows are options (B-tree, LSM-tree), columns are criteria (writes, reads, space).</p>
+        <p className="muted small">
+          Optional. For trade-off chapters: rows are options (B-tree, LSM-tree), columns are criteria (writes, reads, space). Filling one in your own words is good practice for telling the options apart.
+        </p>
+        {authoredNote}
       </Card>
     )
   return (
@@ -169,6 +248,7 @@ function CompareSection({ table, up }: { table?: ChapterNotes['compare']; up: Up
         </ConfirmButton>
       }
     >
+      {authoredNote}
       <div className="compare-scroll">
         <table className="compare">
           <thead>

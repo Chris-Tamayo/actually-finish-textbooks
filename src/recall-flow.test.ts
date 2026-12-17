@@ -18,6 +18,7 @@ const chapter: ChapterContent = {
   ],
   quiz: [],
   applyPrompts: [],
+  compareTables: [],
 }
 const pack: BookPack = {
   book: {
