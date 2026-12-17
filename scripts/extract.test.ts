@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { chapterNumber, extract, extractPdf, htmlToText, NeedStartsError, sourcesDir, type TocFile } from './extract.ts'
+import { chapterNumber, extract, extractPdf, htmlToText, NeedStartsError, sourcesDir, splitSections, type TocFile } from './extract.ts'
 
 // ---------- Fixture builders ----------
 
@@ -152,7 +152,7 @@ function pdf(pages: PdfLine[][], outline?: PdfOutline[]): Uint8Array {
 const pdfPages: PdfLine[][] = [
   [{ text: 'A Small Book' }, { text: 'Title page' }],
   [{ text: 'Chapter 1' }, { text: 'Getting Going' }, { text: 'Some words about the first idea.' }],
-  [{ text: 'More of chapter one here.' }, { text: 'def add(a, b):', mono: true }, { text: '    return a + b', mono: true }, { text: 'Back to prose.' }],
+  [{ text: 'Second Thoughts' }, { text: 'More of chapter one here.' }, { text: 'def add(a, b):', mono: true }, { text: '    return a + b', mono: true }, { text: 'Back to prose.' }],
   [{ text: 'Chapter 2' }, { text: 'Keeping On' }, { text: 'The second chapter text.' }],
   [{ text: 'Index' }, { text: 'apples, 2' }],
 ]
@@ -186,6 +186,42 @@ describe('chapterNumber', () => {
     expect(chapterNumber('4 Encoding and Evolution')).toBe(4)
     expect(chapterNumber('Preface')).toBeUndefined()
     expect(chapterNumber('Part I. Foundations')).toBeUndefined()
+  })
+})
+
+describe('splitSections', () => {
+  const text = [
+    '# Chapter 1. Going',
+    words(60, 'intro'),
+    'Big Idea',
+    words(30, 'big'),
+    'Small Part',
+    words(20, 'small'),
+    'Missing heading is skipped, but Big Idea in prose is not a heading.',
+    'Wrap Up',
+    words(10, 'wrap'),
+    'References',
+    words(500, 'ref'),
+  ].join('\n')
+
+  it('splits at headings in order, keeps an introduction, and drops trailing references', () => {
+    const out = splitSections(text, [
+      { title: 'Big Idea', level: 1, page: '4' },
+      { title: 'Small Part', level: 2 },
+      { title: 'Not In Text', level: 2 },
+      { title: 'Wrap Up', level: 1 },
+    ], '3')
+    expect(out.map((s) => [s.title, s.level, s.words, s.page])).toEqual([
+      ['Introduction', 1, 60 + 3, '3'], // the title line counts too
+      ['Big Idea', 1, 30, '4'],
+      ['Small Part', 2, 20 + 13, undefined],
+      ['Wrap Up', 1, 10, undefined],
+    ])
+  })
+
+  it('matches headings regardless of curly quotes and spacing, and returns nothing when none match', () => {
+    expect(splitSections('Intro\nWhat’s  Next\nabc def', [{ title: "What's Next", level: 1 }])).toEqual([{ title: "What's Next", level: 1, words: 2 }])
+    expect(splitSections(text, [{ title: 'Nope', level: 1 }])).toEqual([])
   })
 })
 
@@ -258,7 +294,7 @@ describe('EPUB', () => {
 describe('PDF', () => {
   const outline: PdfOutline[] = [
     { title: 'Front', page: 1 },
-    { title: 'Part I. Everything', page: 2, children: [{ title: 'Chapter 1. Getting Going', page: 2 }, { title: 'Chapter 2. Keeping On', page: 4 }] },
+    { title: 'Part I. Everything', page: 2, children: [{ title: 'Chapter 1. Getting Going', page: 2, children: [{ title: 'Second Thoughts', page: 3 }] }, { title: 'Chapter 2. Keeping On', page: 4 }] },
     { title: 'Index', page: 5 },
   ]
 
@@ -278,6 +314,10 @@ describe('PDF', () => {
     expect(ch1).toContain('```\ndef add(a, b):\n    return a + b\n```\n\nBack to prose.')
     expect(ch1).not.toContain('Keeping On')
     expect(readOut('small-1e', '02.txt')).toContain('The second chapter text.')
+    // Outline children become sections; without page labels the page is the PDF page number.
+    const sections = toc.sections.find((s) => s.file === '01.txt')!.sections!
+    expect(sections.map((s) => [s.title, s.level, s.page])).toEqual([['Second Thoughts', 1, '3']])
+    expect(sections[0]!.words).toBeGreaterThan(5)
   })
 
   it('without an outline, lists chapter pages and asks for --starts', async () => {
