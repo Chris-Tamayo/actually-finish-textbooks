@@ -1,0 +1,28 @@
+/* Plan page. Kept minimal and token-based so the coming design system can restyle it. */
+.plan-page h1 { margin: 0; }
+.plan-facts { margin: 0; }
+.warn-text { margin: 0; color: var(--warn); }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+
+.plan-field { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.plan-field legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
+.plan-field input[type='date'], .plan-pace { align-self: flex-start; }
+.plan-pace { width: 5rem; }
+.weekday-picker .btn { min-width: 3rem; }
+
+.schedule { display: flex; flex-direction: column; gap: 0.8rem; }
+.schedule-month { font-size: 0.9rem; margin: 0 0 0.2rem; color: var(--muted); font-weight: 600; }
+.schedule-list { list-style: none; margin: 0; padding: 0; }
+.schedule-day { display: flex; gap: 0.8rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.schedule-day:first-child { border-top: 0; }
+.schedule-day.past { color: var(--muted); }
+.schedule-day.today .schedule-date { color: var(--accent); font-weight: 600; }
+.schedule-date { flex: 0 0 7.5rem; font-variant-numeric: tabular-nums; }
+.schedule-items { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.schedule-item .pill { margin-left: 0.4rem; }
+.schedule-item.done { color: var(--muted); }
+
+@media (max-width: 480px) {
+  .schedule-day { flex-direction: column; gap: 0.1rem; }
+  .schedule-date { flex: none; font-size: 0.85rem; color: var(--muted); }
+}

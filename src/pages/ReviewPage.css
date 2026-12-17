@@ -1,0 +1,34 @@
+/* Review session. Kept minimal on purpose: a design system will restyle this. */
+.rv-count { margin: 0; }
+.rv-card { gap: 0.9rem; }
+.rv-meta { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.card-face { display: flex; flex-direction: column; gap: 0.75rem; font-size: 1.05rem; }
+.card-face-rule { border: 0; border-top: 1px solid var(--border); margin: 0; width: 100%; }
+.rv-typed { font-family: inherit; }
+.rv-actions .rv-show { align-self: stretch; justify-content: center; }
+.rv-yours pre { margin: 0.25rem 0 0; white-space: pre-wrap; font-family: inherit; padding: 0.5rem 0.7rem; border-radius: 8px; background: var(--bg); }
+.rv-grades { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.rv-grade { flex-direction: column; align-self: stretch; gap: 0.1rem; padding-inline: 0.2rem; }
+.rv-leech { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: var(--warn-soft); }
+.rv-rewrite { display: flex; flex-direction: column; gap: 0.5rem; }
+.rv-rewrite label { display: flex; flex-direction: column; gap: 0.2rem; }
+.rv-meta .rv-star { margin-left: auto; font: inherit; font-size: 1.35rem; line-height: 1; background: none; border: 0; cursor: pointer; color: var(--muted); padding: 0.25rem 0.4rem; min-width: 44px; min-height: 44px; }
+.rv-star.on { color: var(--warn); }
+.rv-tap { cursor: pointer; }
+.rv-hint { margin: 0.6rem 0 0; }
+.rv-actions { display: flex; flex-direction: column; gap: 0.4rem; }
+.rv-grades.rv-actions { display: grid; }
+.rv-actions .rv-type-btn { align-self: center; }
+@media (max-width: 600px) {
+  /* Keep the main buttons under your thumb. */
+  .rv-actions { position: sticky; bottom: 0; padding: 0.5rem 0; background: var(--surface); }
+  .rv-actions .rv-show { min-height: 52px; }
+  .rv-grade { min-height: 60px; }
+}
+.rv-grade.left { border-color: var(--warn); }
+.rv-grade.right { border-color: var(--good); }
+.rv-swipe { touch-action: pan-y; transition: transform 0.15s; border-radius: 8px; }
+.rv-swipe.to-right { box-shadow: 0 0 0 2px var(--good); }
+.rv-swipe.to-left { box-shadow: 0 0 0 2px var(--warn); }
+@media (hover: hover) and (pointer: fine) { .rv-hint { display: none; } }
+@media (pointer: coarse) { .rv-swipe { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; } }

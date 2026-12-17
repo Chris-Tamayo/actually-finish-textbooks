@@ -34,6 +34,57 @@ describe('store', () => {
     expect(after.newLeftToday).toBe(store.DEFAULT_SETTINGS.newPerDay - 1)
   })
 
+  it('grading writes card state and a review log, and a session empties the queue', async () => {
+    await store.setReviewEnabled(BOOK, '05', true)
+    await store.addOwnCard({ bookId: BOOK, chapterId: '05', type: 'basic', front: 'Leader?', back: 'Takes writes.' })
+    await store.addOwnCard({ bookId: BOOK, chapterId: '05', type: 'cloze', front: 'A {{c1::follower}} copies the leader.', back: '' })
+    const now = new Date()
+    const q = await store.reviewQueue(now)
+    expect(q.fresh).toHaveLength(2)
+    const [a, b] = q.fresh
+    await store.gradeCard(a, Rating.Again, now)
+    const s = await db.cardStates.get(a.id)
+    expect(s?.fsrs.reps).toBe(1)
+    expect(s?.fsrs.lapses).toBe(0)
+    expect(s?.dirty).toBe(1)
+    const logs = await db.reviewLogs.where('cardId').equals(a.id).toArray()
+    expect(logs).toMatchObject([{ bookId: BOOK, rating: Rating.Again, wasNew: true, dirty: 1 }])
+    // Graded Again: due again within minutes, so not yet due now, and no longer new.
+    expect((await store.reviewQueue(now)).fresh.map((c) => c.id)).toEqual([b.id])
+    await store.gradeCard(b, Rating.Easy, now)
+    const later = new Date(now.getTime() + 30_000)
+    const empty = await store.reviewQueue(later)
+    expect(empty.due).toHaveLength(0)
+    expect(empty.fresh).toHaveLength(0)
+    expect(await store.nextReviewDue()).toBe(s!.fsrs.due)
+    expect(await db.reviewLogs.count()).toBe(2)
+  })
+
+  it('a deck card copied to an own card is suspended and replaced', async () => {
+    await store.setReviewEnabled(BOOK, '05', true)
+    const deck: store.ReviewCard = { id: 'ddia-1e.05.c1', bookId: BOOK, chapterId: '05', type: 'basic', front: 'F', back: 'B', tags: [], source: 'deck' }
+    const own = await store.copyToOwnCard(deck, { front: 'F2', back: 'B2' })
+    expect((await db.cardStates.get(deck.id))?.suspended).toBe(true)
+    expect((await store.getOwnCard(own.id))?.front).toBe('F2')
+    expect((await store.reviewQueue()).fresh.map((c) => c.id)).toEqual([own.id])
+  })
+
+  it('starring keeps scheduling, survives grading, and lists starred cards from any chapter', async () => {
+    const a = await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'LSM?', back: 'Log-structured merge tree.' })
+    await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'B-tree?', back: 'Page-based index.' })
+    const [card] = (await store.chapterCards(BOOK, '03')).filter((c) => c.id === a.id)
+    await store.setStarred(card, true)
+    expect((await store.starredCards()).map((c) => c.id)).toEqual([a.id])
+    // Starring a never-reviewed card doesn't make it count as reviewed.
+    await store.setReviewEnabled(BOOK, '03', true)
+    expect((await store.reviewQueue()).fresh).toHaveLength(2)
+    const [starred] = await store.starredCards()
+    await store.gradeCard(starred, Rating.Good)
+    expect((await db.cardStates.get(a.id))?.starred).toBe(true)
+    await store.setStarred((await store.starredCards())[0], false)
+    expect(await store.starredCards()).toHaveLength(0)
+  })
+
   it('recall checks: due list, one per day, and stage advance', async () => {
     await store.markRead(BOOK, '02')
     const tomorrow = addDays(toDay(), 1)
@@ -46,12 +97,40 @@ describe('store', () => {
     expect(p.nextRecallDue).toBe(addDays(toDay(), 7))
   })
 
+  it('finishChapter marks Read and saves an after-reading attempt', async () => {
+    await store.finishChapter({ bookId: BOOK, chapterId: '03', text: 'logs and trees', hit: [], missed: [] })
+    expect((await store.getProgress(BOOK, '03')).status).toBe('read')
+    const [a] = await db.attempts.toArray()
+    expect(a).toMatchObject({ kind: 'after-reading', chapterId: '03', text: 'logs and trees' })
+  })
+
   it('plans cover the unread chapters', async () => {
     await store.markRead(BOOK, '01')
     const plan = await store.makePlan(BOOK, '2027-03-31', [1, 3, 6], '2027-01-04')
     const ids = new Set(plan.schedule.map((d) => d.chapterId))
     expect(ids.has('01')).toBe(false)
     expect(ids.size).toBe(11)
+  })
+
+  it('the editor preview matches makePlan and saves nothing', async () => {
+    const preview = store.previewSchedule(await store.remainingChapters(BOOK), '2027-03-31', [1, 3, 6], '2027-01-04')
+    expect(await store.getPlan(BOOK)).toBeUndefined()
+    const plan = await store.makePlan(BOOK, '2027-03-31', [1, 3, 6], '2027-01-04')
+    expect(plan.schedule).toEqual(preview)
+    expect((await store.remainingChapters(BOOK)).map((c) => c.id)).toHaveLength(12)
+  })
+
+  it('re-plan from a behind state starts today; push moves the target a week; delete removes it', async () => {
+    const start = addDays(toDay(), -21)
+    const old = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6], start)
+    expect(old.schedule[0].date).toBe(start)
+    const re = await store.replan(old)
+    expect(re.schedule[0].date).toBe(toDay())
+    expect(re.targetDate).toBe(old.targetDate)
+    const pushed = await store.pushTarget(re, 7)
+    expect(pushed.targetDate).toBe(addDays(old.targetDate, 7))
+    await store.deletePlan(BOOK)
+    expect(await store.getPlan(BOOK)).toBeUndefined()
   })
 
   it('notes round-trip', async () => {
@@ -98,5 +177,24 @@ describe('store', () => {
     await db.progress.put({ ...p, updatedAt: p.updatedAt + 1000, status: 'reading', dirty: 0 })
     await store.importAll(JSON.parse(JSON.stringify(backup)))
     expect((await store.getProgress(BOOK, '01')).status).toBe('reading')
+  })
+
+  it('updateNotes merges concurrent section saves instead of overwriting', async () => {
+    await Promise.all([
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, scratch: 'scratch' })),
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, confusing: 'SSTables?' })),
+      store.updateNotes(BOOK, '03', (n) => ({ ...n, qa: [...n.qa, { id: 'q1', q: 'Why LSM?', a: 'Fast writes.' }] })),
+    ])
+    const notes = await store.getNotes(BOOK, '03')
+    expect(notes).toMatchObject({ scratch: 'scratch', confusing: 'SSTables?', qa: [{ id: 'q1' }] })
+    expect((await db.notes.get(notes.id))?.dirty).toBe(1)
+  })
+
+  it('a Q&A pair becomes an own card in the chapter, and own cards can be deleted', async () => {
+    const card = await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'Why LSM?', back: 'Fast writes.' })
+    await store.updateNotes(BOOK, '03', (n) => ({ ...n, qa: [{ id: 'q1', q: 'Why LSM?', a: 'Fast writes.', cardId: card.id }] }))
+    expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).toContain(card.id)
+    await store.deleteOwnCard(card.id)
+    expect((await store.chapterCards(BOOK, '03')).map((c) => c.id)).not.toContain(card.id)
   })
 })

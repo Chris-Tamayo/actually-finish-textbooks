@@ -48,6 +48,8 @@ export interface CardState extends Synced {
   chapterId: string
   fsrs: StoredFsrsCard
   suspended?: boolean
+  /** Flagged by the user to study again (Quizlet-style star). Doesn't change scheduling. */
+  starred?: boolean
 }
 
 export type CardType = 'basic' | 'cloze' | 'code' | 'compare'
@@ -66,6 +68,8 @@ export interface QA {
   id: string
   q: string
   a: string
+  /** Own card made from this pair with "Make card", if any. */
+  cardId?: string
 }
 
 export interface CompareTable {

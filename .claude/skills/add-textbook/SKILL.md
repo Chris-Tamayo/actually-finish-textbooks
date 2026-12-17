@@ -13,8 +13,12 @@ You are authoring shared study content for one textbook. Every book on the site 
 
 ## Steps (stop at each CHECKPOINT and wait for Chris)
 
-1. **Extract text by chapter** into `sources/<book-id>/NN.txt` with `npm run extract -- <file> <book-id>` (script added in task T8 of `docs/TASKS.md`).
-   EPUB: use the TOC (nav/ncx). PDF: use the outline (bookmarks); if missing, ask Chris for chapter start pages.
+1. **Extract text by chapter:** `npm run extract -- sources/<file> <book-id>`.
+   - It writes `sources/<book-id>/NN.txt` per chapter (NN = chapter number, so `01.txt` matches `chapters/01.json`), `other-NN.txt` for front matter, part openers and back matter, and `toc.json` with each section's title, kind, part (`group`), word count and a suggested `relativeLength`.
+   - EPUB: sections come from the nav (EPUB 3) or NCX (EPUB 2), text from the spine. Code blocks are kept as fenced code; figures become `[Figure: alt text]`.
+   - PDF: sections come from the outline (bookmarks); monospaced lines become fenced code. If there is no outline, the script lists pages that start with a "Chapter" heading and exits with code 2. Confirm the start pages with Chris, then rerun with `--starts 3,25,61,...` (PDF page indices as a viewer shows them, not printed page numbers) and optionally `--end <last page of the last chapter>` to leave out appendices and the index.
+   - Read `toc.json` and spot-check a chapter or two: chapters with near-zero words, or one chapter swallowing the next, mean the TOC pointed somewhere odd. Rerunning replaces the earlier output.
+   - The script only writes inside `sources/` and refuses to run if git doesn't ignore it.
 2. **Draft `content/books/<book-id>/book.json`**: title, authors, edition, year, groups (only if the book has parts), chapters with number and exact title, optional `relativeLength` from word counts.
    Skip front matter, appendices, index and glossary unless Chris wants them.
    **CHECKPOINT 1:** show Chris the chapter list.

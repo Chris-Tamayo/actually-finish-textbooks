@@ -7,6 +7,7 @@ import {
   notifyChange,
   save,
   setMeta,
+  softDelete,
   uid,
   type CardState,
   type CardType,
@@ -14,11 +15,12 @@ import {
   type ChapterProgress,
   type OwnCard,
   type Plan,
+  type PlanDay,
   type RecallAttempt,
   SYNCED_TABLES,
 } from './db'
 import { addDays, toDay } from './lib/dates'
-import { buildSchedule, readingDates } from './lib/plan'
+import { buildSchedule, readingDates, type PlanChapter } from './lib/plan'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
 
@@ -145,6 +147,14 @@ export async function saveNotes(notes: ChapterNotes) {
   await save(db.notes, notes)
 }
 
+/**
+ * Read-modify-write a chapter's notes in one transaction, so autosaves from different
+ * sections (each holding a possibly stale copy) never overwrite each other.
+ */
+export async function updateNotes(bookId: string, chapterId: string, change: (n: ChapterNotes) => ChapterNotes) {
+  return db.transaction('rw', db.notes, async () => save(db.notes, change(await getNotes(bookId, chapterId))))
+}
+
 // ---------- Cards ----------
 
 /** A card as the review screen sees it, whether authored (deck) or the user's own. */
@@ -183,9 +193,28 @@ export async function updateOwnCard(card: OwnCard) {
   return save(db.ownCards, card)
 }
 
+export async function deleteOwnCard(id: string) {
+  await softDelete(db.ownCards, id)
+}
+
 export async function setSuspended(card: ReviewCard, suspended: boolean) {
   const state = card.state ?? { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs: newCard(), updatedAt: 0 }
   await save(db.cardStates, { ...state, suspended })
+}
+
+export async function setStarred(card: ReviewCard, starred: boolean) {
+  const state = card.state ?? { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs: newCard(), updatedAt: 0 }
+  return save(db.cardStates, { ...state, starred })
+}
+
+/** Every starred card that still exists and isn't suspended, from any chapter, interleaved across chapters. */
+export async function starredCards(): Promise<ReviewCard[]> {
+  const starred = alive(await db.cardStates.toArray()).filter((s) => s.starred && !s.suspended)
+  const chapters = new Map(starred.map((s) => [`${s.bookId}/${s.chapterId}`, s]))
+  const ids = new Set(starred.map((s) => s.id))
+  const out: ReviewCard[] = []
+  for (const s of chapters.values()) out.push(...(await chapterCards(s.bookId, s.chapterId)).filter((c) => ids.has(c.id)))
+  return interleave(out)
 }
 
 export function isLeech(card: ReviewCard) {
@@ -245,10 +274,31 @@ export async function gradeCard(card: ReviewCard, rating: Grade, now = new Date(
   const prev = card.state?.fsrs ?? newCard(now)
   const wasNew = prev.reps === 0
   const fsrs = grade(prev, rating, now, settings.retention)
-  const state: CardState = { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs, suspended: card.state?.suspended, updatedAt: 0 }
+  const state: CardState = { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs, suspended: card.state?.suspended, starred: card.state?.starred, updatedAt: 0 }
   await save(db.cardStates, state)
   await save(db.reviewLogs, { id: uid(), cardId: card.id, bookId: card.bookId, rating, wasNew, reviewedAt: now.getTime(), updatedAt: 0 })
   return state
+}
+
+export async function getOwnCard(id: string): Promise<OwnCard | undefined> {
+  const c = await db.ownCards.get(id)
+  return c && !c.deleted ? c : undefined
+}
+
+/**
+ * Replace a deck card with an own card the user can edit (spec 5.4): copies the text into a new own card
+ * in the same chapter and suspends the deck card. Returns the new own card.
+ */
+export async function copyToOwnCard(card: ReviewCard, edits?: { front: string; back: string }) {
+  const own = await addOwnCard({ bookId: card.bookId, chapterId: card.chapterId, type: card.type, front: edits?.front ?? card.front, back: edits?.back ?? card.back, tags: card.tags })
+  if (card.source === 'deck') await setSuspended(card, true)
+  return own
+}
+
+/** When the next already-seen card in review scope comes due (ISO time), or undefined if none. */
+export async function nextReviewDue(): Promise<string | undefined> {
+  const dues = (await cardsInScope()).filter((c) => c.state && !c.state.suspended && c.state.fsrs.reps > 0).map((c) => c.state!.fsrs.due)
+  return dues.sort()[0]
 }
 
 /** Pull a chapter's cards for specific key ideas forward (missed in a recall): make them due now. */
@@ -315,6 +365,15 @@ export async function saveAttempt(a: Omit<RecallAttempt, 'id' | 'createdAt' | 'u
   return attempt
 }
 
+/**
+ * Last step of the after-reading flow (spec 5.3): mark the chapter Read (enables its cards and
+ * schedules the first recall check), then save the after-reading attempt (pulls missed key ideas forward).
+ */
+export async function finishChapter(a: { bookId: string; chapterId: string; text: string; hit: string[]; missed: string[] }) {
+  await markRead(a.bookId, a.chapterId)
+  return saveAttempt({ ...a, kind: 'after-reading' })
+}
+
 // ---------- Plans ----------
 
 export async function getPlan(bookId: string): Promise<Plan | undefined> {
@@ -322,14 +381,23 @@ export async function getPlan(bookId: string): Promise<Plan | undefined> {
   return p && !p.deleted ? p : undefined
 }
 
-export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+/** Chapters not yet Read, in book order, weighted by the pack's `relativeLength` hint. */
+export async function remainingChapters(bookId: string): Promise<PlanChapter[]> {
   const pack = getPack(bookId)
   if (!pack) throw new Error(`unknown book ${bookId}`)
   const progress = await bookProgress(bookId)
-  const remaining = pack.book.chapters
+  return pack.book.chapters
     .filter((c) => progress[c.id]?.status !== 'read')
     .map((c) => ({ id: c.id, length: c.relativeLength ?? 1 }))
-  const schedule = buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+/** The schedule `makePlan` would save, without saving it. Pure, so the plan editor can preview it live. */
+export function previewSchedule(remaining: PlanChapter[], targetDate: string, readingDays: number[], from = toDay()): PlanDay[] {
+  return buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+  const schedule = previewSchedule(await remainingChapters(bookId), targetDate, readingDays, from)
   await enroll(bookId)
   return save(db.plans, { id: bookId, bookId, targetDate, readingDays, createdAt: Date.now(), schedule, updatedAt: 0 })
 }
