@@ -10,7 +10,7 @@ import { shortName } from '../lib/today'
  */
 export function BookCover({ title, isbn, coverId, size = 'sm' }: { title: string; isbn?: string; coverId?: number; size?: 'sm' | 'lg' }) {
   const [state, setState] = useState<'loading' | 'ok' | 'failed'>('loading')
-  const src = bookCoverUrl({ isbn, coverId }, size === 'lg' ? 'L' : 'M')
+  const src = bookCoverUrl({ isbn, coverId }, 'L')
   const showImage = src && state !== 'failed'
   return (
     <span className={`cover ${size === 'lg' ? 'cover-lg' : ''} ${state === 'ok' ? 'has-image' : ''}`} aria-hidden="true">
