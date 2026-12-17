@@ -6,6 +6,7 @@ import { stageLabel } from '../lib/recall'
 import { href } from '../router'
 import { bookProgress, getPlan } from '../store'
 import { useLive } from '../useLive'
+import './BookPage.css'
 import { NotFound } from './Placeholder'
 
 const STATUS = { 'not-started': 'Not started', reading: 'Reading', read: 'Read' } as const
@@ -18,7 +19,10 @@ export function BookPage({ bookId }: { bookId: string }) {
   const { book } = pack
   const read = book.chapters.filter((c) => data.progress[c.id]?.status === 'read').length
   const readIds = new Set(book.chapters.filter((c) => data.progress[c.id]?.status === 'read').map((c) => c.id))
-  const status = data.plan && planStatus(data.plan.schedule, readIds, toDay())
+  const today = toDay()
+  const status = data.plan && planStatus(data.plan.schedule, readIds, today)
+  // Next few reading days: anything overdue first, then today and later.
+  const upcoming = (data.plan?.schedule ?? []).filter((d) => !readIds.has(d.chapterId) && (d.date >= today || d === data.plan!.schedule.find((x) => !readIds.has(x.chapterId)))).slice(0, 3)
   const groups = book.groups.length ? book.groups : [{ id: '', title: '' }]
 
   return (
@@ -33,7 +37,7 @@ export function BookPage({ bookId }: { bookId: string }) {
         title="Progress"
         actions={
           <a className="btn small" href={href('book', bookId, 'plan')}>
-            {data.plan ? 'Edit plan' : 'Make a reading plan'}
+            {data.plan ? 'View plan' : 'Make a reading plan'}
           </a>
         }
       >
@@ -43,6 +47,27 @@ export function BookPage({ bookId }: { bookId: string }) {
             <span className={`pill ${status.finished || status.daysBehind < 0 ? 'good' : status.daysBehind > 0 ? 'warn' : ''}`}>{status.label}</span>{' '}
             {!status.finished && <span className="muted small">Plan: finish by {formatDay(data.plan.targetDate)}</span>}
           </div>
+        )}
+        {upcoming.length > 0 && (
+          <ul className="upcoming">
+            {upcoming.map((d) => {
+              const c = book.chapters.find((x) => x.id === d.chapterId)
+              return (
+                <li key={`${d.date}-${d.chapterId}`}>
+                  <span className="muted">{d.date === today ? 'Today' : d.date < today ? 'Catch up' : formatDay(d.date)}</span>{' '}
+                  <a href={href('book', bookId, 'ch', d.chapterId)}>
+                    Ch {c?.number}: {c?.title}
+                  </a>
+                  {d.parts > 1 && (
+                    <span className="muted">
+                      {' '}
+                      · day {d.part} of {d.parts}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         )}
       </Card>
       {groups.map((g) => (
