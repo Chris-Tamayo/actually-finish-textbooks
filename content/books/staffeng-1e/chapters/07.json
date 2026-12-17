@@ -1,0 +1,677 @@
+{
+  "chapterId": "07",
+  "weight": "core",
+  "preview": "Once you hold a senior title, people copy how you work and treat what you say as settled, whether or not you asked for that influence. This chapter is about the quiet kind of leadership you exercise just by how you behave. It sets out the qualities worth modeling, from competence and responsibility to keeping the real goal in view, and ends with how to leave systems and people better prepared for the years after you.",
+  "summary": "A staff title makes your words carry weight and your work get less scrutiny, so newer engineers learn what \"good\" means by watching you. What senior people actually do, and what gets them promoted, defines culture more than written principles. Being a role model doesn't require being loud; it requires being a good engineer and a good colleague in plain sight.\n\nModel four things. First, competence: build skill through years of practice and don't rush past your hands-on learning years; in a new domain, pattern-match from experience and learn deliberately; stay current. Be self-aware: claim the skills you have, admit what you don't know so others can too, and remember your context isn't universal. Hold high standards: invite criticism, own your mistakes openly and be reliable.\n\nSecond, responsibility. Own the whole problem, radiate intent instead of hiding behind permission or spec, and make decisions. Ask the \"obvious\" questions, and do glue work yourself rather than letting it fall on juniors. Take charge where there's a gap: coordinate emergencies explicitly, ask for context when everyone's confused, drive meetings and speak up publicly about offensive remarks. Create calm by defusing rather than amplifying, avoiding blame and being consistent.\n\nThird, remember the goal. Software serves a business, so match quality to the situation, keep budgets in mind and spend headcount and novelty carefully. Build for real users, and count your impact by what wouldn't have happened without you, not by doing everything yourself.\n\nFourth, look ahead. Telegraph direction, tidy up, sharpen tools, write history down and expect failure. Optimize for maintenance: make systems understandable, simple and easy to decommission, and grow the next leaders. The real test is whether people want to work with you.",
+  "preReadingQuestions": [
+    "Your company's engineering principles say one thing and its senior engineers do another. Which one do new hires end up following?",
+    "Why might a senior engineer be the right person to ask a question that sounds embarrassingly basic?",
+    "A junior engineer has quietly become the team's scheduler, note-taker and onboarding buddy. Why is that a problem, and whose job is it to fix?",
+    "During a chaotic outage, what makes one responder's coordination useful instead of just more noise?",
+    "If you knew you'd personally have to remove a component in ten years, how would you build it differently today?"
+  ],
+  "keyIdeas": [
+    {
+      "id": "staffeng-1e.07.k1",
+      "text": "A senior title makes your words and habits the model others copy, so what you actually do, and what gets people promoted, sets engineering culture more than any written values."
+    },
+    {
+      "id": "staffeng-1e.07.k2",
+      "text": "Technical competence comes from years of practice rather than talent, so protect your hands-on learning years, learn new domains deliberately by pattern-matching on experience, and stay current."
+    },
+    {
+      "id": "staffeng-1e.07.k3",
+      "text": "Self-awareness means stating plainly what you're good at, admitting what you don't know so others feel safe to do the same, and remembering your context isn't everyone's."
+    },
+    {
+      "id": "staffeng-1e.07.k4",
+      "text": "High standards apply to all of your work, including the dull parts, and include inviting criticism, owning mistakes openly and being reliable enough to finish what you start."
+    },
+    {
+      "id": "staffeng-1e.07.k5",
+      "text": "Ownership means being accountable for the whole outcome, signaling your intent instead of hiding behind permission or a spec, and making clear decisions you're prepared to be wrong about."
+    },
+    {
+      "id": "staffeng-1e.07.k6",
+      "text": "Seniority lets you ask the \"obvious\" questions that make the implicit explicit, and obliges you to take on glue work rather than let it stall a junior colleague's growth."
+    },
+    {
+      "id": "staffeng-1e.07.k7",
+      "text": "Taking charge means filling a gap without waiting for authority: coordinating emergencies explicitly, asking for context when everyone is lost, driving meetings and speaking up publicly when someone is disrespected."
+    },
+    {
+      "id": "staffeng-1e.07.k8",
+      "text": "A senior engineer creates calm by shrinking problems rather than amplifying them, choosing carefully where to vent, avoiding blame and being consistent enough that people know what to expect."
+    },
+    {
+      "id": "staffeng-1e.07.k9",
+      "text": "Software serves a business, so match quality to the situation, keep the budget in mind and spend finite headcount and appetite for novelty on what the business actually needs."
+    },
+    {
+      "id": "staffeng-1e.07.k10",
+      "text": "Remember the real users and the team: build for people who actually use your software, and measure your impact by what wouldn't have happened without you rather than by doing everything yourself."
+    },
+    {
+      "id": "staffeng-1e.07.k11",
+      "text": "Looking ahead means treating your future self and team as stakeholders: announce direction early, leave things tidy, keep tools sharp, write history down and plan for failure you can't predict."
+    },
+    {
+      "id": "staffeng-1e.07.k12",
+      "text": "Because software is maintained far longer than it takes to build, optimize for maintenance by making systems understandable, simple and easy to decommission."
+    }
+  ],
+  "terms": [
+    {
+      "term": "Glue work",
+      "definition": "The coordinating and supporting work a team needs to succeed, such as unblocking, onboarding, mentoring, reminders and scheduling, that rarely appears on a job ladder."
+    },
+    {
+      "term": "Radiating intent",
+      "definition": "Telling people about an action ahead of time, so others have context and a chance to object, while you keep responsibility for the outcome."
+    },
+    {
+      "term": "Cover Your Ass Engineering (CYAE)",
+      "definition": "Deflecting responsibility for a failure onto others or the spec instead of owning the result."
+    },
+    {
+      "term": "ELI5",
+      "definition": "Short for \"explain it like I'm five\": a request to start from the basics rather than guess what the listener already knows."
+    },
+    {
+      "term": "Feigned surprise",
+      "definition": "Acting astonished that someone doesn't know something, which makes people hide what they don't know and slows learning."
+    },
+    {
+      "term": "Incident Command System",
+      "definition": "An emergency-response framework, borrowed from fire services, that defines roles such as an incident commander whose job is coordinating the response rather than fixing the problem."
+    },
+    {
+      "term": "Innovation tokens",
+      "definition": "A metaphor for an organization's limited capacity to take on creative, unusual or hard things, which should be spent only where they matter most."
+    },
+    {
+      "term": "Institutional memory",
+      "definition": "An organization's knowledge of its own history and past decisions, which leaks away as people leave unless it's written down."
+    },
+    {
+      "term": "Observable system",
+      "definition": "A system that is easy to inspect, analyze and debug, because tooling, tracing or status messages show what it's doing."
+    }
+  ],
+  "cards": [
+    {
+      "id": "staffeng-1e.07.c1",
+      "type": "basic",
+      "front": "You've just become staff and you casually float a half-formed idea in a team chat. What's the risk?",
+      "back": "Your words now get treated as credible and are checked less. Weeks later people may be discussing your passing thought as if it were an approved project, so be deliberate about what you say out loud.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "communication"]
+    },
+    {
+      "id": "staffeng-1e.07.c2",
+      "type": "basic",
+      "front": "Your engineering principles call for careful code review, but senior engineers rubber-stamp pull requests. Which standard will newer engineers follow?",
+      "back": "The behavior. What senior people do, and what gets people promoted, signals the real values far more clearly than anything written down. A staff promotion for solo heroics likewise undercuts any talk of teamwork.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.07.c3",
+      "type": "cloze",
+      "front": "Besides deliberate efforts to improve the organization, a senior engineer has {{c1::passive}} influence: newer engineers learn what good looks like just from how you behave.",
+      "back": "You set culture whether or not you mean to, so take that power seriously.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.07.c4",
+      "type": "basic",
+      "front": "A technically brilliant senior engineer is dismissive in reviews and hard to reach. Beyond hurt feelings, what's the wider cost?",
+      "back": "They're teaching every new grad that this is how senior engineers behave. Engineering includes how you treat people, and daily conduct shapes the company as much as code does.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.07.c5",
+      "type": "basic",
+      "front": "You're quiet and dread the spotlight. Can you still be a good role model?",
+      "back": "Yes. It doesn't require being louder or throwing your weight around; many strong leaders influence through good decisions and collaboration, which also shows other quiet people they can lead. Build up with small steps, like praising someone publicly or offering to onboard a new hire.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "leadership"]
+    },
+    {
+      "id": "staffeng-1e.07.c6",
+      "type": "basic",
+      "front": "What's the simplest test of whether you're succeeding as a senior engineer?",
+      "back": "Whether colleagues seek you out to work with. If they avoid you, rethink how you're working, however strong your technical output is.",
+      "keyIdeaId": "staffeng-1e.07.k1",
+      "tags": ["role-model", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.07.c7",
+      "type": "basic",
+      "front": "Where does deep technical skill come from, and why invest so heavily in it?",
+      "back": "From study and practice over years, not innate talent. When your craft is second nature, your attention is free for what everyone else is doing, much like an orchestra player who no longer has to think about their own part.",
+      "keyIdeaId": "staffeng-1e.07.k2",
+      "tags": ["competence", "learning"]
+    },
+    {
+      "id": "staffeng-1e.07.c8",
+      "type": "basic",
+      "front": "Early in your career you're offered a staff or management role that would pull you away from hands-on work. What should you weigh?",
+      "back": "That you may be giving up your prime years of immersive, experience-building work, which the rest of your career depends on. The offer feels like a compliment but may not serve you. (Staff engineers typically have at least ten years behind them.)",
+      "keyIdeaId": "staffeng-1e.07.k2",
+      "tags": ["career", "competence"]
+    },
+    {
+      "id": "staffeng-1e.07.c9",
+      "type": "basic",
+      "front": "A colleague says someone \"isn't technical enough.\" How should you reframe that?",
+      "back": "Be precise about the gap: too few years of hands-on work, no experience in this domain yet, or specific missing skills (which ones?). The label describes who someone is, not what they can learn, so it offers no path forward.",
+      "keyIdeaId": "staffeng-1e.07.k2",
+      "tags": ["competence", "mentoring"]
+    },
+    {
+      "id": "staffeng-1e.07.c10",
+      "type": "basic",
+      "front": "You're very experienced but have just joined a domain where you know almost nothing, and the juniors know more. How does your experience still help?",
+      "back": "It lets you recognize the shapes of problems and pattern-match them to things you've seen before. The broader your experience, the more hooks you have for new knowledge. Learning from juniors here is a good thing.",
+      "keyIdeaId": "staffeng-1e.07.k2",
+      "tags": ["learning", "mental-models"]
+    },
+    {
+      "id": "staffeng-1e.07.c11",
+      "type": "cloze",
+      "front": "A technical leader needs a {{c1::growth mindset}}: a drive to keep learning, so they never insist on a practice the industry abandoned years ago.",
+      "back": "Even far from the code, keep your sense for code smells sharp and know how to find out about current tools. Watch that your role isn't only teaching you how your company operates.",
+      "keyIdeaId": "staffeng-1e.07.k2",
+      "tags": ["learning", "competence"]
+    },
+    {
+      "id": "staffeng-1e.07.c12",
+      "type": "basic",
+      "front": "You're unusually good at a skill a project needs, but you hesitate to say so because others in the industry are better. What's the advice?",
+      "back": "Don't measure yourself against the best in the industry. Volunteer the skill as a plain statement of fact; holding back out of modesty helps nobody. Knowing your strengths tells you where to step up and where to mentor.",
+      "keyIdeaId": "staffeng-1e.07.k3",
+      "tags": ["self-awareness", "competence"]
+    },
+    {
+      "id": "staffeng-1e.07.c13",
+      "type": "basic",
+      "front": "In a design discussion someone uses a concept you don't understand. Why not just nod along?",
+      "back": "Bluffing costs you a chance to learn and can lead to bad decisions. It also wastes a chance to show that not knowing is normal; when senior people admit gaps, everyone else does too, and conversations stop slowing down around unspoken confusion.",
+      "keyIdeaId": "staffeng-1e.07.k3",
+      "tags": ["self-awareness", "psychological-safety"]
+    },
+    {
+      "id": "staffeng-1e.07.c14",
+      "type": "basic",
+      "front": "What does asking for an ELI5 tell the other person, and what's the deal you're making?",
+      "back": "\"Start from the basics rather than guessing my level.\" In return, you agree not to be offended if they explain things you already know.",
+      "keyIdeaId": "staffeng-1e.07.k3",
+      "tags": ["self-awareness", "communication", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c15",
+      "type": "basic",
+      "front": "You love building features but find documentation and monitoring tedious. What do high standards ask of you?",
+      "back": "Aim for quality in every part of the work, not just the parts you enjoy. Sometimes a quick duct-tape fix is right, but choose it because of the problem, not because the work bores you.",
+      "keyIdeaId": "staffeng-1e.07.k4",
+      "tags": ["standards"]
+    },
+    {
+      "id": "staffeng-1e.07.c16",
+      "type": "basic",
+      "front": "Colleagues leave a pile of critical comments on a design you love. What's the healthy response?",
+      "back": "Treat each comment as a chance to improve the solution and take it seriously, even if you don't adopt all of them. Your work isn't you, so criticism of it isn't criticism of you. Better still, invite the critique up front.",
+      "keyIdeaId": "staffeng-1e.07.k4",
+      "tags": ["standards", "feedback"]
+    },
+    {
+      "id": "staffeng-1e.07.c17",
+      "type": "basic",
+      "front": "A bug you missed in review cost the company real money. What does owning the mistake look like?",
+      "back": "Admit what happened without denying the impact, deflecting or falling apart, then fix it and communicate quickly so everyone has the facts. Make clear that nobody else is to blame, and if you hurt someone, acknowledge it and apologize.",
+      "keyIdeaId": "staffeng-1e.07.k4",
+      "tags": ["mistakes", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.07.c18",
+      "type": "basic",
+      "front": "A colleague skips a meeting because \"you'll be there, so I don't need to be.\" What are they really saying about you?",
+      "back": "That you're reliable: they trust not just that their information will be represented, but that the right thing will happen. That reputation builds as people watch you get things done, including finishing work after it gets boring or hard, or openly owning a decision to stop.",
+      "keyIdeaId": "staffeng-1e.07.k4",
+      "tags": ["reliability", "credibility"]
+    },
+    {
+      "id": "staffeng-1e.07.c19",
+      "type": "basic",
+      "front": "Your component failed because another team used it in a way your spec didn't cover, and you say \"I built it to spec; they used it wrong.\" What's this pattern, and what's the better stance?",
+      "back": "Cover Your Ass Engineering: shifting the failure onto others. Mature engineers accept responsibility for the result, and if they lack the authority to be truly accountable, they work to get it.",
+      "keyIdeaId": "staffeng-1e.07.k5",
+      "tags": ["ownership", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c20",
+      "type": "cloze",
+      "front": "Senior engineers own the {{c1::whole problem}}, not just the parts that go to plan: when things go wrong they navigate the obstacle instead of declaring the work impossible.",
+      "back": "It's your project, not someone else's you're babysitting, so you don't just watch to see whether it survives.",
+      "keyIdeaId": "staffeng-1e.07.k5",
+      "tags": ["ownership", "responsibility"]
+    },
+    {
+      "id": "staffeng-1e.07.c21",
+      "type": "basic",
+      "front": "What is radiating intent?",
+      "back": "Announcing your next action ahead of time. Others get context on your actions and a chance to step in if you're about to do something dangerous.",
+      "keyIdeaId": "staffeng-1e.07.k5",
+      "tags": ["ownership", "communication", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c22",
+      "type": "compare",
+      "front": "Asking permission vs seeking forgiveness vs radiating intent: which fits a risky change you have the judgment to make, and why?",
+      "back": "Radiating intent. Unlike quietly acting and apologizing later, it's open and predictable; unlike asking permission, it keeps the responsibility with you instead of shifting blame to whoever said yes.",
+      "keyIdeaId": "staffeng-1e.07.k5",
+      "tags": ["ownership", "decision-making"]
+    },
+    {
+      "id": "staffeng-1e.07.c23",
+      "type": "basic",
+      "front": "Your team is split between two options and looks to you. Staying neutral feels safer. What should you do?",
+      "back": "Compare the options, pick one firmly and share why, even voting against your own preference if that's the better call. Accept you might be wrong: keep the cost of a wrong call low, and own it if it happens.",
+      "keyIdeaId": "staffeng-1e.07.k5",
+      "tags": ["decision-making", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.07.c24",
+      "type": "basic",
+      "front": "A team plans to run a mission-critical service with only two engineers, and nobody has mentioned on-call. Why should you, the senior person, ask about it?",
+      "back": "Seniority lets you ask questions so obvious nobody else will. When a junior asks, the team may sigh; when an expert asks, they learn to answer it explicitly in their design docs, or realize they never considered it.",
+      "keyIdeaId": "staffeng-1e.07.k6",
+      "tags": ["questions", "design-docs"]
+    },
+    {
+      "id": "staffeng-1e.07.c25",
+      "type": "cloze",
+      "front": "Part of a leader's job is to make the {{c1::implicit}} explicit, asking the \"obvious\" questions so the answers get written down.",
+      "back": "Examples: has security seen this odd proposal? What happens when users rely on the field you told them to ignore?",
+      "keyIdeaId": "staffeng-1e.07.k6",
+      "tags": ["questions", "responsibility"]
+    },
+    {
+      "id": "staffeng-1e.07.c26",
+      "type": "basic",
+      "front": "What is glue work?",
+      "back": "The work a team needs to succeed that isn't on anyone's job ladder: unblocking people, onboarding, mentoring, reminders, scheduling. It's essential but rarely rewarded or fairly shared.",
+      "keyIdeaId": "staffeng-1e.07.k6",
+      "tags": ["glue-work", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c27",
+      "type": "basic",
+      "front": "A junior engineer has quietly become the person who onboards, schedules and chases everyone. The project is running smoothly. What's wrong, and what do you do?",
+      "back": "They're spending prime technical learning years on work that won't build technical skills, and that won't be credited as leadership the way it would be for a staff engineer. Take on more of it yourself and steer them to career-building work. Being glad it gets done is delegation through neglect.",
+      "keyIdeaId": "staffeng-1e.07.k6",
+      "tags": ["glue-work", "career"]
+    },
+    {
+      "id": "staffeng-1e.07.c28",
+      "type": "basic",
+      "front": "In a major outage, many people are responding at once and you want to coordinate. What has to happen before your coordination helps?",
+      "back": "Everyone has to know you're coordinating, so announce it and say what you'll do; otherwise you're one more voice in the noise. Then add value: take clear notes, keep everyone on the same context, and ask people to radiate intent.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["incidents", "taking-charge"]
+    },
+    {
+      "id": "staffeng-1e.07.c29",
+      "type": "basic",
+      "front": "What is the Incident Command System, and what does the incident commander do?",
+      "back": "An emergency-response framework from fire services, now often used for chaotic or cross-team software outages. The incident commander coordinates and directs rather than fixing the problem themselves. Agreeing on it in advance makes the role clear.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["incidents", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c30",
+      "type": "basic",
+      "front": "Mid-incident, someone posts that a service is returning a small percentage of auth errors. You can't tell whether that matters. What do you do?",
+      "back": "Say so and ask: is that normal for this service, is there a theory, how does it fit this outage? Raw facts without context help nobody, and it's safer for a senior person to admit confusion than for a junior.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["incidents", "questions"]
+    },
+    {
+      "id": "staffeng-1e.07.c31",
+      "type": "basic",
+      "front": "What is feigned surprise, and why does it hurt a team?",
+      "back": "Acting astonished that someone doesn't know something (\"You've never used X?\"). People learn to hide gaps and ask only in private, so learning slows. Naming the behavior made it something people could call out lightly.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["psychological-safety", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c32",
+      "type": "basic",
+      "front": "Why should a senior engineer volunteer to take meeting notes?",
+      "back": "From a junior it's seen as low-status admin and stops them participating; from a senior it's seen as making the meeting work. Notes also let you record key facts, frame decisions first and pause the room to catch up.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["meetings", "glue-work"]
+    },
+    {
+      "id": "staffeng-1e.07.c33",
+      "type": "cloze",
+      "front": "When a meeting drifts into chat, anyone could pull it back to the agenda but most won't, so a senior engineer should {{c1::take charge}}: make sure there's an agenda and steer back to the meeting's purpose.",
+      "back": "Taking charge doesn't need prior authority. You see a gap and fill it.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["meetings", "taking-charge"]
+    },
+    {
+      "id": "staffeng-1e.07.c34",
+      "type": "basic",
+      "front": "Someone posts a disrespectful remark in a public channel. The usual rule is to criticize in private. Why break it here?",
+      "back": "If the message seems unanswered, the group learns it's acceptable, and someone attacked in public needs support in public. Accept that it will feel awkward; you don't need perfect words, just to speak up, even if you come back to it later.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["speaking-up", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.07.c35",
+      "type": "basic",
+      "front": "How can you call out a hurtful comment in a way that's more likely to land than a scolding?",
+      "back": "Point to the culture you're building and say how the remark broke it; give the person a way to be on your side (\"I get why you'd joke, but...\"); in private, appeal to values they hold, like fairness.",
+      "keyIdeaId": "staffeng-1e.07.k7",
+      "tags": ["speaking-up", "feedback"]
+    },
+    {
+      "id": "staffeng-1e.07.c36",
+      "type": "basic",
+      "front": "A colleague rushes to you, upset about a problem. What are your first moves?",
+      "back": "Stay calm, ask questions and work out why they're telling you: do they need to vent or want action? Acknowledge the problem. Simply seeing that you have the same facts and aren't panicking can ease their anxiety.",
+      "keyIdeaId": "staffeng-1e.07.k8",
+      "tags": ["calm", "relationships"]
+    },
+    {
+      "id": "staffeng-1e.07.c37",
+      "type": "cloze",
+      "front": "Defuse, don't {{c1::amplify}}: make big problems smaller and keep small ones small.",
+      "back": "A senior person making a fuss can turn a minor issue into a loud one. Get all the facts first, and if joining in would inflame things, stay out.",
+      "keyIdeaId": "staffeng-1e.07.k8",
+      "tags": ["calm"]
+    },
+    {
+      "id": "staffeng-1e.07.c38",
+      "type": "basic",
+      "front": "You're frustrated about your project's direction. Who should you vent to, and how?",
+      "back": "Not junior engineers: it's unfair to make them carry your worries and it spreads the problem. Use your manager, close peers or a sounding board, and say whether you want action or are just letting off steam, especially with leaders who might act on it.",
+      "keyIdeaId": "staffeng-1e.07.k8",
+      "tags": ["calm", "communication"]
+    },
+    {
+      "id": "staffeng-1e.07.c39",
+      "type": "basic",
+      "front": "A new engineer accidentally deletes a customer's data and is terrified. How should the team respond?",
+      "back": "Without blame. Be kind, and make it safe to talk through what happened, what led them there, what information they lacked and where their mental model differed from reality. An outage is an expensive lesson, so make sure everyone learns from it.",
+      "keyIdeaId": "staffeng-1e.07.k8",
+      "tags": ["blamelessness", "mistakes"]
+    },
+    {
+      "id": "staffeng-1e.07.c40",
+      "type": "basic",
+      "front": "A leader cares only about dates one week and grills tiny technical choices the next, and keeps reshuffling priorities. What does that cost, and what's the alternative?",
+      "back": "People can't prepare or know where they stand. Be consistent and predictable, so colleagues know what to expect from you, especially during change. That takes sustainable work and rest, which also models it for others.",
+      "keyIdeaId": "staffeng-1e.07.k8",
+      "tags": ["calm", "consistency"]
+    },
+    {
+      "id": "staffeng-1e.07.c41",
+      "type": "compare",
+      "front": "Clean, elegant fix vs crude fast recovery: which do you choose when the whole service is down, and why?",
+      "back": "The crude recovery. In a full outage, getting the system back comes first, even if that means breaking your usual rules (say, restarting everything instead of a careful rolling restart). Clean up afterward.",
+      "keyIdeaId": "staffeng-1e.07.k9",
+      "tags": ["business-context", "incidents"]
+    },
+    {
+      "id": "staffeng-1e.07.c42",
+      "type": "basic",
+      "front": "When is shipping a rough first version better than waiting for clean code and architecture?",
+      "back": "When speed to market decides whether the business survives, or the software is tied to a fixed date like a promotion or event, where late is worse than imperfect. The limit: never ship something that harms or exploits people.",
+      "keyIdeaId": "staffeng-1e.07.k9",
+      "tags": ["business-context", "trade-offs"]
+    },
+    {
+      "id": "staffeng-1e.07.c43",
+      "type": "basic",
+      "front": "What are innovation tokens, and how do they affect what you choose to build?",
+      "back": "A metaphor for an organization's limited capacity for creative, weird or hard work. Spend them only where novelty really pays off, and otherwise choose the boring, proven option.",
+      "keyIdeaId": "staffeng-1e.07.k9",
+      "tags": ["prioritization", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c44",
+      "type": "basic",
+      "front": "You want to rebuild a working system with a clever new approach, mostly because it would be fun. What should you ask first?",
+      "back": "Whether the business needs it. Headcount is finite, so staffing this has an opportunity cost. Build the most useful thing, not the most fun one, and stop polishing once it's good enough.",
+      "keyIdeaId": "staffeng-1e.07.k9",
+      "tags": ["prioritization", "business-context"]
+    },
+    {
+      "id": "staffeng-1e.07.c45",
+      "type": "basic",
+      "front": "A vendor says a feature you need works, just not on the browser everyone at your company uses, which they consider rare. What's the general lesson?",
+      "back": "Teams often build for imaginary, perfect users. Know who actually uses your software and how, and make sure they can and want to use what you build.",
+      "keyIdeaId": "staffeng-1e.07.k10",
+      "tags": ["users", "product-thinking"]
+    },
+    {
+      "id": "staffeng-1e.07.c46",
+      "type": "basic",
+      "front": "You built exactly to the agreed spec, but the users are unhappy. Did you do your job?",
+      "back": "No: you built the wrong thing. Avoid it by writing requirements down and sharing them, getting the API reviewed before coding, showing UI mockups before building, and checking in often.",
+      "keyIdeaId": "staffeng-1e.07.k10",
+      "tags": ["users", "ownership"]
+    },
+    {
+      "id": "staffeng-1e.07.c47",
+      "type": "basic",
+      "front": "You're the team's fastest problem solver, so you grab every hard issue. What's the risk?",
+      "back": "You become a single point of failure: nothing moves when you're away, which isn't sustainable and hides problems in the team. You're part of a team, not one of a set of competing individuals.",
+      "keyIdeaId": "staffeng-1e.07.k10",
+      "tags": ["bottlenecks", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.07.c48",
+      "type": "cloze",
+      "front": "Count your impact as what {{c1::wouldn't have happened without you}}, not just what you did with your own hands.",
+      "back": "Reaching a goal by helping someone else do better work is as much a win as solving it yourself.",
+      "keyIdeaId": "staffeng-1e.07.k10",
+      "tags": ["leverage", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.07.c49",
+      "type": "basic",
+      "front": "You could lead the next project faster yourself than a promising junior engineer could. Why might you let them?",
+      "back": "Your juniors are the future senior engineers. Give them room to learn, hands-on work and increasingly hard problems, even when taking over would be quicker.",
+      "keyIdeaId": "staffeng-1e.07.k10",
+      "tags": ["mentoring", "delegation"]
+    },
+    {
+      "id": "staffeng-1e.07.c50",
+      "type": "basic",
+      "front": "You plan to deprecate an old system in a year or two, but you're not ready to start the migration. Should you announce it now?",
+      "back": "Announce the intent. New projects will avoid building on the old system, and some teams may move early without being asked. A little effort now sets expectations and makes the future deprecation easier.",
+      "keyIdeaId": "staffeng-1e.07.k11",
+      "tags": ["looking-ahead", "migrations"]
+    },
+    {
+      "id": "staffeng-1e.07.c51",
+      "type": "basic",
+      "front": "What does leaving a codebase or production environment tidy for the next person involve?",
+      "back": "Tests that make refactoring safe, following the style guide so those who copy you do too, and no traps, like scripts nobody must run or config changed locally but never committed. Like a well-kept workshop, everything is where you need it.",
+      "keyIdeaId": "staffeng-1e.07.k11",
+      "tags": ["looking-ahead", "maintainability"]
+    },
+    {
+      "id": "staffeng-1e.07.c52",
+      "type": "basic",
+      "front": "What is institutional memory, and how can an ordinary engineer preserve it?",
+      "back": "An organization's knowledge of its own past, which drains away as people leave. Write things down: decision records explaining your reasoning, diagrams that include what \"everyone knows\", code comments with context, all with searchable keywords.",
+      "keyIdeaId": "staffeng-1e.07.k11",
+      "tags": ["documentation", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c53",
+      "type": "basic",
+      "front": "You can't predict which strange failure will hit your system next. What can you do?",
+      "back": "Assume something will fail and plan for it: test error paths as carefully as success paths, make the product respond sensibly to unexpected replies, and make sure you'll notice misbehavior. Context: one company was taken down by a cloud outage at a provider it didn't even use.",
+      "keyIdeaId": "staffeng-1e.07.k11",
+      "tags": ["failure", "operability"]
+    },
+    {
+      "id": "staffeng-1e.07.c54",
+      "type": "cloze",
+      "front": "If you have never tested {{c1::restoring}} your backups, assume you have no backups.",
+      "back": "Untested recovery is a plan that will fail you during the incident it was meant for.",
+      "keyIdeaId": "staffeng-1e.07.k11",
+      "tags": ["failure", "operability"]
+    },
+    {
+      "id": "staffeng-1e.07.c55",
+      "type": "basic",
+      "front": "You plan to write a service and never touch it again. Why will it still need ongoing work?",
+      "back": "Running software needs monitoring, logging, scaling and continuity, and the world shifts under it: new protocols and regulations have repeatedly forced old systems to change. Maintenance lasts far longer than creation, so design for it.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["maintainability"]
+    },
+    {
+      "id": "staffeng-1e.07.c56",
+      "type": "cloze",
+      "front": "A system will never again be as well {{c1::understood}} as on the day it's built, so make it easy to grasp from the start.",
+      "back": "Knowledge decays a little every day. Write docs for a future reader (a short intro, one simple diagram showing data flow, links), or count on continual training instead.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["maintainability", "documentation"]
+    },
+    {
+      "id": "staffeng-1e.07.c57",
+      "type": "basic",
+      "front": "What makes a system observable, and why does that matter for the engineer who arrives in two years?",
+      "back": "It's easy to inspect, analyze and debug, because tooling, tracing or status messages show what it's doing. A future engineer can then rebuild their mental model from the running system instead of guessing.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["operability", "term"]
+    },
+    {
+      "id": "staffeng-1e.07.c58",
+      "type": "basic",
+      "front": "You've found a solution that works. How do you make it simpler?",
+      "back": "Treat it as just the first attempt and spend at least as long on another. Look for fewer lines, branches, teams, binaries and maintenance hours, without becoming cryptic. The longer the system must last, the more simplifying time it deserves.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["simplicity", "maintainability"]
+    },
+    {
+      "id": "staffeng-1e.07.c59",
+      "type": "basic",
+      "front": "In your organization, flashy complex launches (say, machine learning where it isn't needed) seem to get the praise. What should a staff engineer push for instead?",
+      "back": "Simple solutions to complex problems. Complexity is a cost the organization has to bear, not a measure of how hard someone worked.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["simplicity", "engineering-culture"]
+    },
+    {
+      "id": "staffeng-1e.07.c60",
+      "type": "basic",
+      "front": "It's quickest to wire a new library straight into code all over your system. What does designing to decommission suggest instead?",
+      "back": "Picture yourself having to remove it in ten years. Put it behind a clean interface, make its remaining users easy to find and keep some distance between integrated systems. The side effect is a modular, maintainable design.",
+      "keyIdeaId": "staffeng-1e.07.k12",
+      "tags": ["decommissioning", "maintainability"]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "staffeng-1e.07.q1",
+      "type": "mcq",
+      "question": "Your company's written values stress collaboration. Which is the strongest signal to engineers about what's really valued?",
+      "options": [
+        "The values page on the internal wiki",
+        "Who gets promoted, and how senior engineers actually behave",
+        "The engineering onboarding slides",
+        "What the CTO says at all-hands meetings"
+      ],
+      "answer": "Who gets promoted, and how senior engineers actually behave",
+      "explanation": "People copy what is rewarded and what respected engineers do. A staff promotion for solo heroics undercuts any written commitment to teamwork."
+    },
+    {
+      "id": "staffeng-1e.07.q2",
+      "type": "short",
+      "question": "Why is radiating intent better than asking permission when you have the judgment to make a call?",
+      "answer": "It gives others context and a chance to stop you, like asking would, but it keeps responsibility with you instead of shifting blame to whoever approved it.",
+      "explanation": "Ownership means using your own judgment openly. Seeking forgiveness is too private; asking permission transfers the accountability."
+    },
+    {
+      "id": "staffeng-1e.07.q3",
+      "type": "mcq",
+      "question": "On a team that runs smoothly, a junior engineer handles almost all onboarding, scheduling and meeting notes. What should the staff engineer do?",
+      "options": [
+        "Nothing, since the work is getting done",
+        "Praise them publicly so they keep doing it",
+        "Take on much of that work and steer the junior toward technical, career-building tasks",
+        "Ask the manager to add it to the junior's job description"
+      ],
+      "answer": "Take on much of that work and steer the junior toward technical, career-building tasks",
+      "explanation": "Glue work done by juniors costs them technical learning years and often isn't credited, while from a staff engineer it reads as leadership. Leaving it alone is delegation through neglect."
+    },
+    {
+      "id": "staffeng-1e.07.q4",
+      "type": "short",
+      "question": "During a chaotic cross-team outage, what does someone need to do for their coordination to actually help?",
+      "answer": "Announce explicitly that they're coordinating and what they'll do, then add value: keep clear notes, make sure everyone shares the same context and ask responders to signal what they're about to do.",
+      "explanation": "Coordination only works if people know who is coordinating; otherwise it's just more noise. A pre-agreed scheme like the Incident Command System makes the role clear in advance."
+    },
+    {
+      "id": "staffeng-1e.07.q5",
+      "type": "mcq",
+      "question": "A teammate posts a demeaning joke in a busy team channel. What does the chapter recommend?",
+      "options": [
+        "Message them privately, since criticism belongs in private",
+        "Ignore it to avoid drawing more attention",
+        "Respond in the channel, even awkwardly, and also let a relevant manager know",
+        "Wait to see whether anyone else complains"
+      ],
+      "answer": "Respond in the channel, even awkwardly, and also let a relevant manager know",
+      "explanation": "An unanswered public remark signals it's acceptable, and a person attacked in public needs public support. The manager can spot and handle a pattern of behavior."
+    },
+    {
+      "id": "staffeng-1e.07.q6",
+      "type": "short",
+      "question": "Why should senior engineers be careful about sharing project worries with junior colleagues, and what should they do instead?",
+      "answer": "It's unfair to make juniors carry those concerns and it amplifies the problem by upsetting them. Vent to a manager, close peers or a chosen sounding board, and say whether you want action or are just letting off steam.",
+      "explanation": "Creating calm means shrinking problems. Leaders can react to a complaint as a request, so being explicit about what you want keeps a vent from becoming an escalation."
+    },
+    {
+      "id": "staffeng-1e.07.q7",
+      "type": "mcq",
+      "question": "Which situation best justifies shipping a deliberately rough solution?",
+      "options": [
+        "The team finds the polished version boring to build",
+        "Software tied to a fixed-date event, where late is worse than imperfect",
+        "A long-lived core platform many teams will build on",
+        "A system that will be hard to decommission later"
+      ],
+      "answer": "Software tied to a fixed-date event, where late is worse than imperfect",
+      "explanation": "Quality should match the business situation, not how interesting the work is. Long-lived shared systems are where you optimize for maintenance."
+    },
+    {
+      "id": "staffeng-1e.07.q8",
+      "type": "short",
+      "question": "Your design has one area of unavoidably complex logic. How should you handle it so the system stays maintainable?",
+      "answer": "Choose deliberately where the complexity lives and contain it in a single component, so others can treat it as a black box and there's one place to go to understand or change it.",
+      "explanation": "Simplicity is about how easily people can build a mental model of the whole system. Spreading complexity everywhere makes every part hard to reason about."
+    },
+    {
+      "id": "staffeng-1e.07.q9",
+      "type": "short",
+      "question": "What does it mean to measure your impact by what wouldn't have happened without you, and how does it change how you work?",
+      "answer": "Your impact includes outcomes you enabled, such as helping someone else do better work, not just what you did yourself. So you stop grabbing every problem, avoid becoming a single point of failure and give others room to grow.",
+      "explanation": "A senior engineer who does everything personally becomes a bottleneck, hides team problems and doesn't build future leaders."
+    }
+  ],
+  "applyPrompts": [
+    "Think of a habit you have, such as how you review code, run meetings or react to outages. If every junior engineer copied it exactly, would the team be better or worse?",
+    "List the glue work on your current team and who is doing it. Which pieces should a more senior person, maybe you, take over?",
+    "Pick a system you own and imagine you must decommission it in ten years. What's the hardest part to remove, and what small change now would make it easier?"
+  ]
+}

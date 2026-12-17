@@ -2,7 +2,7 @@
   "chapterId": "05",
   "weight": "core",
   "preview": "Big cross-team projects are rarely hard because the technology is new. They're hard because the direction is fuzzy, the people are many and the old systems are unpredictable, and nobody working on them reports to you. This chapter follows a staff engineer leading such a project from the overwhelming first weeks, through setting it up so everyone shares the same picture, to actively steering it: exploring the problem, writing designs, choosing how much to code, reporting status and changing course when something breaks.",
-  "summary": "A big project needs a lead who sticks with ambiguity and owns the whole result, including the gaps between teams and the work that's nobody's job. Feeling overwhelmed at the start is normal; difficulty is why the project needs you. Reduce it with a private running document, an early conversation with your sponsor to confirm goals and your role, a peer to share doubts with (not your junior engineers), any small step that gives you control, and whatever way of learning suits you best.\n\nThen build context: why the project exists (which may show it shouldn't), what its customers really need, how success will be measured (never by lines of code), fixed constraints, risks, history and the people involved. Be most skeptical of projects you started yourself, and get measurable goals in place rather than leaning on your credibility.\n\nGive the project structure. Agree early which leader owns what, with a simple table or RACI, and remember the lead fills any empty role. Agree scope, deliver in small usable milestones that invite feedback, tell dependent teams what you'll need as early as possible, and set up a documentation home, status updates, ways to talk informally and a kickoff.\n\nDriving is active. Explore and frame the problem before choosing a solution, and weigh existing solutions and long-term maintenance. Make the work understandable with analogies, shared names and pictures. Write designs down: a written design is a cheap iteration, and being wrong beats being vague. Watch for common pitfalls, from \"this looks easy\" to postponing the hard part. If you code, stay off the critical path, set patterns others copy and share the work through pairing. Report status in terms of impact and honestly; a project that's green outside and red inside helps nobody. Expect obstacles, reroute or escalate when they arrive, and ask for help early.",
+  "summary": "A big project needs a lead who sticks with ambiguity and owns the whole result, including the gaps between teams and the work that's nobody's job. Feeling overwhelmed at the start is normal; difficulty is why the project needs you. Reduce it with a private running document, an early conversation with your sponsor to confirm goals and your role, a peer to share doubts with (not your junior engineers), any small step that gives you control, and whatever way of learning suits you best.\n\nThen build context: why the project exists (which may show it shouldn't), what customers really need, how success will be measured (never by lines of code), constraints, risks, history and people. Be most skeptical of projects you started yourself, and get measurable goals in place rather than leaning on your credibility.\n\nGive the project structure. Agree early which leader owns what, with a simple table or RACI, and remember the lead fills any empty role. Agree scope, deliver in small usable milestones that invite feedback, tell dependent teams early what you'll need, and set up a documentation home, status updates, ways to talk informally and a kickoff.\n\nDriving is active. Explore and frame the problem before choosing a solution, and weigh existing solutions and long-term maintenance. Make the work understandable with analogies, shared names and pictures. Write designs down: a written design is a cheap iteration, and being wrong beats being vague. Watch for common pitfalls, from \"this looks easy\" to postponing the hard part. If you code, stay off the critical path, set patterns others copy and share the work through pairing. Report status in terms of impact and honestly; a project that's green outside and red inside helps nobody. Expect obstacles, reroute or escalate when they arrive, and ask for help early.",
   "preReadingQuestions": [
     "You've just been named lead of a fuzzy, multi-team project and nobody on it reports to you. What would you do in your first week?",
     "Why is \"most of the code is written\" a poor way to say a project is going well?",
@@ -154,7 +154,7 @@
     {
       "id": "staffeng-1e.05.c7",
       "type": "cloze",
-      "front": "The start of a project is the {{c1::cheapest}} time not to know things: you can say \"I'm new, so correct me, but here's what I think we're doing\" and learn a lot.",
+      "front": "The start of a project is the {{c1::cheapest}} time not to know things: you can share your rough understanding, invite correction and learn quickly.",
       "back": "Later, admitting gaps feels more awkward. Use the window, and take any small step (draw a diagram, talk to someone) to feel some control.",
       "keyIdeaId": "staffeng-1e.05.k2",
       "tags": ["overwhelm", "learning"]
@@ -363,7 +363,7 @@
       "id": "staffeng-1e.05.c33",
       "type": "basic",
       "front": "You're explaining a complex new system to a busy team that has little reason to study it. What's the most effective move?",
-      "back": "Hook it onto something they already know: an analogy or example that's close enough to be useful, even if not exact. Otherwise new facts don't stick and they may optimize for the wrong thing.",
+      "back": "Hook it onto something they already know: an analogy or example that's roughly right, which is good enough. Otherwise new facts don't stick and they may optimize for the wrong thing.",
       "keyIdeaId": "staffeng-1e.05.k8",
       "tags": ["mental-models", "communication"]
     },
@@ -387,7 +387,7 @@
       "id": "staffeng-1e.05.c36",
       "type": "basic",
       "front": "Nobody objected when you described your plan in meetings. Why write a design doc anyway?",
-      "back": "Silence isn't agreement; people may not have taken the plan in. You only know whether people understand and agree once it's written, and a written design is a very cheap iteration.",
+      "back": "Silence isn't agreement; people may not have taken the plan in. You only know whether people understand and agree once it's written, and writing a design is far cheaper than building the wrong thing.",
       "keyIdeaId": "staffeng-1e.05.k9",
       "tags": ["design-docs", "alignment"]
     },
@@ -571,7 +571,7 @@
       "id": "staffeng-1e.05.c59",
       "type": "basic",
       "front": "Midway through, a core technology turns out to fail a legal requirement and the project is blocked. Is \"we're blocked, nothing we can do\" an acceptable status?",
-      "back": "No. The lead is accountable for rerouting, escalating to someone who can help, or telling stakeholders the goal is unreachable. Give people facts and say what you want them to do.",
+      "back": "No. The lead has to find another route, bring in someone who can unblock it, or tell stakeholders the goal is unreachable. Give people facts and say what you want them to do.",
       "keyIdeaId": "staffeng-1e.05.k12",
       "tags": ["navigating", "ownership"]
     },

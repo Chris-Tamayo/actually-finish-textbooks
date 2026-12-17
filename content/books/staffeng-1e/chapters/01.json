@@ -122,7 +122,7 @@
       "id": "staffeng-1e.01.c4",
       "type": "basic",
       "front": "Your company asks its most senior engineer to keep a full coding load and also do strategy, design reviews and standards \"when there's time\". What's wrong with that?",
-      "back": "That leadership work can't be done in the gaps. Every hour on it is an hour not coding, so it has to be part of the job description; it isn't a distraction from the job, it is the job.",
+      "back": "That leadership work can't be done in the gaps. Every hour on it is an hour not coding, so it has to be part of the job description; that work is the core of the role, not an extra.",
       "keyIdeaId": "staffeng-1e.01.k1",
       "tags": ["staff-engineering"]
     },
@@ -226,7 +226,7 @@
       "id": "staffeng-1e.01.c17",
       "type": "basic",
       "front": "As a staff engineer, where should your backlog of high-impact work come from?",
-      "back": "Mostly from you. Your manager should bring context, but you should be telling them what's important as much as they tell you.",
+      "back": "Mostly from you. Your manager should bring context, but you should be bringing them priorities about as often as they bring you any.",
       "keyIdeaId": "staffeng-1e.01.k8",
       "tags": ["autonomy"]
     },
