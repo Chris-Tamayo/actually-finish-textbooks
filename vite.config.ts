@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // GitHub Pages serves the site at /<repo>/. Override with VITE_BASE=/ for other hosts.
 export default defineConfig({
@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['./src/test/setup.ts'],
+    // infra/ has its own package and tests (cd infra && npm test).
+    exclude: [...configDefaults.exclude, 'infra/**'],
   },
 })
