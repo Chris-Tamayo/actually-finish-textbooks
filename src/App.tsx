@@ -3,6 +3,7 @@ import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound, Placeholder } from './pages/Placeholder'
+import { PlanPage } from './pages/PlanPage'
 import { href, useRoute } from './router'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 
@@ -20,7 +21,7 @@ function page(route: string[]): ReactNode {
     case 'book':
       if (b && !c) return <BookPage bookId={b} />
       if (b && c === 'ch' && d) return <Placeholder title="Chapter: notes and study material" task="T3" />
-      if (b && c === 'plan') return <Placeholder title="Reading plan" task="T2" />
+      if (b && c === 'plan') return <PlanPage bookId={b} />
       break
     case 'finish':
       return <Placeholder title="After-reading flow" task="T4" />

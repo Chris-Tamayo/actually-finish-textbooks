@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSchedule, planStatus, readingDates, todaysAssignment } from './plan'
+import { buildSchedule, paceTargetDate, planStatus, readingDates, todaysAssignment } from './plan'
 
 const ch = (n: number, length = 1) => Array.from({ length: n }, (_, i) => ({ id: String(i + 1).padStart(2, '0'), length }))
 
@@ -55,5 +55,26 @@ describe('planStatus', () => {
     expect(todaysAssignment(schedule, new Set(), '2026-01-07')?.chapterId).toBe('01')
     expect(todaysAssignment(schedule, new Set(['01']), '2026-01-07')?.chapterId).toBe('02')
     expect(todaysAssignment(schedule, new Set(['01']), '2026-01-06')).toBeUndefined()
+  })
+})
+
+describe('paceTargetDate', () => {
+  // 2026-12-14 is a Monday
+  it('one chapter a week on three days takes three reading days per chapter', () => {
+    const target = paceTargetDate(ch(2), 1, [1, 3, 6], '2026-12-14')
+    // 6 reading days: Mon 14, Wed 16, Sat 19, Mon 21, Wed 23, Sat 26
+    expect(target).toBe('2026-12-26')
+    expect(buildSchedule(ch(2), readingDates('2026-12-14', target!, [1, 3, 6])).map((d) => d.parts)).toEqual([3, 3, 3, 3, 3, 3])
+  })
+  it('a fast pace can finish several chapters a day', () => {
+    expect(paceTargetDate(ch(4), 4, [1], '2026-12-14')).toBe('2026-12-14')
+  })
+  it('weights by length and rounds up to a whole reading day', () => {
+    expect(paceTargetDate([{ id: 'a', length: 1.5 }], 1, [1, 2], '2026-12-14')).toBe('2026-12-21')
+  })
+  it('nothing to schedule', () => {
+    expect(paceTargetDate([], 1, [1], '2026-12-14')).toBeUndefined()
+    expect(paceTargetDate(ch(2), 1, [], '2026-12-14')).toBeUndefined()
+    expect(paceTargetDate(ch(2), 0, [1], '2026-12-14')).toBeUndefined()
   })
 })
