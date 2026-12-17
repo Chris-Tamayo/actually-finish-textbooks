@@ -68,6 +68,8 @@ export interface QA {
   id: string
   q: string
   a: string
+  /** Own card made from this pair with "Make card", if any. */
+  cardId?: string
 }
 
 export interface CompareTable {

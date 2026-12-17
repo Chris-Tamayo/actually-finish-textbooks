@@ -14,6 +14,6 @@ npm run dev     # http://localhost:5173/actually-finish-textbooks/
 npm test
 ```
 
-Data lives in your browser (IndexedDB). Sign-in and sync across devices use AWS (Cognito, Lambda, DynamoDB); see `.env.example` and `infra/` once it lands.
+Data lives in your browser (IndexedDB). Sign-in and sync across devices use AWS (Cognito, Lambda, DynamoDB); see [infra/README.md](infra/README.md) to deploy them and `.env.example` for the settings.
 
 Book content is written in our own words as study aids. Get the books themselves from the publisher or your library.

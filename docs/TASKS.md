@@ -8,6 +8,7 @@ Each task below can run in its own thread in parallel, on its own branch, with i
 
 - **Read first:** `CLAUDE.md`, `docs/SPEC.md` (the sections listed in the task), and `docs/research/learning-science.md` for anything learning-related.
 - **Routes:** in `src/App.tsx`, replace only your task's `<Placeholder task="Tn" />` lines. Don't restructure the shell.
+- **Design:** follow `docs/DESIGN.md` (Calm utility). Use its tokens and shared classes; no raw hex values in page CSS.
 - **Styles:** put page styles in `src/pages/<Page>.css`, imported by the page. Edit `src/styles.css` only for a shared token or component, and say so in the PR.
 - **Store:** use the functions in `src/store.ts`. If you need a new one, add it in the matching section of `store.ts` with a test in `src/store.test.ts`. Don't change existing signatures without saying so in the PR; other tasks depend on them.
 - **Data model:** `src/db.ts` and `src/shared/sync-contract.ts` are shared contracts. A change to either needs a Dexie version bump (if indexes change) and a note in the PR. Prefer adding optional fields over changing existing ones.

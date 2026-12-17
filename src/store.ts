@@ -5,6 +5,7 @@ import {
   db,
   getMeta,
   save,
+  softDelete,
   uid,
   type CardState,
   type CardType,
@@ -12,11 +13,12 @@ import {
   type ChapterProgress,
   type OwnCard,
   type Plan,
+  type PlanDay,
   type RecallAttempt,
   SYNCED_TABLES,
 } from './db'
 import { addDays, toDay } from './lib/dates'
-import { buildSchedule, readingDates } from './lib/plan'
+import { buildSchedule, readingDates, type PlanChapter } from './lib/plan'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
 
@@ -129,6 +131,14 @@ export async function saveNotes(notes: ChapterNotes) {
   await save(db.notes, notes)
 }
 
+/**
+ * Read-modify-write a chapter's notes in one transaction, so autosaves from different
+ * sections (each holding a possibly stale copy) never overwrite each other.
+ */
+export async function updateNotes(bookId: string, chapterId: string, change: (n: ChapterNotes) => ChapterNotes) {
+  return db.transaction('rw', db.notes, async () => save(db.notes, change(await getNotes(bookId, chapterId))))
+}
+
 // ---------- Cards ----------
 
 /** A card as the review screen sees it, whether authored (deck) or the user's own. */
@@ -165,6 +175,10 @@ export async function addOwnCard(input: { bookId: string; chapterId: string; typ
 
 export async function updateOwnCard(card: OwnCard) {
   return save(db.ownCards, card)
+}
+
+export async function deleteOwnCard(id: string) {
+  await softDelete(db.ownCards, id)
 }
 
 export async function setSuspended(card: ReviewCard, suspended: boolean) {
@@ -335,6 +349,15 @@ export async function saveAttempt(a: Omit<RecallAttempt, 'id' | 'createdAt' | 'u
   return attempt
 }
 
+/**
+ * Last step of the after-reading flow (spec 5.3): mark the chapter Read (enables its cards and
+ * schedules the first recall check), then save the after-reading attempt (pulls missed key ideas forward).
+ */
+export async function finishChapter(a: { bookId: string; chapterId: string; text: string; hit: string[]; missed: string[] }) {
+  await markRead(a.bookId, a.chapterId)
+  return saveAttempt({ ...a, kind: 'after-reading' })
+}
+
 // ---------- Plans ----------
 
 export async function getPlan(bookId: string): Promise<Plan | undefined> {
@@ -342,14 +365,23 @@ export async function getPlan(bookId: string): Promise<Plan | undefined> {
   return p && !p.deleted ? p : undefined
 }
 
-export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+/** Chapters not yet Read, in book order, weighted by the pack's `relativeLength` hint. */
+export async function remainingChapters(bookId: string): Promise<PlanChapter[]> {
   const pack = getPack(bookId)
   if (!pack) throw new Error(`unknown book ${bookId}`)
   const progress = await bookProgress(bookId)
-  const remaining = pack.book.chapters
+  return pack.book.chapters
     .filter((c) => progress[c.id]?.status !== 'read')
     .map((c) => ({ id: c.id, length: c.relativeLength ?? 1 }))
-  const schedule = buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+/** The schedule `makePlan` would save, without saving it. Pure, so the plan editor can preview it live. */
+export function previewSchedule(remaining: PlanChapter[], targetDate: string, readingDays: number[], from = toDay()): PlanDay[] {
+  return buildSchedule(remaining, readingDates(from, targetDate, readingDays))
+}
+
+export async function makePlan(bookId: string, targetDate: string, readingDays: number[], from = toDay()) {
+  const schedule = previewSchedule(await remainingChapters(bookId), targetDate, readingDays, from)
   await enroll(bookId)
   return save(db.plans, { id: bookId, bookId, targetDate, readingDays, createdAt: Date.now(), schedule, updatedAt: 0 })
 }
