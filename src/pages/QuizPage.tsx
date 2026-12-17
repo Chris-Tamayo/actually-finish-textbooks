@@ -186,16 +186,18 @@ function QuizOne({ item, onAnswered, onNext }: { item: QuizItem; onAnswered: (r:
         </ol>
       ) : (
         <>
-          <textarea
-            rows={4}
-            autoFocus
-            value={typed}
-            readOnly={shown}
-            placeholder="Answer in your own words, then Ctrl+Enter"
-            onChange={(e) => setTyped(e.target.value)}
-          />
+          {/* Typing is optional: answering in your head works too, and is easier on a phone. */}
+          {(!shown || typed.trim()) && (
+            <textarea
+              rows={3}
+              value={typed}
+              readOnly={shown}
+              placeholder="Optional: write your answer, or just say it in your head. Ctrl+Enter to reveal."
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          )}
           {!shown && (
-            <button type="button" className="btn primary" onClick={() => setShown(true)}>
+            <button type="button" className="btn primary qz-show" autoFocus onClick={() => setShown(true)}>
               Show model answer <kbd>Space</kbd>
             </button>
           )}

@@ -16,3 +16,7 @@
 .qz-feedback.right { background: var(--good-soft); }
 .qz-feedback.wrong { background: var(--warn-soft); }
 .qz-missed { margin: 0; padding-left: 1.2rem; }
+@media (max-width: 600px) {
+  .qz-option { min-height: 48px; align-items: center; }
+  .qz-card > .btn.primary, .qz-show { align-self: stretch; min-height: 48px; }
+}

@@ -73,9 +73,10 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 
 ### 5.4 Daily review
 1. Today: "12 cards due". Review mixes all chapters and books.
-2. Front, try to answer (optionally type), reveal, grade **Again / Hard / Good / Easy**.
+2. Front, try to answer in your head (typing is optional), tap to flip, then grade with two choices, like Quizlet: **Know** or **Still learning**. On a phone, swipe right for Know and left for Still learning; on a keyboard, 2 / → and 1 / ←. They map to FSRS **Good** and **Again**. FSRS fully supports pass/fail grading; Hard and Easy only fine-tune intervals, so we drop them to keep review fast on a phone.
 3. Cards with 4+ lapses get flagged: "Rewrite this card or re-read the chapter."
 4. Any deck card can be suspended, or copied into an own card and edited.
+5. Any card can be **starred** (Quizlet-style). Review has a **Starred** tab that studies every starred card, due or not. Starring doesn't change scheduling; grades in a starred session go to FSRS as usual (an early review just grows the interval less).
 
 ### 5.5 Recall checks
 - On Today, at most one a day, oldest first. Same blank-page plus self-check flow as 5.3, against the same key ideas.

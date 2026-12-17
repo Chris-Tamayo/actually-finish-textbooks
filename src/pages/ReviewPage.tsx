@@ -14,19 +14,24 @@ import {
   isLeech,
   nextReviewDue,
   reviewQueue,
+  setStarred,
   setSuspended,
+  starredCards,
   updateOwnCard,
   type ReviewCard,
 } from '../store'
 import { useLive } from '../useLive'
 import './ReviewPage.css'
 
-const GRADES: { g: Grade; label: string; key: string }[] = [
-  { g: Rating.Again, label: 'Again', key: '1' },
-  { g: Rating.Hard, label: 'Hard', key: '2' },
-  { g: Rating.Good, label: 'Good', key: '3' },
-  { g: Rating.Easy, label: 'Easy', key: '4' },
+/**
+ * Two buttons, like Quizlet's Know / Still learning. They map to FSRS Good and Again: pass/fail grading
+ * is fully supported by FSRS, and Hard/Easy only fine-tune intervals (spec 5.4).
+ */
+const GRADES: { g: Grade; label: string; key: string; dir: 'left' | 'right' }[] = [
+  { g: Rating.Again, label: 'Still learning', key: '1', dir: 'left' },
+  { g: Rating.Good, label: 'Know', key: '2', dir: 'right' },
 ]
+const SWIPE_PX = 80
 
 function isTyping(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null
@@ -52,8 +57,12 @@ function formatWhen(iso: string, now = new Date()) {
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
-/** #/review: one session over the review queue (spec 5.4). */
-export function ReviewPage() {
+/**
+ * #/review: one session over the review queue (spec 5.4).
+ * #/review/starred: a session over every starred card, due or not (Quizlet-style "study starred").
+ * Starred sessions grade with FSRS too; reviewing early is fine, it just grows the interval less.
+ */
+export function ReviewPage({ starred = false }: { starred?: boolean }) {
   const [session, setSession] = useState<ReviewCard[]>()
   const [retention, setRetention] = useState<number>()
   const [stats, setStats] = useState<SessionStats>({ reviewed: 0, again: 0 })
@@ -66,12 +75,12 @@ export function ReviewPage() {
 
   // Snapshot the queue once per session, so grading doesn't reshuffle the cards under you.
   const start = useCallback(async () => {
-    const [q, settings] = await Promise.all([reviewQueue(), getSettings()])
+    const [q, settings, stars] = await Promise.all([reviewQueue(), getSettings(), starred ? starredCards() : undefined])
     setRetention(settings.retention)
     setNewLeft(q.newLeftToday)
     setStats({ reviewed: 0, again: 0 })
-    setSession([...q.due, ...q.fresh])
-  }, [])
+    setSession(stars ?? [...q.due, ...q.fresh])
+  }, [starred])
   useEffect(() => void start(), [start])
 
   if (!session || retention === undefined) return null
@@ -79,7 +88,8 @@ export function ReviewPage() {
 
   return (
     <div className="page">
-      <h1>Review</h1>
+      <h1>{starred ? 'Starred cards' : 'Review'}</h1>
+      <ModeSwitch starred={starred} />
       {card ? (
         <>
           <p className="muted small rv-count">
@@ -91,13 +101,21 @@ export function ReviewPage() {
             retention={retention}
             onGraded={(graded, rating) => {
               setStats((s) => ({ reviewed: s.reviewed + 1, again: s.again + (rating === Rating.Again ? 1 : 0) }))
-              update((q) => advance(q, graded, comesBackThisSession(graded.state!.fsrs.due)))
+              // In a starred session, Still learning brings the card back; otherwise each starred card is seen once.
+              const back = starred ? rating === Rating.Again : comesBackThisSession(graded.state!.fsrs.due)
+              update((q) => advance(q, graded, back))
             }}
+            onStarred={(next) => setSession((q) => (q ? [next, ...q.slice(1)] : q))}
             onReplaced={(next) => update((q) => (next ? [next, ...q.slice(1)] : q.slice(1)))}
           />
         </>
       ) : stats.reviewed > 0 ? (
-        <SessionEnd stats={stats} onAgain={start} />
+        <SessionEnd stats={stats} onAgain={start} starred={starred} />
+      ) : starred ? (
+        <Card>
+          <Empty>No starred cards yet.</Empty>
+          <p className="muted small">Tap the star on any card during review to save it here, then study just those whenever you like.</p>
+        </Card>
       ) : (
         <NothingDue newLeft={newLeft} />
       )}
@@ -110,10 +128,12 @@ function ReviewOne({
   retention,
   onGraded,
   onReplaced,
+  onStarred,
 }: {
   card: ReviewCard
   retention: number
   onGraded: (graded: ReviewCard, rating: Grade) => void
+  onStarred: (card: ReviewCard) => void
   /** The card was rewritten (show the new version) or suspended (undefined: drop it). */
   onReplaced: (next?: ReviewCard) => void
 }) {
@@ -123,9 +143,16 @@ function ReviewOne({
   const [rewriting, setRewriting] = useState(false)
   const busy = useRef(false)
   const gradeRow = useRef<HTMLDivElement>(null)
+  const [dx, setDx] = useState(0)
+  const drag = useRef<{ x: number; y: number; id: number; horizontal?: boolean }>(undefined)
   const intervals = useMemo(() => previewIntervals(card.state?.fsrs ?? newCard(), new Date(), retention), [card, retention])
   const where = chapterLabel(card.bookId, card.chapterId)
   const leech = isLeech(card)
+  const isStarred = !!card.state?.starred
+  const toggleStar = useCallback(async () => {
+    const state = await setStarred(card, !isStarred)
+    onStarred({ ...card, state })
+  }, [card, isStarred, onStarred])
 
   const reveal = useCallback(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
@@ -143,7 +170,7 @@ function ReviewOne({
   )
 
   useEffect(() => {
-    if (revealed) gradeRow.current?.querySelector<HTMLButtonElement>('button[data-grade="3"]')?.focus()
+    if (revealed) gradeRow.current?.querySelector<HTMLButtonElement>('button[data-grade="2"]')?.focus()
   }, [revealed])
 
   useEffect(() => {
@@ -161,17 +188,23 @@ function ReviewOne({
       if (!revealed && (e.key === ' ' || (e.key === 'Enter' && !onControl))) {
         e.preventDefault()
         reveal()
-      } else if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
+      } else if (revealed && (e.key === '1' || e.key === 'ArrowLeft')) {
         e.preventDefault()
-        void grade(Number(e.key) as Grade)
+        void grade(Rating.Again)
+      } else if (revealed && (e.key === '2' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        void grade(Rating.Good)
       } else if (!revealed && e.key === 't') {
         e.preventDefault()
         setTyping(true)
+      } else if (e.key === 's') {
+        e.preventDefault()
+        void toggleStar()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, rewriting, reveal, grade])
+  }, [revealed, rewriting, reveal, grade, toggleStar])
 
   return (
     <Card className="rv-card">
@@ -181,6 +214,16 @@ function ReviewOne({
         <a href={href('book', card.bookId, 'ch', card.chapterId)}>{where.chapter}</a>
         {!card.state || card.state.fsrs.reps === 0 ? <span className="pill">new</span> : null}
         {card.source === 'own' && <span className="pill dim">my card</span>}
+        <button
+          type="button"
+          className={`rv-star ${isStarred ? 'on' : ''}`}
+          aria-pressed={isStarred}
+          aria-label={isStarred ? 'Unstar this card' : 'Star this card'}
+          title={isStarred ? 'Unstar (S)' : 'Star to study again (S)'}
+          onClick={() => void toggleStar()}
+        >
+          {isStarred ? '★' : '☆'}
+        </button>
       </div>
 
       {leech && (
@@ -192,28 +235,66 @@ function ReviewOne({
         />
       )}
 
-      {!rewriting && <CardFace card={card} revealed={revealed} />}
+      {!rewriting && (
+        // Tap the card to flip it; once flipped, swipe right for Know or left for Still learning.
+        <div
+          className={`rv-swipe ${revealed ? '' : 'rv-tap'} ${dx > SWIPE_PX ? 'to-right' : dx < -SWIPE_PX ? 'to-left' : ''}`}
+          style={dx ? { transform: `translateX(${dx}px) rotate(${dx / 40}deg)`, transition: 'none' } : undefined}
+          onClick={() => {
+            if (!revealed) reveal()
+          }}
+          onPointerDown={(e) => {
+            if (!revealed || e.pointerType === 'mouse') return
+            drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current
+            if (!d || d.id !== e.pointerId) return
+            const mx = e.clientX - d.x
+            const my = e.clientY - d.y
+            if (d.horizontal === undefined && Math.hypot(mx, my) > 10) d.horizontal = Math.abs(mx) > Math.abs(my)
+            if (d.horizontal) setDx(mx)
+          }}
+          onPointerUp={() => {
+            const moved = dx
+            drag.current = undefined
+            setDx(0)
+            if (moved > SWIPE_PX) void grade(Rating.Good)
+            else if (moved < -SWIPE_PX) void grade(Rating.Again)
+          }}
+          onPointerCancel={() => {
+            drag.current = undefined
+            setDx(0)
+          }}
+        >
+          <CardFace card={card} revealed={revealed} />
+          {!revealed && <p className="small muted rv-hint">Answer in your head, then tap to flip.</p>}
+          {revealed && <p className="small muted rv-hint">Swipe right if you knew it, left if you're still learning it.</p>}
+        </div>
+      )}
+
+      {!rewriting && !revealed && typing && (
+        <textarea
+          className="rv-typed"
+          rows={3}
+          autoFocus
+          value={typed}
+          placeholder="Your answer (optional). Ctrl+Enter to reveal."
+          onChange={(e) => setTyped(e.target.value)}
+        />
+      )}
 
       {!rewriting && !revealed && (
-        <>
-          {typing ? (
-            <textarea
-              className="rv-typed"
-              rows={3}
-              autoFocus
-              value={typed}
-              placeholder="Type your answer, then Ctrl+Enter to reveal"
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          ) : (
-            <button type="button" className="btn small rv-type-btn" onClick={() => setTyping(true)}>
-              Type my answer <kbd>T</kbd>
-            </button>
-          )}
+        <div className="rv-actions">
           <button type="button" className="btn primary rv-show" onClick={reveal}>
             Show answer <kbd>Space</kbd>
           </button>
-        </>
+          {!typing && (
+            <button type="button" className="tab rv-type-btn" onClick={() => setTyping(true)}>
+              Type it out instead (optional) <kbd>T</kbd>
+            </button>
+          )}
+        </div>
       )}
 
       {!rewriting && revealed && typed.trim() && (
@@ -224,12 +305,14 @@ function ReviewOne({
       )}
 
       {!rewriting && revealed && (
-        <div className="rv-grades" ref={gradeRow} role="group" aria-label="How well did you recall it?">
-          {GRADES.map(({ g, label, key }) => (
-            <button key={g} type="button" data-grade={key} className={`btn rv-grade g${key}`} onClick={() => void grade(g)}>
+        <div className="rv-grades rv-actions" ref={gradeRow} role="group" aria-label="Did you know it?">
+          {GRADES.map(({ g, label, key, dir }) => (
+            <button key={g} type="button" data-grade={key} className={`btn rv-grade ${dir}`} onClick={() => void grade(g)}>
               <span>{label}</span>
-              <span className="small muted">{intervals[g]}</span>
-              <kbd>{key}</kbd>
+              <span className="small muted">next in {intervals[g]}</span>
+              <kbd>
+                {key} or {dir === 'left' ? '←' : '→'}
+              </kbd>
             </button>
           ))}
         </div>
@@ -318,24 +401,45 @@ function LeechBar({
   )
 }
 
-function SessionEnd({ stats, onAgain }: { stats: SessionStats; onAgain: () => void }) {
+function ModeSwitch({ starred }: { starred: boolean }) {
+  const count = useLive(async () => (await starredCards()).length, [])
+  return (
+    <div className="md-editor-tabs rv-modes" role="tablist">
+      <a role="tab" aria-selected={!starred} className={!starred ? 'tab active' : 'tab'} href={href('review')}>
+        Due today
+      </a>
+      <a role="tab" aria-selected={starred} className={starred ? 'tab active' : 'tab'} href={href('review', 'starred')}>
+        ★ Starred{count ? ` (${count})` : ''}
+      </a>
+    </div>
+  )
+}
+
+function SessionEnd({ stats, onAgain, starred }: { stats: SessionStats; onAgain: () => void; starred: boolean }) {
   const next = useLive(async () => ({ due: await nextReviewDue(), q: await reviewQueue() }), [])
   return (
     <Card title="Session done">
       <p>
-        {stats.reviewed} {stats.reviewed === 1 ? 'card' : 'cards'} reviewed, {stats.again} marked Again.
+        {stats.reviewed} {stats.reviewed === 1 ? 'card' : 'cards'} reviewed, {stats.again} still learning.
       </p>
       {next && (
         <p className="muted">
           {next.due ? `Next card due ${formatWhen(next.due)}.` : 'No cards scheduled yet.'}
-          {next.q.due.length + next.q.fresh.length > 0 && ' More cards are ready now.'}
+          {!starred && next.q.due.length + next.q.fresh.length > 0 && ' More cards are ready now.'}
         </p>
       )}
       <div className="row">
-        {next && next.q.due.length + next.q.fresh.length > 0 && (
+        {starred ? (
           <button type="button" className="btn primary" onClick={onAgain}>
-            Keep going
+            Study starred again
           </button>
+        ) : (
+          next &&
+          next.q.due.length + next.q.fresh.length > 0 && (
+            <button type="button" className="btn primary" onClick={onAgain}>
+              Keep going
+            </button>
+          )
         )}
         <a className="btn" href={href()}>
           Back to Today

@@ -69,6 +69,22 @@ describe('store', () => {
     expect((await store.reviewQueue()).fresh.map((c) => c.id)).toEqual([own.id])
   })
 
+  it('starring keeps scheduling, survives grading, and lists starred cards from any chapter', async () => {
+    const a = await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'LSM?', back: 'Log-structured merge tree.' })
+    await store.addOwnCard({ bookId: BOOK, chapterId: '03', type: 'basic', front: 'B-tree?', back: 'Page-based index.' })
+    const [card] = (await store.chapterCards(BOOK, '03')).filter((c) => c.id === a.id)
+    await store.setStarred(card, true)
+    expect((await store.starredCards()).map((c) => c.id)).toEqual([a.id])
+    // Starring a never-reviewed card doesn't make it count as reviewed.
+    await store.setReviewEnabled(BOOK, '03', true)
+    expect((await store.reviewQueue()).fresh).toHaveLength(2)
+    const [starred] = await store.starredCards()
+    await store.gradeCard(starred, Rating.Good)
+    expect((await db.cardStates.get(a.id))?.starred).toBe(true)
+    await store.setStarred((await store.starredCards())[0], false)
+    expect(await store.starredCards()).toHaveLength(0)
+  })
+
   it('recall checks: due list, one per day, and stage advance', async () => {
     await store.markRead(BOOK, '02')
     const tomorrow = addDays(toDay(), 1)

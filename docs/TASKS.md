@@ -33,12 +33,13 @@ All of T1 to T8 depend only on the foundation and can start at once. Screens lin
 
 ## T1. Review and quiz
 
-**Spec:** 5.4, 6.3 (layer 1, quiz mode). **Routes:** `#/review`, `#/quiz/:bookId/:chapterId`.
+**Spec:** 5.4, 6.3 (layer 1, quiz mode). **Routes:** `#/review`, `#/review/starred`, `#/quiz/:bookId/:chapterId`.
 
 **Scope**
 - Review session over `reviewQueue()`: due cards first, then new cards up to the daily cap; interleaved (already done by the store).
-- Card face: front → optional "type your answer" box → **Show answer** → back. Keyboard: Space = reveal, 1 to 4 = grade.
-- Grade buttons **Again / Hard / Good / Easy**, each showing its next interval from `previewIntervals()`. Grade with `gradeCard()`.
+- Card face: front → optional "type your answer" box → **Show answer** (or tap the card) → back. Keyboard: Space = reveal, 1 / ← = Still learning, 2 / → = Know. Touch: swipe left / right.
+- Two grade buttons, **Still learning / Know** (FSRS Again / Good, spec 5.4), each showing its next interval from `previewIntervals()`. Grade with `gradeCard()`.
+- Star cards (`setStarred`) and study starred cards only at `#/review/starred` (`starredCards`).
 - Card types: `basic`; `cloze` via `clozeFront` / `clozeBack`; `code` and `compare` render markdown with highlighted code.
 - Show which book and chapter a card is from. Leech flag (`isLeech`) with "Rewrite (own cards) / Suspend / Open chapter".
 - Session end summary: cards reviewed, again count, next due time.

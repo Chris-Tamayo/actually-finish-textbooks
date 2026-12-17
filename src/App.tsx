@@ -29,7 +29,9 @@ function page(route: string[]): ReactNode {
     case 'recall':
       return <Placeholder title="Recall check" task="T4" />
     case 'review':
-      return <ReviewPage />
+      if (b === 'starred') return <ReviewPage key="starred" starred />
+      if (!b) return <ReviewPage key="due" />
+      break
     case 'quiz':
       if (b && c) return <QuizPage bookId={b} chapterId={c} />
       break

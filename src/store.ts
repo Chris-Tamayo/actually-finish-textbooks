@@ -172,6 +172,21 @@ export async function setSuspended(card: ReviewCard, suspended: boolean) {
   await save(db.cardStates, { ...state, suspended })
 }
 
+export async function setStarred(card: ReviewCard, starred: boolean) {
+  const state = card.state ?? { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs: newCard(), updatedAt: 0 }
+  return save(db.cardStates, { ...state, starred })
+}
+
+/** Every starred card that still exists and isn't suspended, from any chapter, interleaved across chapters. */
+export async function starredCards(): Promise<ReviewCard[]> {
+  const starred = alive(await db.cardStates.toArray()).filter((s) => s.starred && !s.suspended)
+  const chapters = new Map(starred.map((s) => [`${s.bookId}/${s.chapterId}`, s]))
+  const ids = new Set(starred.map((s) => s.id))
+  const out: ReviewCard[] = []
+  for (const s of chapters.values()) out.push(...(await chapterCards(s.bookId, s.chapterId)).filter((c) => ids.has(c.id)))
+  return interleave(out)
+}
+
 export function isLeech(card: ReviewCard) {
   return (card.state?.fsrs.lapses ?? 0) >= LEECH_LAPSES
 }
@@ -229,7 +244,7 @@ export async function gradeCard(card: ReviewCard, rating: Grade, now = new Date(
   const prev = card.state?.fsrs ?? newCard(now)
   const wasNew = prev.reps === 0
   const fsrs = grade(prev, rating, now, settings.retention)
-  const state: CardState = { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs, suspended: card.state?.suspended, updatedAt: 0 }
+  const state: CardState = { id: card.id, bookId: card.bookId, chapterId: card.chapterId, fsrs, suspended: card.state?.suspended, starred: card.state?.starred, updatedAt: 0 }
   await save(db.cardStates, state)
   await save(db.reviewLogs, { id: uid(), cardId: card.id, bookId: card.bookId, rating, wasNew, reviewedAt: now.getTime(), updatedAt: 0 })
   return state
