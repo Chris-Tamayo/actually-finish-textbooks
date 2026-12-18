@@ -80,10 +80,10 @@ export function FlashcardsPage({ bookId, chapterId, starredOnly = false }: { boo
       } else if (e.key === ' ' || (e.key === 'Enter' && !onControl) || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault()
         setFlipped((f) => !f)
-      } else if (flipped && (e.key === 'ArrowRight' || e.key === '2')) {
+      } else if (e.key === 'ArrowRight' || e.key === '2') {
         e.preventDefault()
         sort('know')
-      } else if (flipped && (e.key === 'ArrowLeft' || e.key === '1')) {
+      } else if (e.key === 'ArrowLeft' || e.key === '1') {
         e.preventDefault()
         sort('learning')
       } else if (e.key === 'z' || e.key === 'Backspace') {
@@ -96,102 +96,91 @@ export function FlashcardsPage({ bookId, chapterId, starredOnly = false }: { boo
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [p, card, flipped, sort, undo, toggleStar, bookId, chapterId])
+  }, [p, card, sort, undo, toggleStar, bookId, chapterId])
 
   if (!pack || !ch) return <NotFound />
   if (!p || !all) return null
 
-  const title = `Ch ${ch.number}: ${ch.title}`
   const known = p.known.length
   const learning = p.learning.length
 
+  const icon = (d: string) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+
   return (
-    <div className="page focus fc-screen">
+    <div className="fc-stage">
       <header className="fc-top">
-        <a className="btn ghost small fc-end" href={back} aria-label="End and go back to the chapter" title="End (Esc)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-          End
+        <a className="fc-icon-btn" href={back} aria-label="End and go back to the chapter" title="End (Esc)">
+          {icon('M6 6l12 12M18 6L6 18')}
         </a>
         <div className="fc-title">
-          <h1>{starredOnly ? 'Starred flashcards' : 'Flashcards'}</h1>
-          <p className="small muted">
-            {pack.book.title} · {title}
+          <h1 className="num">{card ? `${position(p)} / ${p.roundSize}` : starredOnly ? 'Starred flashcards' : 'Flashcards'}</h1>
+          <p>
+            {p.round > 1 ? `Round ${p.round} · ` : ''}Ch {ch.number} · {ch.title}
           </p>
         </div>
-        <div className="row fc-tools">
-          <button type="button" className="btn small" onClick={undo} disabled={!p.history.length} title="Undo (Z)">
-            Undo
-          </button>
-          <button type="button" className="btn small" aria-pressed={shuffled} onClick={toggleShuffle} title="Shuffle the cards left">
-            Shuffle{shuffled ? ': on' : ''}
-          </button>
-        </div>
+        <button type="button" className="fc-icon-btn" aria-pressed={shuffled} onClick={toggleShuffle} aria-label="Shuffle" title={shuffled ? 'Shuffle is on' : 'Shuffle the cards left'}>
+          {icon('M16 4h4v4M4 20L20 4M20 16v4h-4M15 15l5 5M4 4l5 5')}
+        </button>
       </header>
+      <div className="fc-track" aria-hidden="true">
+        <div style={{ width: `${card ? ((position(p) - 1) / p.roundSize) * 100 : 100}%` }} />
+      </div>
 
-      {p.roundSize === 0 && p.round === 1 ? (
-        <Card>
-          <Empty>{starredOnly ? 'No starred cards in this chapter yet.' : 'This chapter has no cards yet.'}</Empty>
-          <a className="btn" href={back}>
-            Back to the chapter's cards
-          </a>
-        </Card>
-      ) : card ? (
-        <>
-          <div className="fc-progress">
-            <span className="fc-tally learning num">
-              {learning} <span className="fc-tally-word">still learning</span>
-            </span>
-            <div className="bar" aria-hidden="true">
-              <div className="bar-fill accent" style={{ width: `${((position(p) - 1) / p.roundSize) * 100}%` }} />
+      <main className="fc-body">
+        {p.roundSize === 0 && p.round === 1 ? (
+          <Card className="fc-end-card">
+            <Empty>{starredOnly ? 'No starred cards in this chapter yet.' : 'This chapter has no cards yet.'}</Empty>
+            <a className="btn" href={back}>
+              Back to the chapter's cards
+            </a>
+          </Card>
+        ) : card ? (
+          <>
+            <div className="fc-card-wrap">
+              <Flashcard
+                key={`${p.round}-${card.id}`}
+                card={card}
+                flipped={flipped}
+                onFlip={() => setFlipped((f) => !f)}
+                onSwipe={(dir) => sort(dir === 'right' ? 'know' : 'learning')}
+                corner={<StarButton starred={!!card.state?.starred} onToggle={() => void toggleStar()} />}
+                footer={<span className="fc-tap">{flipped ? 'Swipe right if you knew it, left if not' : 'Tap or press Space to flip'}</span>}
+              />
             </div>
-            <span className="fc-tally know num">
-              {known} <span className="fc-tally-word">know</span>
-            </span>
-          </div>
-          <p className="small muted num fc-count" aria-live="polite">
-            {p.round > 1 ? `Round ${p.round} · ` : ''}
-            {position(p)} of {p.roundSize}
-          </p>
-          <Flashcard
-            key={`${p.round}-${card.id}`}
-            card={card}
-            flipped={flipped}
-            onFlip={() => setFlipped((f) => !f)}
-            onSwipe={(dir) => sort(dir === 'right' ? 'know' : 'learning')}
-            corner={<StarButton starred={!!card.state?.starred} onToggle={() => void toggleStar()} />}
-          />
-          <p className="small muted fc-hint">{flipped ? 'Swipe right if you knew it, left if not. Tap the card to see the question again.' : 'Answer in your head, then tap the card to flip it.'}</p>
-          <div className="fc-actions">
-            {flipped ? (
-              <div className="fc-sorts" role="group" aria-label="Did you know it?">
-                <button type="button" className="btn fc-sort learning" onClick={() => sort('learning')}>
-                  Still learning <kbd>1 or ←</kbd>
-                </button>
-                <button type="button" className="btn primary fc-sort" onClick={() => sort('know')}>
-                  Know <kbd>2 or →</kbd>
-                </button>
-              </div>
-            ) : (
-              <button type="button" className="btn dark block" onClick={() => setFlipped(true)}>
-                Flip card <kbd>Space</kbd>
+            <div className="fc-sorts" role="group" aria-label="Did you know it?">
+              <button type="button" className="fc-sort learning" onClick={() => sort('learning')}>
+                <span className="fc-sort-dot">{icon('M6 6l12 12M18 6L6 18')}</span>
+                <span className="num">Still learning · {learning}</span>
               </button>
-            )}
-          </div>
-        </>
-      ) : (
-        <RoundEnd
-          p={p}
-          total={p.known.length + p.learning.length}
-          onNext={() => {
-            setP(nextRound(p, { shuffle: shuffled }))
-            setFlipped(false)
-          }}
-          onRestart={() => begin(all, shuffled)}
-          back={back}
-        />
-      )}
+              <button type="button" className="fc-icon-btn" onClick={undo} disabled={!p.history.length} aria-label="Undo" title="Undo (Z)">
+                {icon('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}
+              </button>
+              <button type="button" className="fc-sort know" onClick={() => sort('know')}>
+                <span className="fc-sort-dot">{icon('M5 12.5l4.5 4.5L19 7.5')}</span>
+                <span className="num">Know · {known}</span>
+              </button>
+            </div>
+            <p className="fc-keys">
+              <kbd>Space</kbd> flip · <kbd>←</kbd> still learning · <kbd>→</kbd> know · <kbd>Z</kbd> undo · <kbd>S</kbd> star
+            </p>
+          </>
+        ) : (
+          <RoundEnd
+            p={p}
+            total={p.known.length + p.learning.length}
+            onNext={() => {
+              setP(nextRound(p, { shuffle: shuffled }))
+              setFlipped(false)
+            }}
+            onRestart={() => begin(all, shuffled)}
+            back={back}
+          />
+        )}
+      </main>
     </div>
   )
 }
@@ -199,7 +188,7 @@ export function FlashcardsPage({ bookId, chapterId, starredOnly = false }: { boo
 function RoundEnd({ p, total, onNext, onRestart, back }: { p: Practice<ReviewCard>; total: number; onNext: () => void; onRestart: () => void; back: string }) {
   const learning = p.learning.length
   return (
-    <Card title={learning ? `Round ${p.round} done` : 'You know every card'}>
+    <Card title={learning ? `Round ${p.round} done` : 'You know every card'} className="fc-end-card">
       <p>
         {learning
           ? `You know ${total - learning} of ${total}. ${learning} still learning: go again with just ${learning === 1 ? 'that one' : 'those'}.`
@@ -221,6 +210,7 @@ function RoundEnd({ p, total, onNext, onRestart, back }: { p: Practice<ReviewCar
         <a className="btn ghost" href={back}>
           Back to the chapter
         </a>
+
       </div>
     </Card>
   )

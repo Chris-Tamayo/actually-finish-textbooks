@@ -131,7 +131,7 @@ Rules: every prompt is skippable; Q&A notes are capped visually (short answers),
 - Books without parts: one roughly every 3 to 4 chapters, wherever the ideas naturally connect.
 - One whole-book synthesis at the end.
 
-**Flashcard practice.** Each chapter's Cards tab opens on a flip card you can step through, and **Study** launches a full-screen flashcards mode (`#/cards/:bookId/:chapterId`, `/starred` for starred cards only), like Quizlet's Flashcards: tap or Space to flip, then sort into **Know** or **Still learning** (swipe right or left, or 2 / → and 1 / ←), with Undo (Z), Shuffle and Star (S). When a round ends, the next round is just the Still learning cards. Practice is separate from FSRS: it never changes when a card comes up in Review, so cramming a chapter can't push its cards' spacing out.
+**Flashcard practice.** Each chapter's Cards tab opens on a flip card you can step through, and **Study** launches a full-screen flashcards mode (`#/cards/:bookId/:chapterId`, `/starred` for starred cards only), like Quizlet's Flashcards: a full-window screen where you tap or press Space to flip, and sort into **Know** or **Still learning** (before or after flipping) (swipe right or left, or 2 / → and 1 / ←), with Undo (Z), Shuffle and Star (S). When a round ends, the next round is just the Still learning cards. Practice is separate from FSRS: it never changes when a card comes up in Review, so cramming a chapter can't push its cards' spacing out.
 
 **Quiz mode.** Per chapter, multiple choice and short answer from the content pack. Short answers are self-graded against the model answer.
 

@@ -96,6 +96,8 @@ export function App() {
   const section = route[0] ?? ''
   const queue = useLive(reviewQueue, [])
   const reviewCount = queue ? queue.due.length + queue.fresh.length : 0
+  // Flashcard study takes over the whole window, like Quizlet: no sidebar or tab bar.
+  if (section === 'cards') return page(route)
   return (
     <div className="app">
       <aside className="sidenav">
