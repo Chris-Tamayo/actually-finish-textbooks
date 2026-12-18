@@ -1,0 +1,27 @@
+/* Flashcards: a focus screen (docs/DESIGN.md, Flashcards). */
+.fc-screen { gap: var(--s-4); }
+.fc-top { display: flex; align-items: flex-start; gap: var(--s-3); flex-wrap: wrap; }
+.fc-end { gap: var(--s-1); margin-left: calc(-1 * var(--s-3)); }
+.fc-title { flex: 1 1 220px; min-width: 0; }
+.fc-title h1 { margin: 0; font-size: 22px; }
+.fc-title p { margin: var(--s-1) 0 0; }
+.fc-tools { flex-wrap: nowrap; }
+.fc-progress { display: flex; align-items: center; gap: var(--s-3); }
+.fc-progress .bar { flex: 1; }
+.fc-tally { min-width: 36px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; text-align: center; }
+.fc-tally.learning { background: var(--warn-soft); color: var(--warn); }
+.fc-tally.know { background: var(--good-soft); color: var(--good); }
+.fc-count { margin: calc(-1 * var(--s-2)) 0 0; text-align: center; }
+.fc-hint { margin: 0; text-align: center; }
+.fc-actions { display: flex; flex-direction: column; }
+.fc-sorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.fc-sort { min-height: 56px; }
+.fc-sort.learning { color: var(--warn); }
+@media (hover: hover) and (pointer: fine) { .fc-hint { display: none; } }
+@media (max-width: 600px) {
+  /* Keep the main buttons under your thumb. */
+  .fc-actions { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: var(--s-2) 0; background: var(--bg); }
+  .fc-actions .btn { min-height: 56px; }
+}
+.fc-tally { white-space: nowrap; }
+.fc-tally-word { font-weight: 500; }

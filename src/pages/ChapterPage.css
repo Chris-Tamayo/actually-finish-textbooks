@@ -54,3 +54,24 @@
 .similar-list li { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; border-top: 1px solid var(--divider); }
 .similar-list li:first-child { border-top: 0; }
 .similar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+
+/* Cards tab: a flip card up top, then every card with its answer showing (like a Quizlet set's term list). */
+.fc-browse { display: flex; align-items: center; justify-content: center; gap: var(--s-4); }
+.fc-browse .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
+.fc-preview > p { margin: 0; }
+.card-sides { display: grid; gap: var(--s-2); }
+.card-side-back { color: var(--muted); font-size: 14px; }
+@media (min-width: 768px) {
+  .card-sides { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s-5); }
+  .card-side-back { border-left: 1px solid var(--divider); padding-left: var(--s-5); color: var(--text); }
+}
+
+/* Chapter at a glance: short summary and questions first, side by side from 768px. */
+.chapter-intro { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-8); padding: var(--s-4) var(--s-5); background: var(--surface-2); border-radius: var(--r-lg); }
+.chapter-intro h2.label { margin: 0 0 var(--s-2); }
+.intro-summary { flex: 3 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.intro-questions { flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; }
+.intro-summary .md > :first-child, .intro-questions .md > :first-child { margin-top: 0; }
+.intro-summary .md > :last-child, .intro-questions .md > :last-child { margin-bottom: 0; }
+.intro-questions .pre-questions { margin: 0; }
+.intro-questions > p { margin: var(--s-2) 0 0; }

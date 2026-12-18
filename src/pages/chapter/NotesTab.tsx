@@ -27,14 +27,7 @@ export function NotesTab({ bookId, chapterId, notes, content, cards }: { bookId:
           Before you read, take two or three minutes to skim the chapter: its headings, the intro and the summary at the end. Don't read it yet. Then, if you like, jot one or two questions you want it to
           answer. This step is optional, but a question in mind gives your reading a purpose.
         </p>
-        {pre.length > 0 && <p className="label">Questions to keep in mind</p>}
-        {pre.length > 0 && (
-          <ul className="pre-questions">
-            {pre.map((q, i) => (
-              <li key={i}>{q}</li>
-            ))}
-          </ul>
-        )}
+        {pre.length > 0 && <p className="muted small">The questions at the top of the page are a start. Add your own here.</p>}
         <MdEditor value={notes.questions} rows={2} placeholder="Your own questions…" onSave={(v) => up((n) => ({ ...n, questions: v }))} />
       </Card>
 

@@ -3,6 +3,7 @@ import { authConfigured, currentUser } from './auth'
 import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
+import { FlashcardsPage } from './pages/FlashcardsPage'
 import { BrowsePage } from './pages/BrowsePage'
 import { parseShelf } from './lib/library'
 import { LibraryPage } from './pages/LibraryPage'
@@ -45,6 +46,9 @@ function page(route: string[]): ReactNode {
       if (b === 'starred') return <ReviewPage key="starred" mode="starred" />
       if (b === 'terms') return <ReviewPage key="terms" mode="terms" />
       if (!b) return <ReviewPage key="due" />
+      break
+    case 'cards':
+      if (b && c && (!d || d === 'starred')) return <FlashcardsPage key={route.join('/')} bookId={b} chapterId={c} starredOnly={d === 'starred'} />
       break
     case 'quiz':
       if (b && c) return <QuizPage bookId={b} chapterId={c} />

@@ -1,0 +1,27 @@
+/* Flip card (docs/DESIGN.md, Flashcards). Both faces share one grid cell, so the card is as tall as its longer side. */
+.fc { position: relative; touch-action: pan-y; transition: transform 150ms ease-out; border-radius: var(--r-xl); perspective: 1600px; }
+.fc-inner { display: grid; transition: transform 400ms ease-out; transform-style: preserve-3d; }
+.fc-inner.flipped { transform: rotateY(180deg); }
+.fc-face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-3);
+  min-height: min(52vh, 420px); padding: var(--s-12) var(--s-6) var(--s-8);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-raise);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; cursor: pointer; text-align: left; color: var(--text);
+}
+.fc-back { transform: rotateY(180deg); }
+.fc-face:hover { border-color: var(--border-strong); }
+.fc-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-side { position: absolute; top: var(--s-5); left: var(--s-6); margin: 0; }
+.fc-face .card-face { overflow-wrap: anywhere; }
+.fc-face .card-face pre { overflow-x: auto; }
+.fc-corner { position: absolute; top: var(--s-2); right: var(--s-2); display: flex; align-items: center; gap: var(--s-1); }
+.fc.to-right .fc-face { box-shadow: 0 0 0 2px var(--good); }
+.fc.to-left .fc-face { box-shadow: 0 0 0 2px var(--warn); }
+.fc.compact .fc-face { min-height: 220px; padding: var(--s-12) var(--s-5) var(--s-6); }
+.fc.compact .card-face { font-size: 19px; }
+@media (max-width: 600px) {
+  .fc-face { min-height: 46vh; padding: var(--s-12) var(--s-5) var(--s-6); }
+  .fc-side { left: var(--s-5); }
+}
+@media (pointer: coarse) { .fc { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .fc, .fc-inner { transition: none; } }

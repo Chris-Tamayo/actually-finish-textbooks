@@ -5,9 +5,9 @@ import { studyView } from '../../lib/study'
 import { href } from '../../router'
 
 /**
- * Authored study material from the content pack (spec 6.3). Before the chapter's recall dump
- * it leads with a short preview and the pre-reading questions and keeps the full summary one
- * tap away, so the summary doesn't stand in for the chapter at recall time. Afterwards the
+ * Authored study material from the content pack (spec 6.3). The short preview and the pre-reading
+ * questions sit at the top of the chapter page (ChapterIntro). Before the chapter's recall dump the
+ * full summary stays one tap away here, so it doesn't stand in for the chapter at recall time. Afterwards the
  * summary and key ideas open by default, as feedback on what was missed.
  */
 export function StudyTab({ bookId, chapterId, content, recalled }: { bookId: string; chapterId: string; content?: ChapterContent; recalled: boolean }) {
@@ -19,31 +19,12 @@ export function StudyTab({ bookId, chapterId, content, recalled }: { bookId: str
     )
   const keyIdeas = content.keyIdeas.filter((k) => !k.retired)
   const view = studyView(content, recalled)
-  const questions = content.preReadingQuestions
   return (
     <div className="study">
       {!view.open && (
-        <>
-          <Card title="Preview">
-            <Markdown text={view.preview} />
-            {questions.length > 0 && (
-              <>
-                <h3 className="study-sub">Try to answer before you read</h3>
-                <p className="muted small">A guess is fine. Trying first, even wrongly, helps the chapter stick.</p>
-                <ul className="pre-questions">
-                  {questions.map((q, i) => (
-                    <li key={i}>
-                      <Markdown text={q} />
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </Card>
-          <p className="muted small">
-            After reading, do the <a href={href('finish', bookId, chapterId)}>recall dump</a> before the full summary. Recalling first, then checking, sticks much better than re-reading. The summary opens here once you have.
-          </p>
-        </>
+        <p className="muted small">
+          After reading, do the <a href={href('finish', bookId, chapterId)}>recall dump</a> before the full summary. Recalling first, then checking, sticks much better than re-reading. The summary opens here once you have.
+        </p>
       )}
       {(view.open || view.hasMore) && (
         <Card title="Summary">
