@@ -8,7 +8,8 @@
 .plan-field { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .plan-field legend { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: var(--s-2); }
 .plan-field input[type='date'], .plan-pace { align-self: flex-start; }
-.plan-pace { width: 5rem; }
+.plan-field input.plan-pace { width: 5.5rem; padding: 8px 10px; }
+.plan-field label.row { flex-wrap: nowrap; align-items: center; }
 .weekday-picker .btn { min-width: 3rem; min-height: 44px; }
 .day-toggle[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 
@@ -31,4 +32,12 @@
 @media (max-width: 480px) {
   .schedule-day { flex-direction: column; gap: 0.1rem; }
   .schedule-date { flex: none; font-size: 0.85rem; color: var(--muted); }
+}
+
+.plan-outcome { display: flex; flex-direction: column; gap: var(--s-1); }
+.plan-headline { font-size: 16px; }
+.schedule-time { display: block; font-size: 12px; }
+@media (max-width: 480px) {
+  .schedule-time { display: inline; margin-left: var(--s-2); }
+  .schedule-time::before { content: '· '; }
 }

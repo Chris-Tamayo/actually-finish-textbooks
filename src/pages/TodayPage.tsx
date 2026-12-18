@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
+import { DoneForToday } from '../components/LogTime'
 import { getPack } from '../content'
 import type { BookPack as Pack } from '../content/schema'
 import type { ChapterProgress, Plan, PlanDay } from '../db'
 import { formatDay, toDay } from '../lib/dates'
+import { formatMinutes, minutesFor } from '../lib/pace'
 import { dayDone, dayRange, planStatus, todaysAssignment, type PlanStatus } from '../lib/plan'
 import { longDate, reviewMinutes, weekStrip } from '../lib/today'
 import { href } from '../router'
-import { activityDays, afterReadingDue, bookProgress, setDayDone, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
+import { activityDays, afterReadingDue, bookProgress, doneToday, enrolledBookIds, getPlan, hasWordCounts, nextReviewDue, readingSpeedFor, reviewQueue, streak, todaysRecall } from '../store'
 import { useLive } from '../useLive'
 import './TodayPage.css'
 
@@ -17,6 +19,8 @@ interface BookToday {
   readIds: Set<string>
   status?: PlanStatus
   assignment?: PlanDay
+  /** About how long the assignment takes, in minutes, when the book has word counts. */
+  minutes?: number
   /** A chapter marked Reading or, for a book with no plan, the next unread one. Used when there's no plan assignment today. */
   reading?: string
 }
@@ -30,6 +34,8 @@ async function load(today: string) {
     const plan = await getPlan(id)
     const readIds = new Set(pack.book.chapters.filter((c) => progress[c.id]?.status === 'read').map((c) => c.id))
     const reading = (pack.book.chapters.find((c) => progress[c.id]?.status === 'reading') ?? (plan ? undefined : pack.book.chapters.find((c) => !readIds.has(c.id))))?.id
+    const assignment = plan && todaysAssignment(plan.schedule, readIds, today, new Set(plan.checked ?? []))
+    const wpm = assignment?.load && hasWordCounts(id) ? (await readingSpeedFor(id)).wpm : undefined
     books.push({
       pack,
       progress,
@@ -37,7 +43,8 @@ async function load(today: string) {
       readIds,
       reading,
       status: plan && planStatus(plan.schedule, readIds, today, new Set(plan.checked ?? [])),
-      assignment: plan && todaysAssignment(plan.schedule, readIds, today, new Set(plan.checked ?? [])),
+      assignment,
+      minutes: wpm && assignment?.load ? minutesFor(assignment.load, wpm) : undefined,
     })
   }
   const [queue, recall, done, days, streakDays, nextDue, afterReading] = await Promise.all([
@@ -121,17 +128,14 @@ function SessionCard({ book, today }: { book: BookToday; today: string }) {
         <p className="muted small">
           {book.pack.book.title}
           {book.assignment ? ` · ${dayLine(book.assignment, today)}` : ''}
+          {book.minutes ? ` · about ${formatMinutes(book.minutes)}` : ''}
         </p>
       </div>
       <div className="row">
         <a className="btn primary" href={href('book', book.pack.book.id, 'ch', chapterId)}>
           {started ? 'Resume' : 'Start reading'}
         </a>
-        {day && day.part < day.parts && (
-          <button type="button" className="btn" onClick={() => setDayDone(book.pack.book.id, day, true)}>
-            Done for today
-          </button>
-        )}
+        {day && day.part < day.parts && <DoneForToday bookId={book.pack.book.id} day={day} estimate={book.minutes} />}
         {day && day.part === day.parts && (
           <a className="btn" href={href('finish', book.pack.book.id, chapterId)}>
             Finished the chapter

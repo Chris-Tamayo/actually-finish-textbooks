@@ -1,9 +1,11 @@
+import { DoneForToday } from '../components/LogTime'
 import { chapterContent, getPack } from '../content'
 import { formatDay, toDay } from '../lib/dates'
+import { formatMinutes, minutesFor } from '../lib/pace'
 import { dayRange, todaysAssignment } from '../lib/plan'
 import { stageLabel } from '../lib/recall'
 import { href } from '../router'
-import { bookProgress, chapterCards, getNotes, getPlan, getProgress, hasRecalled, setDayDone, setReviewEnabled, startReading } from '../store'
+import { bookProgress, chapterCards, getNotes, getPlan, getProgress, hasRecalled, hasWordCounts, readingSpeedFor, setReviewEnabled, startReading } from '../store'
 import { useLive } from '../useLive'
 import { CardsTab } from './chapter/CardsTab'
 import { NotesTab } from './chapter/NotesTab'
@@ -31,6 +33,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       plan: await getPlan(bookId),
       progressAll: await bookProgress(bookId),
       recalled: await hasRecalled(bookId, chapterId),
+      wpm: hasWordCounts(bookId) ? (await readingSpeedFor(bookId)).wpm : undefined,
     }),
     [bookId, chapterId],
   )
@@ -47,6 +50,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
   const readIds = new Set(Object.values(data.progressAll).filter((x) => x.status === 'read').map((x) => x.chapterId))
   const todayDay = plan && todaysAssignment(plan.schedule.filter((d) => d.chapterId === chapterId), readIds, today, new Set(plan.checked ?? []))
   const isRead = p.status === 'read'
+  const todayMinutes = data.wpm && todayDay?.load ? minutesFor(todayDay.load, data.wpm) : undefined
 
   return (
     <div className="page chapter-page">
@@ -94,12 +98,9 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
               <span className="label">{todayDay.date < today ? 'Catch up' : "Today's reading"}</span>
               <br />
               {dayRange(todayDay, ch.sections) ?? (todayDay.parts > 1 ? `Day ${todayDay.part} of ${todayDay.parts} of this chapter` : 'The whole chapter')}
+              {todayMinutes ? <span className="muted"> · about {formatMinutes(todayMinutes)}</span> : null}
             </p>
-            {todayDay.part < todayDay.parts && (
-              <button type="button" className="btn small" onClick={() => setDayDone(bookId, todayDay, true)}>
-                Done for today
-              </button>
-            )}
+            {todayDay.part < todayDay.parts && <DoneForToday bookId={bookId} day={todayDay} estimate={todayMinutes} className="btn small" />}
             {todayDay.part === todayDay.parts && <p className="small muted">That's the end of the chapter. Finish reading when you're done, to recall it while it's fresh.</p>}
           </div>
         )}
