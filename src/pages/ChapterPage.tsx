@@ -6,6 +6,7 @@ import { href } from '../router'
 import { bookProgress, chapterCards, getNotes, getPlan, getProgress, hasRecalled, setDayDone, setReviewEnabled, startReading } from '../store'
 import { useLive } from '../useLive'
 import { CardsTab } from './chapter/CardsTab'
+import { ChapterIntro } from './chapter/ChapterIntro'
 import { NotesTab } from './chapter/NotesTab'
 import { StudyTab } from './chapter/StudyTab'
 import { NotFound } from './Placeholder'
@@ -65,6 +66,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           {!content && <span className="pill dim">Study material coming soon</span>}
         </div>
       </header>
+      {content && <ChapterIntro bookId={bookId} chapterId={chapterId} content={content} recalled={data.recalled} />}
       <section className="chapter-actions" aria-label="Reading">
         <div className="row">
           {p.status === 'not-started' && (
