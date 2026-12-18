@@ -16,6 +16,8 @@ export interface Enrollment extends Synced {
   startedAt: number
   /** 'want': saved to Want to read, not started. Absent: started (Reading, or Finished once every chapter is read). */
   shelf?: 'want'
+  /** When a started book was put On hold. Absent: active. Progress, notes and cards are kept while on hold. */
+  pausedAt?: number
 }
 
 export interface ChapterProgress extends Synced {

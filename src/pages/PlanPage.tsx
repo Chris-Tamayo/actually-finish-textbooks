@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink'
 import { useState } from 'react'
 import { Card, Empty } from '../components/ui'
 import { getPack } from '../content'
@@ -38,6 +39,7 @@ export function PlanPage({ bookId }: { bookId: string }) {
 
   return (
     <div className="page plan-page">
+      <BackLink fallback={['book', bookId]} label={pack.book.title} />
       <header>
         <h1>{pack.book.title}</h1>
         <p className="muted">{pack.book.authors.join(', ')}</p>

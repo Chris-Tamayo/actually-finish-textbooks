@@ -55,10 +55,56 @@ function weightOf(bookId: string, chapterId: string) {
 
 // ---------- Library and progress ----------
 
-/** Start a book. A book saved to Want to read moves to Reading. */
+/** Start a book. A book saved to Want to read moves to Reading; a book On hold is resumed. */
 export async function enroll(bookId: string) {
   const existing = await db.enrollments.get(bookId)
-  if (existing && !existing.deleted && !existing.shelf) return
+  if (existing && !existing.deleted && !existing.shelf) {
+    if (existing.pausedAt) await resumeBook(bookId)
+    return
+  }
+  await save(db.enrollments, { id: bookId, bookId, startedAt: Date.now(), updatedAt: 0 })
+}
+
+/**
+ * Put a started book On hold: it leaves Reading and Today's reading assignments, and keeps all its
+ * progress, notes, cards and plan. Cards from chapters already read stay in reviews, so what was
+ * learned isn't forgotten while the book waits.
+ */
+export async function pauseBook(bookId: string, now = Date.now()) {
+  const existing = await db.enrollments.get(bookId)
+  if (!existing || existing.deleted || existing.shelf || existing.pausedAt) return
+  await save(db.enrollments, { ...existing, pausedAt: now })
+}
+
+/**
+ * Take a book off hold. Its reading plan's target date moves out by the days it was on hold, so the
+ * plan picks up where it left off instead of showing the book as behind.
+ */
+export async function resumeBook(bookId: string, now = Date.now()) {
+  const existing = await db.enrollments.get(bookId)
+  if (!existing || existing.deleted || !existing.pausedAt) return
+  const { pausedAt, ...rest } = existing
+  await save(db.enrollments, rest)
+  const plan = await getPlan(bookId)
+  const days = Math.round((parseDay(toDay(now)).getTime() - parseDay(toDay(pausedAt)).getTime()) / 86_400_000)
+  if (plan && days > 0) await pushTarget(plan, days)
+}
+
+/**
+ * Start a book over: chapter progress, recall history, card scheduling and the reading plan are
+ * cleared, and the book goes back to Reading with nothing read. The user's own notes and own cards
+ * are kept (they're their writing). Review history is kept too.
+ */
+export async function resetBook(bookId: string) {
+  // Progress and card states are overwritten as fresh rather than deleted, so later writes to the same ids start clean.
+  for (const p of await db.progress.where('bookId').equals(bookId).toArray()) {
+    await save(db.progress, { id: p.id, bookId, chapterId: p.chapterId, status: 'not-started', recallStage: 0, reviewEnabled: false, updatedAt: 0 })
+  }
+  for (const c of await db.cardStates.where('bookId').equals(bookId).toArray()) {
+    if (!c.deleted) await save(db.cardStates, { ...c, fsrs: newCard(new Date()) })
+  }
+  for (const a of await db.attempts.where('bookId').equals(bookId).toArray()) if (!a.deleted) await save(db.attempts, { ...a, deleted: true })
+  await deletePlan(bookId)
   await save(db.enrollments, { id: bookId, bookId, startedAt: Date.now(), updatedAt: 0 })
 }
 
@@ -80,6 +126,12 @@ export async function libraryEntries(): Promise<Enrollment[]> {
   return alive(await db.enrollments.toArray())
     .filter((e) => getPack(e.bookId))
     .sort((a, b) => a.startedAt - b.startedAt)
+}
+
+/** Started books that aren't On hold, oldest first: the ones Today assigns reading for. */
+export async function activeBookIds(): Promise<string[]> {
+  const ids = new Set(alive(await db.enrollments.toArray()).filter((e) => !e.pausedAt).map((e) => e.bookId))
+  return (await enrolledBookIds()).filter((id) => ids.has(id))
 }
 
 /** Started books (not ones only saved to Want to read), oldest first. */

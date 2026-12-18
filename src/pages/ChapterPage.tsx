@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink'
 import { chapterContent, getPack } from '../content'
 import { formatDay, toDay } from '../lib/dates'
 import { dayRange, todaysAssignment } from '../lib/plan'
@@ -50,9 +51,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
 
   return (
     <div className="page chapter-page">
-      <nav className="crumbs small">
-        <a href={href('book', bookId)}>{pack.book.title}</a>
-      </nav>
+      <BackLink fallback={['book', bookId]} label={pack.book.title} />
       <header className="chapter-head">
         <h1>
           <span className="chapter-num">Ch {ch.number}</span> {ch.title}

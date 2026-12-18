@@ -79,8 +79,8 @@ One markup, two layouts, switched at **768px**:
 
 | | Phone (< 768px) | Laptop (≥ 768px) |
 |---|---|---|
-| Navigation | Bottom tab bar, fixed: Today, Library, Review, Settings, each icon plus label, 56px tall plus the safe-area inset | Left sidebar, 220px: brand, the same four items, sync status at the bottom |
-| Content | One column, 20px side padding, bottom padding clears the tab bar | Content column max 1120px; pages split into a main column and a side column with `flex-wrap`, so they stack again on narrow windows |
+| Navigation | Bottom tab bar, fixed: Today, My books, Browse, Review, Settings, each icon plus label, 56px tall plus the safe-area inset | Left sidebar, 220px: brand, the same five items, sync status at the bottom |
+| Content | One column, 20px side padding, bottom padding clears the tab bar | Content column max 1120px, centered in the space right of the sidebar; pages split into a main column and a side column with `flex-wrap`, so they stack again on narrow windows |
 | Review count | Small number on the Review tab | Number on the right of the Review item |
 
 Rules for page authors:
@@ -127,7 +127,7 @@ The book page's chapter list. Each chapter is a list row with a check circle; a 
 - Step bar (`.steps`): 4px segments, one per step of a flow (the five after-reading steps), done in `--accent`.
 
 ### Segmented control (`.seg`)
-A `--sunken` track with radius 8px and 3px padding. The selected segment is `--surface` with `--shadow-seg` and semibold text. Used for Library filters (Reading, Want to read, Finished) and book tabs (Chapters, Reading plan). Built from real buttons or links with `aria-pressed` or `aria-current`.
+A `--sunken` track with radius 8px and 3px padding. The selected segment is `--surface` with `--shadow-seg` and semibold text. Used for book tabs (Chapters, Reading plan). Built from real buttons or links with `aria-pressed` or `aria-current`.
 
 ### Chips and pills (`.pill`)
 12px, radius pill. Tones: default (`--accent-soft` / `--accent-strong`), `.good`, `.warn`, `.dim` (`--sunken` / `--muted`). Used for "On track", "new", "my card", card type, and Today's streak chip (flame icon in `--streak` plus "9 days").
@@ -161,6 +161,9 @@ Surface background, 1px `--border` (`--border-strong` on hover), radius 8px, 12p
 ### Keyboard hints (`kbd`)
 `--mono` 11px, 1px border, radius 4px. Hidden under 600px.
 
+### Back link (`BackLink`)
+Top of every detail page (book, chapter, plan): a 16px chevron plus the destination's name, 13px `--muted`, weight 500, `--text` on hover. It names where it goes ("Browse", "My books", the book title) and goes back through history when that's where the user came from.
+
 ### Empty states
 One muted sentence and, when there's a next step, one button ("No books yet. Browse books").
 
@@ -169,9 +172,9 @@ One muted sentence and, when there's a next step, one button ("No books yet. Bro
 Mock references: row C on the canvas.
 
 - **Today** (`#/`): page title and date line, streak chip top right. A reading card (chapter, the day's sections such as "Leaders and Followers → Problems with Replication Lag", day N of M, **Resume** or **Start reading**, and **Done for today**, or **Finished the chapter** on its last day). No reading timer. "Up next": a list of task rows with check circles (Review N cards, Recall what you read, Recall check, Synthesis), each with its time estimate. "Books": one stacked bar per enrolled book with an on-track line. Desktop: session card and tasks in the main column; current book's next chapters and the week strip in the side column.
-- **Library** (`#/library`, `#/library/want`, `#/library/finished`): title plus **Browse books** (primary). Segmented control: Reading, Want to read, Finished, each with its count; an empty tab says so in one line with a Browse button. Want to read cards have **Start this book** and a ghost **Remove**.
-- **Browse** (`#/library/browse`): crumb back to Library, one intro line, the same book cards with subtitle and year, and **Start this book** (primary) plus **Want to read** (secondary); books already started show their shelf pill and **Open**. A search field appears once there are more than three books. Book cards: cover (`BookCover`: Open Library's large image when the book has a `coverId` or `isbn`, otherwise the book's short name on a solid color; 2:3, soft shadow), title, author, then for started books a stacked bar with "N of M chapters" and the plan status, and a "Next" row (Want to read cards and Browse show "M chapters" instead). Cover width: 88px on phones, 120px from 768px, where cards turn cover-forward: the cover takes its own column and everything else stacks beside it. Book page header: 112px, 160px from 768px. Desktop: card grid, columns at least 340px.
-- **Book** (`#/book/:id`): title, author line, segmented control Chapters / Reading plan. Plan summary panel (`--surface-2`): "4 of 12 read", on-track text, segmented chapter bar, next sessions. Then the chapter path. Desktop: chapter path in the main column; plan card and progress card in the side column.
+- **My books** (`#/books`): title plus **Browse books** (secondary). Sections in order, each with a small caps muted heading and no count: Reading (always shown; empty says so in one line with a Browse link), On hold ("On hold since Dec 3" and **Resume**), Want to read (**Start this book** and a ghost **Remove**), Finished. Empty sections other than Reading are hidden.
+- **Browse** (`#/browse`): title plus a **My books** button once the user has books, one intro line, the same book cards with subtitle and year, and **Start this book** (primary) plus **Want to read** (secondary); books already started show their shelf pill and **Open**. A search field appears once there are more than three books. Book cards: cover (`BookCover`: Open Library's large image when the book has a `coverId` or `isbn`, otherwise the book's short name on a solid color; 2:3, soft shadow), title, author, then for started books a stacked bar with "N of M chapters" and the plan status, and a "Next" row (Want to read cards and Browse show "M chapters" instead). Cover width: 88px on phones, 120px from 768px, where cards turn cover-forward: the cover takes its own column and everything else stacks beside it. Book page header: 112px, 160px from 768px. Desktop: card grid, columns at least 340px.
+- **Book** (`#/book/:id`): back link, title, author line, the shelf pill with the book's actions (Start / Want to read, or Put on hold / Resume, and a ghost Reset progress that confirms inline in a `--warn-soft` box), segmented control Chapters / Reading plan. Plan summary panel (`--surface-2`): "4 of 12 read", on-track text, segmented chapter bar, next sessions. Then the chapter path. Desktop: chapter path in the main column; plan card and progress card in the side column.
 - **Review** (`#/review`): focus screen as described under Review card.
 - **Chapter notes** (`#/book/:id/ch/:n`): chapter title and status, Before / During / After steps. Q&A note cards, pre-reading questions, compare table and scratch. Desktop: steps as a left rail, notes in the middle, pre-reading questions and key terms on the right.
 - **Finish flow** (`#/finish/...`): focus screen, step bar on top ("Step 2 of 5"), one prompt per step, **Skip** (ghost) and **Next** (primary) in a sticky footer.
