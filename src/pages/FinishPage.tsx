@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Markdown } from '../components/Markdown'
+import { LogTime } from '../components/LogTime'
 import { AutoText, Card } from '../components/ui'
 import { chapterContent, getPack } from '../content'
 import type { ChapterNotes } from '../db'
 import { formatDay, toDay } from '../lib/dates'
+import { minutesFor } from '../lib/pace'
 import { href } from '../router'
-import { chapterCards, finishChapter, getNotes, getProgress } from '../store'
+import { chapterCards, finishChapter, getNotes, getProgress, logReading, readingSpeedFor, wordsToFinish } from '../store'
 import { useLive } from '../useLive'
 import { NotFound } from './Placeholder'
 import { BlankPageStep, BookClosed, checkResult, patchNotes, SelfCheckStep, StepNav, Stepper, type CheckPhase } from './RecallSteps'
@@ -33,6 +35,8 @@ export function FinishPage({ bookId, chapterId }: { bookId: string; chapterId: s
   const [reflected, setReflected] = useState(false)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** The last stretch of reading, captured before marking Read, so you can log how long it took. */
+  const [stretch, setStretch] = useState<{ words: number; fromPlan: boolean; estimate: number }>()
 
   if (!pack || !ch) return <NotFound />
   if (!live || !notes) return null
@@ -44,6 +48,10 @@ export function FinishPage({ bookId, chapterId }: { bookId: string; chapterId: s
   const finish = async () => {
     setBusy(true)
     const latest = await getNotes(bookId, chapterId)
+    if (!alreadyRead) {
+      const left = await wordsToFinish(bookId, chapterId)
+      if (left.words > 0) setStretch({ ...left, estimate: minutesFor(left.words, (await readingSpeedFor(bookId)).wpm) })
+    }
     await finishChapter({ bookId, chapterId, text: latest.recallDump, ...checkResult(ideas, ticked, phase) })
     setBusy(false)
     setDone(true)
@@ -58,7 +66,22 @@ export function FinishPage({ bookId, chapterId }: { bookId: string; chapterId: s
         Finish Ch {ch.number}: {ch.title}
       </h1>
       {done ? (
-        <FinishDone bookId={bookId} chapterId={chapterId} />
+        <>
+          {stretch && (
+            <Card title="Reading time">
+              <LogTime
+                question={stretch.fromPlan ? "How long did today's reading take?" : 'How long did this chapter take to read, in total?'}
+                estimate={stretch.estimate}
+                onSave={(m) => {
+                  logReading(bookId, chapterId, stretch.words, m)
+                  setStretch(undefined)
+                }}
+                onSkip={() => setStretch(undefined)}
+              />
+            </Card>
+          )}
+          <FinishDone bookId={bookId} chapterId={chapterId} />
+        </>
       ) : (
         <>
           <Stepper steps={STEPS} current={step} onPick={setStep} />

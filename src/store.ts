@@ -22,6 +22,7 @@ import {
 } from './db'
 import { addDays, parseDay, toDay } from './lib/dates'
 import { buildSchedule, dayKey, doneSections, planChapters, readingDates, type PlanChapter } from './lib/plan'
+import { readingSpeed, type ReadingLog, type ReadingSpeed } from './lib/pace'
 import { advanceRecall, firstRecallDue } from './lib/recall'
 import { grade, LEECH_LAPSES, newCard, type Grade } from './lib/srs'
 
@@ -463,6 +464,52 @@ export async function remainingChapters(bookId: string): Promise<PlanChapter[]> 
   const plan = await getPlan(bookId)
   const done = plan ? doneSections(plan.schedule, new Set(plan.checked ?? [])) : new Map()
   return planChapters(pack.book.chapters, readIds, done)
+}
+
+/** Longest reading time one log can record, so a typo (600 for 60) can't wreck the estimate. */
+export const MAX_LOG_MINUTES = 300
+
+/** Log how long reading `words` of a chapter took. Ignored unless both are positive; minutes are capped at 5 hours. */
+export async function logReading(bookId: string, chapterId: string, words: number, minutes: number, date = toDay()) {
+  if (!(words > 0) || !(minutes > 0) || !Number.isFinite(minutes)) return
+  const p = await getProgress(bookId, chapterId)
+  const entry = { date, words: Math.round(words), minutes: Math.min(MAX_LOG_MINUTES, Math.round(minutes)) }
+  return save(db.progress, { ...p, reading: [...(p.reading ?? []), entry] })
+}
+
+/** Your reading speed for a book: its own logs once there are enough, otherwise logs from every book. */
+export async function readingSpeedFor(bookId: string): Promise<ReadingSpeed> {
+  const rows = alive(await db.progress.toArray())
+  const logs = (pred: (bookId: string) => boolean): ReadingLog[] => rows.filter((r) => pred(r.bookId)).flatMap((r) => r.reading ?? [])
+  return readingSpeed(
+    logs((b) => b === bookId),
+    logs(() => true),
+  )
+}
+
+/** Plan loads are words only for books with word counts; otherwise they're relative lengths and can't be timed. */
+export const hasWordCounts = (bookId: string) => !!getPack(bookId)?.book.chapters.some((c) => c.words || c.sections?.length)
+
+/** Tick a plan day off, logging how long it took when you said. */
+export async function finishDay(bookId: string, day: Pick<PlanDay, 'date' | 'chapterId' | 'load'>, minutes?: number) {
+  await setDayDone(bookId, day, true)
+  if (minutes && day.load && hasWordCounts(bookId)) await logReading(bookId, day.chapterId, day.load, minutes)
+}
+
+/**
+ * Words of a chapter still to read before it's finished: its plan days not yet ticked off (`fromPlan`),
+ * or the whole chapter without a plan. Used to log the time of that last stretch when you finish it.
+ */
+export async function wordsToFinish(bookId: string, chapterId: string): Promise<{ words: number; fromPlan: boolean }> {
+  if (!hasWordCounts(bookId)) return { words: 0, fromPlan: false }
+  const plan = await getPlan(bookId)
+  const mine = plan?.schedule.filter((d) => d.chapterId === chapterId) ?? []
+  if (mine.length) {
+    const checked = new Set(plan!.checked ?? [])
+    return { words: mine.filter((d) => !checked.has(dayKey(d))).reduce((s, d) => s + (d.load ?? 0), 0), fromPlan: true }
+  }
+  const ch = getPack(bookId)?.book.chapters.find((c) => c.id === chapterId)
+  return { words: ch?.words ?? ch?.sections?.reduce((s, x) => s + x.words, 0) ?? 0, fromPlan: false }
 }
 
 /** Check a plan day off as read, or uncheck it. */

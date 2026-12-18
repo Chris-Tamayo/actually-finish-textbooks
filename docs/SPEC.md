@@ -58,10 +58,10 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 **Library tabs.** Your books sit on three tabs: **Reading** (started), **Want to read** (saved, not started; Today ignores them) and **Finished** (every chapter checked off; unchecking one moves it back to Reading). Starting a saved book, or checking off any of its chapters, moves it to Reading. A saved book can be removed; a started one stays, since its progress lives on. The shelf is the enrollment's optional `shelf: 'want'`, synced like the rest.
 
 ### 5.2 Create a reading plan
-1. Pick a target finish date or a pace ("1 chapter a week").
+1. Pick how long to read each reading day ("30 minutes a reading day") or a target finish date. Either way the editor shows both: "About 30 min a reading day, finishing Wed, Mar 24." (A book without word counts plans by chapters a week instead.)
 2. Pick reading days (e.g. Mon, Wed, Sat).
 3. The app spreads the remaining reading across those days as roughly equal daily loads, measured in words, not pages (page numbers differ across editions, ebook readers and font sizes). See 6.4 for how days are cut.
-4. Today shows the assignment, for example "Ch 5: Leaders and Followers → Problems with Replication Lag". You tick each day off as you read it (on Today, the chapter page or the plan's schedule); there is no reading timer. If you fall behind: "3 reading days behind", with **Re-plan** or **Push target date**.
+4. Today shows the assignment, for example "Ch 5: Leaders and Followers → Problems with Replication Lag". You tick each day off as you read it (on Today, the chapter page or the plan's schedule); there is no reading timer, but ticking a day off (or finishing the chapter) optionally asks how long the reading took, which tunes the time estimates (6.4). If you fall behind: "3 reading days behind", with **Re-plan** or **Push target date**.
 
 ### 5.3 A reading session (the core loop)
 1. **Start reading Ch 5.** Chapter becomes *Reading*.
@@ -137,6 +137,8 @@ Rules: every prompt is skippable; Q&A notes are capped visually (short answers),
 One active plan per book, on-track indicator, re-plan, optional review-only days.
 
 **Reading load.** Each chapter's load is its word count from book.json (`words`, or the sum of its `sections`). A chapter without a count is the average chapter times its `relativeLength`. With no word counts at all, chapters count equal (or by `relativeLength`).
+
+**Reading time.** Plans show time, not words: minutes per reading day, per day in the schedule, and for today's assignment. Time = words / reading speed. Speed starts at 150 words a minute (adults read ordinary nonfiction at about 240, Brysbaert 2019; technical reading with code and diagrams is slower). Each logged time (`reading` on the chapter's progress, synced) moves the estimate toward your own pace: speed = (logged words + 30 × 150) / (logged minutes + 30), over the 20 most recent logs, using the book's own logs once they cover 30 minutes, otherwise every book's. Times are rounded to 5 minutes; one log is capped at 5 hours.
 
 **Cutting days.**
 - Each day aims for an equal share of what's left, so a long day evens out over the rest.

@@ -329,3 +329,9 @@ button.check { cursor: pointer; }
   .cover { --cover-w: 120px; }
   .cover-lg { --cover-w: 160px; }
 }
+
+/* Log reading time (components/LogTime.tsx): shown when a plan day is ticked off or a chapter finished. */
+.log-time { display: flex; flex-direction: column; gap: var(--s-2); flex-basis: 100%; }
+.log-time-field { align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.log-time-field input[type='number'] { width: 5.5rem; padding: 8px 10px; }
+.log-time-hint { margin: 0; }

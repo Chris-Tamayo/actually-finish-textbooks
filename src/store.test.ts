@@ -310,6 +310,37 @@ describe('store', () => {
     expect(again.checked).toBeUndefined()
   })
 
+  it('logged reading time tunes the reading speed, per book once there is enough', async () => {
+    expect(await store.readingSpeedFor(BOOK)).toEqual({ wpm: 150, loggedMinutes: 0, fromBook: false })
+    await store.logReading('aposd-2e', '01', 9000, 30, '2027-01-01')
+    expect(await store.readingSpeedFor(BOOK)).toMatchObject({ wpm: 225, loggedMinutes: 30, fromBook: false })
+    await store.logReading(BOOK, '01', 3000, 30, '2027-01-02')
+    expect(await store.readingSpeedFor(BOOK)).toEqual({ wpm: 125, loggedMinutes: 30, fromBook: true })
+    // Nonsense is ignored; long logs are capped.
+    await store.logReading(BOOK, '01', 3000, 0)
+    await store.logReading(BOOK, '02', 3000, 900, '2027-01-03')
+    expect((await store.getProgress(BOOK, '01')).reading).toHaveLength(1)
+    expect((await store.getProgress(BOOK, '02')).reading?.[0].minutes).toBe(store.MAX_LOG_MINUTES)
+  })
+
+  it("finishing a plan day ticks it off and logs its words with the time, and wordsToFinish counts what's left", async () => {
+    const plan = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6])
+    const first = plan.schedule[0]
+    const ofChapter = plan.schedule.filter((d) => d.chapterId === first.chapterId)
+    const total = ofChapter.reduce((s, d) => s + d.load!, 0)
+    expect((await store.wordsToFinish(BOOK, first.chapterId)).words).toBeCloseTo(total)
+    await store.finishDay(BOOK, first, 25)
+    expect((await store.getPlan(BOOK))?.checked).toEqual([`${first.date}|${first.chapterId}`])
+    expect((await store.getProgress(BOOK, first.chapterId)).reading).toEqual([{ date: toDay(), words: Math.round(first.load!), minutes: 25 }])
+    expect((await store.wordsToFinish(BOOK, first.chapterId)).words).toBeCloseTo(total - first.load!)
+    // Without a time, the day is ticked off and nothing is logged.
+    await store.finishDay(BOOK, plan.schedule[1])
+    expect((await store.getProgress(BOOK, plan.schedule[1].chapterId)).reading ?? []).toHaveLength(plan.schedule[1].chapterId === first.chapterId ? 1 : 0)
+    // Without a plan, the whole chapter is left.
+    await store.deletePlan(BOOK)
+    expect(await store.wordsToFinish(BOOK, '01')).toEqual({ words: 7749, fromPlan: false })
+  })
+
   it('doneToday counts today\'s reviews and recall attempts, and streak counts activity days', async () => {
     expect(await store.doneToday()).toEqual({ reviews: 0, recall: false })
     expect(await store.streak()).toBe(0)

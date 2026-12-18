@@ -30,6 +30,8 @@ export interface ChapterProgress extends Synced {
   nextRecallDue?: string
   /** Cards from this chapter are in the review queue (true once Read, or added by hand). */
   reviewEnabled: boolean
+  /** Reading time you logged for this chapter when ticking a plan day off or finishing it. Tunes plan time estimates. */
+  reading?: { date: string; words: number; minutes: number }[]
 }
 
 export interface StoredFsrsCard {
