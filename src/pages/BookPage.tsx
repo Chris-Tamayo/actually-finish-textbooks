@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { BackLink } from '../components/BackLink'
 import { BookCover } from '../components/BookCover'
 import { getPack } from '../content'
 import type { ChapterProgress } from '../db'
@@ -6,9 +7,10 @@ import { chapterTrail, isSolid } from '../lib/chapter-status'
 import { formatDay, toDay } from '../lib/dates'
 import { dayDone, dayRange, planStatus } from '../lib/plan'
 import { href } from '../router'
-import { bookProgress, getPlan, markRead, uncheckChapter } from '../store'
+import { bookProgress, getPlan, libraryEntries, markRead, uncheckChapter } from '../store'
 import { useLive } from '../useLive'
 import './BookPage.css'
+import { BookStatus } from './BookStatus'
 import { BookTabs } from './BookTabs'
 import { NotFound } from './Placeholder'
 
@@ -20,7 +22,10 @@ const CHECK = (
 
 export function BookPage({ bookId }: { bookId: string }) {
   const pack = getPack(bookId)
-  const data = useLive(async () => ({ progress: await bookProgress(bookId), plan: await getPlan(bookId) }), [bookId])
+  const data = useLive(
+    async () => ({ progress: await bookProgress(bookId), plan: await getPlan(bookId), entry: (await libraryEntries()).find((e) => e.bookId === bookId) }),
+    [bookId],
+  )
   // Progress from before each chapter was checked in this visit, so unchecking puts it back exactly.
   const before = useRef(new Map<string, ChapterProgress>())
   // After checking a chapter: offer its after-reading recall now or later (later = a task on Today).
@@ -62,6 +67,7 @@ export function BookPage({ bookId }: { bookId: string }) {
 
   return (
     <div className="page book-page">
+      <BackLink fallback={data.entry ? ['books'] : ['browse']} label={data.entry ? 'My books' : 'Browse'} />
       <header className="book-head">
         <BookCover title={book.title} isbn={book.isbn} coverId={book.coverId} size="lg" />
         <div>
@@ -71,6 +77,7 @@ export function BookPage({ bookId }: { bookId: string }) {
             {book.edition ? ` · ${book.edition}` : ''}
             {book.year ? ` · ${book.year}` : ''}
           </p>
+          <BookStatus bookId={bookId} entry={data.entry} readCount={readIds.size} chapterCount={total} />
         </div>
       </header>
       <BookTabs bookId={bookId} current="chapters" />

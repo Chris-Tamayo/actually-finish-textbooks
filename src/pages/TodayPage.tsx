@@ -6,7 +6,7 @@ import { formatDay, toDay } from '../lib/dates'
 import { dayDone, dayRange, planStatus, todaysAssignment, type PlanStatus } from '../lib/plan'
 import { longDate, reviewMinutes, weekStrip } from '../lib/today'
 import { href } from '../router'
-import { activityDays, afterReadingDue, bookProgress, setDayDone, doneToday, enrolledBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
+import { activityDays, afterReadingDue, bookProgress, setDayDone, doneToday, activeBookIds, getPlan, nextReviewDue, reviewQueue, streak, todaysRecall } from '../store'
 import { useLive } from '../useLive'
 import './TodayPage.css'
 
@@ -23,7 +23,7 @@ interface BookToday {
 
 async function load(today: string) {
   const books: BookToday[] = []
-  for (const id of await enrolledBookIds()) {
+  for (const id of await activeBookIds()) {
     const pack = getPack(id)
     if (!pack) continue
     const progress = await bookProgress(id)
@@ -198,7 +198,7 @@ export function TodayPage() {
         {header}
         <div className="card today-empty">
           <p className="muted">No books yet. Pick a textbook to start, and Today will show what to read and review each day.</p>
-          <a className="btn primary" href={href('library', 'browse')}>
+          <a className="btn primary" href={href('browse')}>
             Browse books
           </a>
         </div>

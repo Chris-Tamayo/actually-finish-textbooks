@@ -325,4 +325,65 @@ describe('store', () => {
     expect(await store.streak(addDays(toDay(), 2))).toBe(0)
     expect((await store.activityDays()).has(toDay())).toBe(true)
   })
+
+  it('On hold keeps a book out of Today, keeps its progress and reviews, and resume shifts its plan', async () => {
+    await store.markRead(BOOK, '01')
+    const plan = await store.makePlan(BOOK, addDays(toDay(), 60), [0, 1, 2, 3, 4, 5, 6])
+    const tenDaysAgo = Date.now() - 10 * 86_400_000
+    await store.pauseBook(BOOK, tenDaysAgo)
+    expect(await store.activeBookIds()).toEqual([])
+    expect(await store.enrolledBookIds()).toEqual([BOOK])
+    expect((await store.getProgress(BOOK, '01')).status).toBe('read')
+    expect((await store.getProgress(BOOK, '01')).reviewEnabled).toBe(true)
+    // Pausing twice keeps the first date.
+    await store.pauseBook(BOOK)
+    expect((await store.libraryEntries())[0].pausedAt).toBe(tenDaysAgo)
+    await store.resumeBook(BOOK)
+    expect(await store.activeBookIds()).toEqual([BOOK])
+    expect((await store.libraryEntries())[0].pausedAt).toBeUndefined()
+    expect((await store.getPlan(BOOK))?.targetDate).toBe(addDays(plan.targetDate, 10))
+  })
+
+  it('starting or checking a chapter of a book on hold resumes it', async () => {
+    await store.enroll(BOOK)
+    await store.pauseBook(BOOK)
+    await store.markRead(BOOK, '02')
+    expect(await store.activeBookIds()).toEqual([BOOK])
+  })
+
+  it('only started books can go on hold', async () => {
+    await store.wantToRead(BOOK)
+    await store.pauseBook(BOOK)
+    expect((await store.libraryEntries())[0].pausedAt).toBeUndefined()
+  })
+
+  it('reset clears progress, recall, card scheduling and the plan, and keeps notes and own cards', async () => {
+    await store.markRead(BOOK, '05')
+    const own = await store.addOwnCard({ bookId: BOOK, chapterId: '05', type: 'basic', front: 'Leader?', back: 'Takes writes.' })
+    const [card] = (await store.reviewQueue()).fresh
+    await store.gradeCard(card, Rating.Good)
+    await store.saveAttempt({ bookId: BOOK, kind: 'after-reading', chapterId: '05', text: 'dump', hit: [], missed: [] })
+    await store.updateNotes(BOOK, '05', (n) => ({ ...n, scratch: 'mine' }))
+    await store.makePlan(BOOK, addDays(toDay(), 30), [1, 3, 5])
+    await store.pauseBook(BOOK)
+
+    await store.resetBook(BOOK)
+    const p = await store.getProgress(BOOK, '05')
+    expect(p.status).toBe('not-started')
+    expect(p.reviewEnabled).toBe(false)
+    expect(p.nextRecallDue).toBeUndefined()
+    expect(await store.hasRecalled(BOOK, '05')).toBe(false)
+    expect(await store.getPlan(BOOK)).toBeUndefined()
+    expect(await store.activeBookIds()).toEqual([BOOK])
+    expect((await store.reviewQueue()).fresh).toHaveLength(0)
+    expect((await store.getNotes(BOOK, '05')).scratch).toBe('mine')
+    expect(await store.getOwnCard(own.id)).toBeDefined()
+
+    // Reading again starts clean: the card comes back as new.
+    await store.markRead(BOOK, '05')
+    const again = await store.reviewQueue()
+    expect(again.due).toHaveLength(0)
+    expect(again.fresh.map((c) => c.id)).toContain(card.id)
+    expect((await store.getProgress(BOOK, '05')).deleted).toBeUndefined()
+  })
 })

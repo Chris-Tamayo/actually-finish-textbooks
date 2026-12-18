@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesQuery, parseShelf, shelfOf } from './library'
+import { bookActions, matchesQuery, shelfOf } from './library'
 
 describe('shelfOf', () => {
   it('puts saved books on Want to read, whatever their progress', () => {
@@ -11,17 +11,24 @@ describe('shelfOf', () => {
     expect(shelfOf({}, 11, 12)).toBe('reading')
     expect(shelfOf({}, 12, 12)).toBe('finished')
   })
+  it('puts paused books On hold, unless every chapter is read', () => {
+    expect(shelfOf({ pausedAt: 1 }, 3, 12)).toBe('paused')
+    expect(shelfOf({ pausedAt: 1 }, 12, 12)).toBe('finished')
+  })
   it('never calls a book with no chapters finished', () => {
     expect(shelfOf({}, 0, 0)).toBe('reading')
   })
 })
 
-describe('parseShelf', () => {
-  it('reads the tab from the route and defaults to Reading', () => {
-    expect(parseShelf('want')).toBe('want')
-    expect(parseShelf('finished')).toBe('finished')
-    expect(parseShelf(undefined)).toBe('reading')
-    expect(parseShelf('nope')).toBe('reading')
+describe('bookActions', () => {
+  it('offers starting or saving a book not in the library', () => {
+    expect(bookActions(undefined)).toEqual(['start', 'want'])
+    expect(bookActions('want')).toEqual(['start', 'remove'])
+  })
+  it('offers hold, resume and reset for started books', () => {
+    expect(bookActions('reading')).toEqual(['pause', 'reset'])
+    expect(bookActions('paused')).toEqual(['resume', 'reset'])
+    expect(bookActions('finished')).toEqual(['reset'])
   })
 })
 

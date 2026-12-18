@@ -51,11 +51,15 @@ The site should make the next step obvious ("read ch 5 today, 12 cards due, reca
 ## 5. Main user flows
 
 ### 5.1 First run
-1. Sign in (Cognito: email + password, Google, Apple). Land on **Library**. With no books yet it points to **Browse books** (`#/library/browse`), which lists every book on the site with **Start this book** and **Want to read**.
+1. Sign in (Cognito: email + password, Google, Apple). Land on **My books** (`#/books`). With no books yet it points to **Browse** (`#/browse`), which lists every book on the site with **Start this book** and **Want to read**.
 2. Tap **Start this book**. Everything in the book is browsable right away (summaries, key ideas, cards, quizzes). Only chapters you've marked Read feed into your daily reviews and recall checks.
 3. Offered: **Make a reading plan?**
 
-**Library tabs.** Your books sit on three tabs: **Reading** (started), **Want to read** (saved, not started; Today ignores them) and **Finished** (every chapter checked off; unchecking one moves it back to Reading). Starting a saved book, or checking off any of its chapters, moves it to Reading. A saved book can be removed; a started one stays, since its progress lives on. The shelf is the enrollment's optional `shelf: 'want'`, synced like the rest.
+**My books and Browse.** Two separate nav tabs, like Apple Books' Home / Library split and StoryGraph's shelves: **Browse** (`#/browse`) is the catalog of every book on the site; **My books** (`#/books`) is your own books, in sections, with no counts: **Reading** (started, with plan status and the next chapter), **On hold** (paused), **Want to read** (saved, not started; Today ignores them) and **Finished** (every chapter checked off; unchecking one moves it back). Starting a saved book, or checking off any of its chapters, moves it to Reading. A saved book can be removed; a started one stays, since its progress lives on. Old `#/library` links still open the matching page.
+
+**On hold and reset.** From the book page: **Put on hold** stops a book without losing anything: it leaves Reading and Today's reading assignments, while its progress, notes, cards and plan are kept, and cards from chapters already read stay in reviews (forgetting doesn't pause). **Resume** (or starting or checking off a chapter) brings it back and moves the plan's target date out by the days it was on hold, so it isn't shown as behind. **Reset progress** (**Read again** on a Finished book) asks once inline, then clears chapter checkmarks, recall history, card scheduling and the plan; the user's notes and own cards stay. The enrollment carries `shelf: 'want'` and `pausedAt`, both optional and synced like the rest.
+
+**Back navigation.** Book, chapter and plan pages have a back arrow at the top. It returns to the section the page was opened from (Browse, My books, Today, Review) via history, so search and scroll survive; on a direct link it goes to the page's parent.
 
 ### 5.2 Create a reading plan
 1. Pick a target finish date or a pace ("1 chapter a week").

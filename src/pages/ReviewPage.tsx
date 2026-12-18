@@ -494,8 +494,8 @@ function NothingDue({ newLeft, terms }: { newLeft: number; terms: boolean }) {
         {newLeft === 0 ? "You've had today's new cards. " : ''}
         Cards join your reviews when you mark a chapter Read, or add a chapter's cards from its page.
       </p>
-      <a className="btn" href={href('library')}>
-        Go to Library
+      <a className="btn" href={href('books')}>
+        Go to My books
       </a>
     </Card>
   )

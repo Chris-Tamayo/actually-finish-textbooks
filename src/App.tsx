@@ -4,7 +4,7 @@ import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
 import { FinishPage } from './pages/FinishPage'
 import { BrowsePage } from './pages/BrowsePage'
-import { parseShelf } from './lib/library'
+import { legacyRoute } from './lib/back'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFound } from './pages/Placeholder'
 import { SettingsPage } from './pages/SettingsPage'
@@ -14,7 +14,7 @@ import { QuizPage } from './pages/QuizPage'
 import { RecallPage } from './pages/RecallPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { href, useRoute } from './router'
-import { reviewQueue } from './store'
+import { libraryEntries, reviewQueue } from './store'
 import { onSyncStatus, startSyncLoop, syncStatus } from './sync'
 import { useLive } from './useLive'
 
@@ -22,13 +22,14 @@ import { useLive } from './useLive'
  * Routes. Each page is a component in src/pages/ that takes its route params as props.
  */
 function page(route: string[]): ReactNode {
-  const [a, b, c, d] = route
+  const [a, b, c, d] = legacyRoute(route)
   switch (a) {
     case undefined:
       return <TodayPage />
-    case 'library':
-      if (b === 'browse') return <BrowsePage />
-      return <LibraryPage key={b ?? 'reading'} shelf={parseShelf(b)} />
+    case 'books':
+      return <LibraryPage />
+    case 'browse':
+      return <BrowsePage />
     case 'book':
       if (b && !c) return <BookPage bookId={b} />
       if (b && c === 'ch' && d) return <ChapterPage key={`${b}/${d}`} bookId={b} chapterId={d} tab={route[4]} />
@@ -57,7 +58,8 @@ function page(route: string[]): ReactNode {
 
 const NAV = [
   ['', 'Today'],
-  ['library', 'Library'],
+  ['books', 'My books'],
+  ['browse', 'Browse'],
   ['review', 'Review'],
   ['settings', 'Settings'],
 ] as const
@@ -65,7 +67,8 @@ const NAV = [
 /** 22px stroke icons for the nav (docs/DESIGN.md, Icons). */
 const NAV_ICONS: Record<string, ReactNode> = {
   '': <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8.5 12l2.5 2.5 4.5-5" /></>,
-  library: <path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5 1-3 14-3.5-1z" />,
+  books: <path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5 1-3 14-3.5-1z" />,
+  browse: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
   review: <><rect x="3" y="7" width="14" height="12" rx="2" /><path d="M7 4h12a2 2 0 0 1 2 2v10" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>,
 }
@@ -89,8 +92,12 @@ function SyncBadge() {
 export function App() {
   const route = useRoute()
   useEffect(() => startSyncLoop(), [])
-  const section = route[0] ?? ''
   const queue = useLive(reviewQueue, [])
+  const owned = useLive(async () => new Set((await libraryEntries()).map((e) => e.bookId)), [])
+  // Book pages (and the pages inside a book) belong to My books once the book is in the library, else to Browse.
+  const [first, bookId] = legacyRoute(route)
+  const inBook = ['book', 'finish', 'recall', 'quiz'].includes(first ?? '')
+  const section = inBook ? (owned?.has(bookId) ? 'books' : 'browse') : (first ?? '')
   const reviewCount = queue ? queue.due.length + queue.fresh.length : 0
   return (
     <div className="app">
@@ -101,7 +108,7 @@ export function App() {
         </a>
         <nav className="nav" aria-label="Main">
           {NAV.map(([path, label]) => {
-            const active = section === path || (path === 'library' && section === 'book')
+            const active = section === path
             return (
               <a key={path} href={href(...(path ? [path] : []))} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
                 <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

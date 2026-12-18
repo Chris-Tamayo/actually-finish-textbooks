@@ -1,20 +1,41 @@
-export type Shelf = 'reading' | 'want' | 'finished'
+export type Shelf = 'reading' | 'paused' | 'want' | 'finished'
 
+/** My books sections, in page order. */
 export const SHELVES: { id: Shelf; label: string }[] = [
   { id: 'reading', label: 'Reading' },
+  { id: 'paused', label: 'On hold' },
   { id: 'want', label: 'Want to read' },
   { id: 'finished', label: 'Finished' },
 ]
 
-/** Which Library tab a book in the library belongs on: saved, started, or every chapter read. */
-export function shelfOf(entry: { shelf?: 'want' }, readCount: number, chapterCount: number): Shelf {
+export const SHELF_LABEL: Record<Shelf, string> = Object.fromEntries(SHELVES.map((s) => [s.id, s.label])) as Record<Shelf, string>
+
+/** Which My books section a book in the library belongs in: saved, started, on hold, or every chapter read. */
+export function shelfOf(entry: { shelf?: 'want'; pausedAt?: number }, readCount: number, chapterCount: number): Shelf {
   if (entry.shelf === 'want') return 'want'
-  return chapterCount > 0 && readCount >= chapterCount ? 'finished' : 'reading'
+  if (chapterCount > 0 && readCount >= chapterCount) return 'finished'
+  return entry.pausedAt ? 'paused' : 'reading'
 }
 
-/** The tab named in the route (`#/library/want`), defaulting to Reading. */
-export function parseShelf(segment?: string): Shelf {
-  return SHELVES.some((s) => s.id === segment) ? (segment as Shelf) : 'reading'
+export type BookAction = 'start' | 'want' | 'remove' | 'pause' | 'resume' | 'reset'
+
+/**
+ * What the book page offers for a book, by where it sits (undefined: not in the library). Reset is
+ * offered once a book is started; Finished books can be reset to read them again.
+ */
+export function bookActions(shelf: Shelf | undefined): BookAction[] {
+  switch (shelf) {
+    case undefined:
+      return ['start', 'want']
+    case 'want':
+      return ['start', 'remove']
+    case 'reading':
+      return ['pause', 'reset']
+    case 'paused':
+      return ['resume', 'reset']
+    case 'finished':
+      return ['reset']
+  }
 }
 
 export interface BrowseBook {

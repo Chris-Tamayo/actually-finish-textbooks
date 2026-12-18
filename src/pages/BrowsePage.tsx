@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { BookCover } from '../components/BookCover'
 import { Empty } from '../components/ui'
 import { packs } from '../content'
-import { matchesQuery, shelfOf, type Shelf } from '../lib/library'
+import { matchesQuery, SHELF_LABEL, shelfOf, type Shelf } from '../lib/library'
 import { href } from '../router'
 import { bookProgress, enroll, libraryEntries, wantToRead } from '../store'
 import { useLive } from '../useLive'
 import './LibraryPage.css'
 
-const ON_SHELF: Record<Shelf, string> = { reading: 'Reading', want: 'Want to read', finished: 'Finished' }
 
-/** `#/library/browse`: every book on the site, to start now or save for later. */
+/** `#/browse`: every book on the site, to start now or save for later. */
 export function BrowsePage() {
   const [query, setQuery] = useState('')
   const shelves = useLive(async () => {
@@ -27,10 +26,14 @@ export function BrowsePage() {
 
   return (
     <div className="page">
-      <nav className="crumbs small">
-        <a href={href('library')}>Library</a>
-      </nav>
-      <h1>Browse books</h1>
+      <header className="library-head">
+        <h1>Browse books</h1>
+        {shelves.size > 0 && (
+          <a className="btn" href={href('books')}>
+            My books
+          </a>
+        )}
+      </header>
       <p className="muted">Study companions for software engineering textbooks. Bring your own copy of the book; we provide the plan, notes prompts, cards and recall checks.</p>
       {packs.length > 3 && (
         <label className="browse-search">
@@ -65,9 +68,9 @@ export function BrowsePage() {
                   </p>
                 </div>
               </div>
-              {shelf === 'reading' || shelf === 'finished' ? (
+              {shelf && shelf !== 'want' ? (
                 <div className="row browse-owned">
-                  <span className={`pill ${shelf === 'finished' ? 'good' : ''}`}>{ON_SHELF[shelf]}</span>
+                  <span className={`pill ${shelf === 'finished' ? 'good' : shelf === 'paused' ? 'dim' : ''}`}>{SHELF_LABEL[shelf]}</span>
                   <a href={href('book', book.id)}>Open</a>
                 </div>
               ) : (

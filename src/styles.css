@@ -103,7 +103,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .brand { display: none; align-items: center; gap: var(--s-2); font-weight: 700; color: var(--text); padding: 0 var(--s-3); }
 .brand:hover { text-decoration: none; }
-.nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; }
+.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; }
 .nav a {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: var(--tabbar-h); color: var(--muted); font-size: 11px; font-weight: 500;
@@ -132,7 +132,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .nav-count { position: static; margin-left: auto; background: transparent; color: var(--muted); font-size: 12px; padding: 0; }
   .sidenav-foot { display: block; margin-top: auto; padding: 0 var(--s-3); }
   .app { padding-left: var(--sidebar-w); }
-  .main { padding: var(--s-8) clamp(16px, 4vw, 48px) var(--s-12); margin: 0; }
+  .main { padding: var(--s-8) clamp(16px, 4vw, 48px) var(--s-12); margin: 0 auto; }
 }
 
 .sync-badge { font-size: 0.8rem; color: var(--muted); }
@@ -329,3 +329,7 @@ button.check { cursor: pointer; }
   .cover { --cover-w: 120px; }
   .cover-lg { --cover-w: 160px; }
 }
+
+/* Back link: top of detail pages (docs/DESIGN.md, Back link). */
+.back-link { display: inline-flex; align-items: center; gap: var(--s-1); align-self: flex-start; min-height: 32px; margin-left: -4px; color: var(--muted); font-weight: 500; }
+.back-link:hover { color: var(--text); text-decoration: none; }
