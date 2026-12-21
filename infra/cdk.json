@@ -9,6 +9,7 @@
     ]
   },
   "context": {
+    "account": "604795287654",
     "siteUrl": "https://chris-tamayo.github.io/actually-finish-textbooks/",
     "localUrl": "http://localhost:5173/actually-finish-textbooks/",
     "googleSignIn": false,
