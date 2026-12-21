@@ -16,7 +16,7 @@ CI runs `npm run typecheck`, `npm test` and `cdk synth` here. **CI never deploys
 ## Prerequisites
 
 - Node 22 and an AWS account.
-- AWS CLI v2 signed in to that account, for example `aws configure sso` (or `aws configure` with an access key), and a default region set. Check with `aws sts get-caller-identity`.
+- AWS CLI v2 signed in to that account (the one in `account` in `cdk.json`, currently `604795287654`), for example `aws configure sso` (or `aws configure` with an access key), and a default region set. Check with `aws sts get-caller-identity`.
 - Bootstrap CDK once per account and region:
   ```sh
   cd infra
@@ -56,6 +56,7 @@ Set these in `cdk.json`, or per deploy with `-c key=value`. For values you'd rat
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `account` | `604795287654` | AWS account the stack deploys to. CDK refuses to deploy if your CLI is signed in to a different one |
 | `siteUrl` | `https://chris-tamayo.github.io/actually-finish-textbooks/` | Pages URL: callback/logout URL and CORS origin |
 | `localUrl` | `http://localhost:5173/actually-finish-textbooks/` | Dev server URL, same uses |
 | `cognitoDomainPrefix` | `aft-<account id>` | Managed login domain `https://<prefix>.auth.<region>.amazoncognito.com` |
